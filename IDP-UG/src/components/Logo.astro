@@ -1,0 +1,9 @@
+---
+import lightLogo from "../assets/brand/logo-light.svg";
+import darkLogo from "../assets/brand/logo-dark.svg";
+
+interface Props { class?: string }
+const { class: cls = "h-5 w-auto" } = Astro.props;
+---
+<img src={lightLogo.src} alt="" class:list={[cls, "block dark:hidden"]} />
+<img src={darkLogo.src} alt="" class:list={[cls, "hidden dark:block"]} />

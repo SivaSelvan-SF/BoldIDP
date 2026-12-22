@@ -1,0 +1,134 @@
+[
+  "overview",
+  "quick-start",
+  {
+    "label": "User Guide",
+    "items": [
+      {
+        "label": "Getting started",
+        "items": [
+          "user-guide/sign-in",
+          "user-guide/accept-invitation",
+          "user-guide/home"
+        ]
+      },
+      {
+        "label": "Documents",
+        "items": [
+          "user-guide/upload-documents",
+          "user-guide/documents-list",
+          "user-guide/document-viewer",
+          "user-guide/document-actions"
+        ]
+      },
+      {
+        "label": "Review and approval",
+        "items": [
+          "user-guide/review-queue",
+          "user-guide/review-workspace",
+          "user-guide/review-outcomes",
+          "user-guide/export"
+        ]
+      },
+      {
+        "label": "Integrations",
+        "items": [
+          "user-guide/integrations/overview",
+          "user-guide/integrations/email-sources",
+          "user-guide/integrations/watched-folders",
+          "user-guide/integrations/sftp-sources",
+          "user-guide/integrations/api-sources",
+          "user-guide/integrations/destinations",
+          "user-guide/integrations/database-destinations",
+          "user-guide/integrations/deliveries",
+          "user-guide/integrations/environment-variables"
+        ]
+      },
+      {
+        "label": "Analytics and monitoring",
+        "items": [
+          "user-guide/analytics",
+          "user-guide/monitor"
+        ]
+      }
+    ]
+  },
+  {
+    "label": "Administrator Guide",
+    "items": [
+      {
+        "label": "Administration",
+        "items": [
+          "admin-guide/users",
+          "admin-guide/roles",
+          "admin-guide/organizations",
+          "admin-guide/ai-settings",
+          "admin-guide/audit-log"
+        ]
+      },
+      {
+        "label": "Schemas",
+        "items": [
+          "admin-guide/schemas/catalog",
+          "admin-guide/schemas/edit-schema",
+          "admin-guide/schemas/classification"
+        ]
+      },
+      {
+        "label": "Connect email providers",
+        "items": [
+          "admin-guide/email/microsoft-365",
+          "admin-guide/email/gmail",
+          "admin-guide/email/gmail-production",
+          "admin-guide/email/imap"
+        ]
+      },
+      {
+        "label": "Set up file sources",
+        "items": [
+          "admin-guide/sources/watched-folders",
+          "admin-guide/sources/openssh-test-server",
+          "admin-guide/sources/azure-blob-sftp"
+        ]
+      },
+      {
+        "label": "Deployment",
+        "items": [
+          "admin-guide/deployment/prerequisites",
+          "admin-guide/deployment/run-locally",
+          "admin-guide/deployment/iis",
+          "admin-guide/deployment/azure-app-service",
+          "admin-guide/deployment/backup"
+        ]
+      },
+      "admin-guide/configuration",
+      "admin-guide/security",
+      {
+        "label": "Troubleshooting",
+        "items": [
+          "admin-guide/troubleshooting",
+          "admin-guide/faq"
+        ]
+      }
+    ]
+  },
+  {
+    "label": "API Integration Guide",
+    "items": [
+      "api/overview",
+      "api/authentication",
+      "api/upload-policy",
+      "api/upload-document",
+      "api/batch-uploads",
+      "api/api-source-endpoints",
+      "api/rotate-revoke",
+      "api/errors"
+    ]
+  },
+  {
+    "label": "Release notes",
+    "items": [
+      "release-notes/v1-0-0"
+    ]
+  }
+]
