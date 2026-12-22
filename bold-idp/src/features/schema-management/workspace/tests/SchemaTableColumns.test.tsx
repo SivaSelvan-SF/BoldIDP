@@ -1,0 +1,181 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installFakeSchemaServer } from '../../test/fakeSchemaServer';
+
+vi.mock('@syncfusion/ej2-react-buttons', () => ({
+  ButtonComponent: ({ children, onClick, disabled, 'aria-label': ariaLabel }: { children?: React.ReactNode; onClick?: () => void; disabled?: boolean; 'aria-label'?: string }) => <button type="button" disabled={disabled} onClick={onClick} aria-label={ariaLabel}>{children}</button>,
+  CheckBoxComponent: ({ checked, disabled, change, label, htmlAttributes, 'aria-label': ariaLabel }: { checked?: boolean; disabled?: boolean; change?: (a: { checked: boolean }) => void; label?: string; htmlAttributes?: Record<string, string>; 'aria-label'?: string }) => <label><input type="checkbox" aria-label={ariaLabel ?? htmlAttributes?.['aria-label']} checked={Boolean(checked)} disabled={disabled} onChange={(e) => change?.({ checked: e.target.checked })} />{label}</label>,
+}));
+vi.mock('@syncfusion/ej2-react-inputs', () => ({
+  TextBoxComponent: ({ value, readonly, enabled, type, placeholder, input, change, htmlAttributes }: { value?: string; readonly?: boolean; enabled?: boolean; type?: string; placeholder?: string; input?: (a: { value: string }) => void; change?: (a: { value: string }) => void; htmlAttributes?: Record<string, string> }) => <input type={type} value={value ?? ''} readOnly={readonly} disabled={enabled === false} placeholder={placeholder} onChange={(e) => (input ?? change)?.({ value: e.target.value })} {...htmlAttributes} />,
+}));
+vi.mock('@syncfusion/ej2-react-dropdowns', () => ({
+  DropDownListComponent: ({ dataSource, fields, value, readonly, enabled, change, htmlAttributes }: { dataSource?: Array<string | { [key: string]: string }>; fields?: { text?: string; value?: string }; value?: string; readonly?: boolean; enabled?: boolean; change?: (a: { value: string }) => void; htmlAttributes?: Record<string, string> }) => {
+    const getValue = (item: string | { [key: string]: string }) => (typeof item === 'string' ? item : item[fields?.value ?? 'value']);
+    const getText = (item: string | { [key: string]: string }) => (typeof item === 'string' ? item : item[fields?.text ?? 'text']);
+    return <select value={value ?? ''} disabled={readonly || enabled === false} onChange={(e) => change?.({ value: e.target.value })} {...htmlAttributes}>{dataSource?.map((item) => <option key={getValue(item)} value={getValue(item)}>{getText(item)}</option>)}</select>;
+  },
+}));
+vi.mock('@syncfusion/ej2-react-grids', async () => {
+  const React = await import('react');
+  type Col = { headerText?: string; template?: (row: unknown) => React.ReactNode };
+  return {
+    GridComponent: ({ children, dataSource }: { children?: React.ReactNode; dataSource?: unknown[] }) => {
+      const cols: Col[] = [];
+      React.Children.forEach(children, (c) => React.Children.forEach((c as React.ReactElement<{ children?: React.ReactNode }>).props?.children, (d) => { if (d) cols.push((d as React.ReactElement<Col>).props); }));
+      return <div role="grid">{cols.map((c) => <div key={c.headerText} role="columnheader">{c.headerText}</div>)}{dataSource?.map((row, i) => <div key={i} role="row">{cols.map((c) => <div key={c.headerText} role="gridcell">{c.template?.(row)}</div>)}</div>)}</div>;
+    },
+    ColumnsDirective: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    ColumnDirective: () => null,
+    Inject: () => null, Resize: () => null,
+  };
+});
+
+import { SchemaPackageEditor } from '../SchemaPackageEditor';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import authSlice from '@/store/authSlice';
+
+const withStore = { wrapper: ({ children }: { children: React.ReactNode }) => <Provider store={configureStore({ reducer: { auth: authSlice } })}>{children}</Provider> };
+
+type SavedField = { name: string; dataType?: string; displayOrder?: number; children?: SavedField[] };
+
+const SCHEMA_WITH_TABLE = JSON.stringify({
+  fields: [
+    { name: 'InvoiceNumber', type: 'string', required: true },
+    { name: 'PoNumbers', type: 'string' },
+    { name: 'LineItems', type: 'table', children: [
+      { name: 'Description', type: 'string', required: true },
+      { name: 'Quantity', type: 'number' },
+      { name: 'Amount', type: 'number', required: true },
+    ] },
+  ],
+});
+
+// FR-7D.1: tables with columns, groups and "Allow multiple items", following the ABBYY Vantage field model.
+describe('SchemaPackageEditor tables and groups', () => {
+  let server: ReturnType<typeof installFakeSchemaServer>;
+  beforeEach(() => { server = installFakeSchemaServer(); });
+  afterEach(() => { server.restore(); vi.restoreAllMocks(); });
+
+  async function openWith(json = SCHEMA_WITH_TABLE) {
+    render(<SchemaPackageEditor packageId="invoice-processing" onClose={vi.fn()} />, withStore);
+    await screen.findByRole('region', { name: 'Schema editor' });
+    await screen.findByRole('grid');
+    fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
+    fireEvent.change(screen.getByLabelText('JSON editor'), { target: { value: json } });
+    fireEvent.click(screen.getByRole('button', { name: 'Visual' }));
+  }
+
+  async function savedFields(): Promise<SavedField[]> {
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
+    return (server.callsTo('PUT', /\/schema$/)[0].body as { fields: SavedField[] }).fields;
+  }
+
+  it('shows table columns as indented rows under the table, not as top-level fields', async () => {
+    await openWith();
+    expect(screen.getByLabelText('Name of LineItems.Quantity')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Name of Quantity')).toBeNull();
+    const columnRow = screen.getByLabelText('Name of LineItems.Quantity').closest('tr')!;
+    expect(columnRow).toHaveAttribute('data-depth', '1');
+    expect(screen.getByText('3 columns')).toBeInTheDocument();
+  });
+
+  it('collapses and expands a table', async () => {
+    await openWith();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse LineItems' }));
+    expect(screen.queryByLabelText('Name of LineItems.Quantity')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand LineItems' }));
+    expect(screen.getByLabelText('Name of LineItems.Quantity')).toBeInTheDocument();
+  });
+
+  it('limits column types to simple fields', async () => {
+    await openWith();
+    const options = Array.from((screen.getByLabelText('Type of LineItems.Amount') as HTMLSelectElement).options).map((o) => o.value);
+    expect(options).not.toContain('table');
+    expect(options).not.toContain('object');
+    expect(Array.from((screen.getByLabelText('Type of InvoiceNumber') as HTMLSelectElement).options).map((o) => o.value)).toEqual(expect.arrayContaining(['table']));
+    expect(Array.from((screen.getByLabelText('Type of InvoiceNumber') as HTMLSelectElement).options).map((o) => o.value)).not.toContain('object');
+  });
+
+  it('adds a column to a table from its row and saves it as a child with its own type', async () => {
+    await openWith();
+    fireEvent.click(screen.getByRole('button', { name: 'Add column to LineItems' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add column to LineItems dialog' });
+    expect(Array.from((within(dialog).getByLabelText('Field Type') as HTMLSelectElement).options).map((o) => o.value)).not.toContain('table');
+    fireEvent.change(within(dialog).getByLabelText('Field Name'), { target: { value: 'UnitPrice' } });
+    expect((within(dialog).getByLabelText('Field Type') as HTMLSelectElement).value).toBe('string');
+    fireEvent.change(within(dialog).getByLabelText('Field Type'), { target: { value: 'number' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(screen.getByLabelText('Name of LineItems.UnitPrice')).toBeInTheDocument();
+    const table = (await savedFields()).find((f) => f.name === 'LineItems')!;
+    expect(table.children!.map((c) => c.name)).toEqual(['Description', 'Quantity', 'Amount', 'UnitPrice']);
+    expect(table.children![3]).toMatchObject({ dataType: 'number', displayOrder: 4 });
+  });
+
+  it('rejects a column name already used in the same table', async () => {
+    await openWith();
+    fireEvent.click(screen.getByRole('button', { name: 'Add column to LineItems' }));
+    fireEvent.change(screen.getByLabelText('Field Name'), { target: { value: 'amount' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('LineItems already has a field named amount.');
+  });
+
+  it('creates a new table with its starting columns from the Add Field dialog', async () => {
+    await openWith();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Field' }));
+    fireEvent.change(screen.getByLabelText('Field Name'), { target: { value: 'ChargeItems' } });
+    expect((screen.getByLabelText('Field Type') as HTMLSelectElement).value).toBe('table');
+    const columns = screen.getByRole('group', { name: 'Table columns' });
+    expect(within(columns).getAllByLabelText(/^Column \d+ name$/).map((i) => (i as HTMLInputElement).value)).toEqual(['Description', 'Quantity', 'UnitPrice', 'Amount']);
+    fireEvent.click(within(columns).getByRole('button', { name: 'Remove column 2' }));
+    fireEvent.click(within(columns).getByRole('button', { name: 'Add column' }));
+    fireEvent.change(within(columns).getByLabelText('Column 4 name'), { target: { value: 'TaxCode' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const table = (await savedFields()).find((f) => f.name === 'ChargeItems')!;
+    expect(table.dataType).toBe('table');
+    expect(table.children!.map((c) => c.name)).toEqual(['Description', 'UnitPrice', 'Amount', 'TaxCode']);
+  });
+
+  it('blocks saving a table without columns', async () => {
+    await openWith(JSON.stringify({ fields: [{ name: 'LineItems', type: 'table' }] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Table LineItems needs at least one column.');
+    expect(server.callsTo('PUT', /schema$/)).toHaveLength(0);
+  });
+
+  it('asks before a type change removes columns, and keeps them when the person cancels', async () => {
+    await openWith();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.change(screen.getByLabelText('Type of LineItems'), { target: { value: 'number' } });
+    expect(confirm).toHaveBeenCalledWith('Changing LineItems to Number removes its 3 columns. Continue?');
+    expect(screen.getByLabelText('Name of LineItems.Quantity')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Type of LineItems'), { target: { value: 'number' } });
+    expect(screen.queryByLabelText('Name of LineItems.Quantity')).toBeNull();
+  });
+
+  it('turning a field into a table gives it a starting column', async () => {
+    await openWith();
+    fireEvent.change(screen.getByLabelText('Type of InvoiceNumber'), { target: { value: 'table' } });
+    expect(screen.getByLabelText('Name of InvoiceNumber.Column1')).toBeInTheDocument();
+  });
+
+  it('moves a column within its table and saves the new display order', async () => {
+    await openWith();
+    fireEvent.click(screen.getByRole('button', { name: 'Move LineItems.Amount up' }));
+    expect(screen.getByRole('button', { name: 'Move LineItems.Description up' })).toBeDisabled();
+    const table = (await savedFields()).find((f) => f.name === 'LineItems')!;
+    expect(table.children!.map((c) => [c.name, c.displayOrder])).toEqual([['Description', 1], ['Amount', 2], ['Quantity', 3]]);
+  });
+
+  it('edits and deletes a column in place', async () => {
+    await openWith();
+    fireEvent.click(screen.getByLabelText('LineItems.Quantity required'));
+    fireEvent.click(screen.getByLabelText('Delete LineItems.Description'));
+    expect(screen.queryByLabelText('Name of LineItems.Description')).toBeNull();
+    const table = (await savedFields()).find((f) => f.name === 'LineItems')!;
+    expect(table.children!.map((c) => c.name)).toEqual(['Quantity', 'Amount']);
+    expect(table.children![0]).toMatchObject({ required: true });
+  });
+});

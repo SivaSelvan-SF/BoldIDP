@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.git/
+docs/
+openspec/
+*.tsbuildinfo
+# Harness and agent tooling: never part of the image build context.
+.agent/
+.agents/
+.codestudio/
+HarnessReferance/
+prototype/

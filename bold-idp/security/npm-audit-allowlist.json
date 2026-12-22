@@ -1,0 +1,14 @@
+[
+  {
+    "advisory": "GHSA-x8j4-g9rr-8j87",
+    "package": "react-router",
+    "reason": "ReDoS in matchPath/matchRoutes. The fix is React Router 7, a major upgrade of every route; planned as its own task. Route patterns are ours, not user input.",
+    "expires": "2027-01-15"
+  },
+  {
+    "advisory": "GHSA-mrhx-c7xc-m3w5",
+    "package": "zod",
+    "reason": "Memory exhaustion on oversized constrained collections. The fix is Zod 4, a major upgrade of every schema; planned as its own task. Zod validates data the client already received.",
+    "expires": "2027-01-15"
+  }
+]
