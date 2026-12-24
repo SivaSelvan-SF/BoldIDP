@@ -29,7 +29,7 @@ export function LifecycleTimeline({ currentStage, progress, stages, title = 'Lif
     <section className="card lifecycle-timeline" aria-label={title}>
       <div className="lifecycle-timeline__header">
         <h3>{title}</h3>
-        {typeof progress === 'number' ? <span className="muted">{progress}% complete</span> : null}
+        {typeof progress === 'number' ? <span className="muted">{progress}% Complete</span> : null}
       </div>
       <ol className="lifecycle-timeline__list">
         {resolvedStages.map((stage, index) => (

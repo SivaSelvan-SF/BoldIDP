@@ -71,18 +71,18 @@ export function ValidationPanel({ packageId, state, onChange, hasUnsavedChanges 
             <p>Warnings: {state.result.warnings.length}</p>
           </div>
           <section aria-label="Validation errors" style={{ margin: '8px 0' }}>
-            <h3 style={{ color: '#b91c1c' }}>Errors</h3>
+            <h3 style={{ color: 'var(--bds-text-error)' }}>Errors</h3>
             {state.result.errors.length === 0
               ? <p className="note">No errors.</p>
-              : <ul style={{ borderLeft: '4px solid #b91c1c', background: '#fef2f2', margin: 0, padding: '8px 8px 8px 24px' }}>
+              : <ul style={{ borderLeft: '4px solid var(--bds-border-error)', background: 'var(--bds-bg-error-light)', margin: 0, padding: '8px 8px 8px 24px' }}>
                 {state.result.errors.map((message, index) => <li key={`e-${index}`}><span aria-hidden="true">✖ </span><span className="sr-only">Error: </span>{message}</li>)}
               </ul>}
           </section>
           <section aria-label="Validation warnings" style={{ margin: '8px 0' }}>
-            <h3 style={{ color: '#b45309' }}>Warnings</h3>
+            <h3 style={{ color: 'var(--bds-text-warning)' }}>Warnings</h3>
             {state.result.warnings.length === 0
               ? <p className="note">No warnings.</p>
-              : <ul style={{ borderLeft: '4px solid #d97706', background: '#fffbeb', margin: 0, padding: '8px 8px 8px 24px' }}>
+              : <ul style={{ borderLeft: '4px solid var(--bds-border-warning)', background: 'var(--bds-bg-warning-light)', margin: 0, padding: '8px 8px 8px 24px' }}>
                 {state.result.warnings.map((message, index) => <li key={`w-${index}`}><span aria-hidden="true">⚠ </span><span className="sr-only">Warning: </span>{message}</li>)}
               </ul>}
           </section>
@@ -199,7 +199,7 @@ export function validateValidationSettings(content: unknown, schemaFields: Valid
 export const totalCandidates = (fields: ValidationRuleSchemaField[]) =>
   fields.filter((f) => !f.tableColumn && f.type === 'number');
 
-const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid #e5e7eb' } as const;
+const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--bds-border-secondary)' } as const;
 const cell = { padding: '4px 8px' } as const;
 
 export function ValidationRulesPanel({ content, schemaFields, editable, onChange }: {
@@ -278,14 +278,14 @@ export function ValidationRulesPanel({ content, schemaFields, editable, onChange
           <div style={{ overflowX: 'auto' }}>
             <table aria-label="Field validation rules" className="schema-editor__grid e-grid" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>{['Schema Field', 'Required', 'Validation Type', 'Rule', 'Column Total', 'Severity'].map((h) => <th key={h} scope="col" style={{ ...cell, textAlign: 'left', borderBottom: '1px solid #e5e7eb' }}>{h}</th>)}</tr>
+                <tr>{['Schema Field', 'Required', 'Validation Type', 'Rule', 'Column Total', 'Severity'].map((h) => <th key={h} scope="col" style={{ ...cell, textAlign: 'left', borderBottom: '1px solid var(--bds-border-secondary)' }}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {rules.map((r) => {
                   const label = labelOf(r.fieldName);
                   const errors = validateRule(r);
                   return (
-                    <tr key={r.fieldName} style={{ borderBottom: '1px solid #e5e7eb', verticalAlign: 'top' }}>
+                    <tr key={r.fieldName} style={{ borderBottom: '1px solid var(--bds-border-secondary)', verticalAlign: 'top' }}>
                       <td className="e-rowcell" style={cell}>{label}</td>
                       <td className="e-rowcell" style={cell}>
                         <input type="checkbox" aria-label={`Required for ${label}`} checked={r.required} disabled={!editable} onChange={(e) => patch(r.fieldName, { required: e.target.checked })} />
@@ -298,7 +298,7 @@ export function ValidationRulesPanel({ content, schemaFields, editable, onChange
                       </td>
                       <td className="e-rowcell" style={cell}>
                         {ruleEditor(r, label)}
-                        {errors.map((m) => <div key={m} role="alert" className="note" style={{ color: '#b91c1c' }}>{m}</div>)}
+                        {errors.map((m) => <div key={m} role="alert" className="note" style={{ color: 'var(--bds-text-error)' }}>{m}</div>)}
                       </td>
                       <td className="e-rowcell" style={{ ...cell, width: 170 }}>
                         {columnTotalEditor(r, label)}
@@ -318,7 +318,7 @@ export function ValidationRulesPanel({ content, schemaFields, editable, onChange
           </div>
         )}
         {rules.length > 0 && !rules.some((r) => r.required || r.validationType !== 'None') && (
-          <p role="alert" className="note" style={{ color: '#b91c1c' }}>At least one field must have a validation rule or be required.</p>
+          <p role="alert" className="note" style={{ color: 'var(--bds-text-error)' }}>At least one field must have a validation rule or be required.</p>
         )}
       </section>
 
@@ -351,7 +351,7 @@ export function ValidationRulesPanel({ content, schemaFields, editable, onChange
           <dt>Manual Review Enabled</dt><dd>{review.requireManualReview ? 'Yes' : 'No'}</dd>
           <dt>Export Blocking Enabled</dt><dd>{review.blockExportOnValidationFailure ? 'Yes' : 'No'}</dd>
         </dl>
-        {summary.length > 0 && <ul aria-label="Validation settings errors" className="note" style={{ color: '#b91c1c' }}>{summary.map((m) => <li key={m}>{m}</li>)}</ul>}
+        {summary.length > 0 && <ul aria-label="Validation settings errors" className="note" style={{ color: 'var(--bds-text-error)' }}>{summary.map((m) => <li key={m}>{m}</li>)}</ul>}
       </section>
     </div>
   );

@@ -12,7 +12,10 @@ using MediatR;
 
 namespace BoldIdp.Application.Reviews.Queue;
 
-/// <summary>Queue item (S-004R §2.1): the six core fields plus the identifier; assignee and lock owner are optional. No repository, processing or extracted-value fields.</summary>
+/// <summary>
+/// Queue item (S-004R §2.1): the six core fields plus the identifier; assignee and lock owner are optional. DocumentId lets a client open a document's review without a lookup per candidate. No repository, processing or extracted-value fields.
+/// The display names are null when the user store is not available or the user was deleted.
+/// </summary>
 public sealed record ReviewQueueItemDto(
     Guid ReviewId,
     string DocumentName,
@@ -25,7 +28,10 @@ public sealed record ReviewQueueItemDto(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] ReviewStatus ReviewStatus,
     DateTime UpdatedAt,
     Guid? AssignedTo = null,
-    Guid? LockedBy = null);
+    Guid? LockedBy = null,
+    string? AssignedToName = null,
+    string? LockedByName = null,
+    Guid? DocumentId = null);
 
 public sealed record ReviewQueueResponse(IReadOnlyList<ReviewQueueItemDto> Items, int TotalCount, int Page, int PageSize, bool HasMore);
 
@@ -184,11 +190,13 @@ public sealed class GetReviewQueueQueryHandler : IRequestHandler<GetReviewQueueQ
 {
     private readonly IReviewRepository _reviews;
     private readonly ICallerSchemaScope? _scope;
+    private readonly ITenantUserRepository? _users;
 
-    public GetReviewQueueQueryHandler(IReviewRepository reviews, ICallerSchemaScope? scope = null)
+    public GetReviewQueueQueryHandler(IReviewRepository reviews, ICallerSchemaScope? scope = null, ITenantUserRepository? users = null)
     {
         _reviews = reviews;
         _scope = scope;
+        _users = users;
     }
 
     public async Task<ReviewQueueResponse> Handle(GetReviewQueueQuery request, CancellationToken cancellationToken)
@@ -222,12 +230,32 @@ public sealed class GetReviewQueueQueryHandler : IRequestHandler<GetReviewQueueQ
 
         var result = await _reviews.QueryQueueAsync(request.TenantId, criteria, cancellationToken);
         var page = result.Items.Select(r => ToItem(r, now)).ToList();
+        page = await WithNamesAsync(request.TenantId, page, cancellationToken);
         return new ReviewQueueResponse(page, result.Total, request.Page, request.PageSize, (long)request.Page * request.PageSize < result.Total);
+    }
+
+    /// <summary>Adds the assignee and lock owner names, looking each user up once per page.</summary>
+    private async Task<List<ReviewQueueItemDto>> WithNamesAsync(Guid tenantId, List<ReviewQueueItemDto> page, CancellationToken cancellationToken)
+    {
+        if (_users is null)
+        {
+            return page;
+        }
+
+        var names = new Dictionary<Guid, string?>();
+        foreach (var id in page.SelectMany(i => new[] { i.AssignedTo, i.LockedBy }).OfType<Guid>().Distinct())
+        {
+            var user = await _users.GetAsync(tenantId, id, cancellationToken);
+            names[id] = user is { IsDeleted: false } ? user.Name : null;
+        }
+
+        string? NameOf(Guid? id) => id is { } value && names.TryGetValue(value, out var name) ? name : null;
+        return page.Select(i => i with { AssignedToName = NameOf(i.AssignedTo), LockedByName = NameOf(i.LockedBy) }).ToList();
     }
 
     private static ReviewQueueItemDto ToItem(Review r, DateTime now) => new(
         r.Id, r.DocumentName, r.DocumentType, r.SchemaName, r.SchemaVersion, r.ReviewReason, r.IssueCount, r.OverallConfidence, r.ReviewStatus, r.UpdatedAt,
-        r.AssignedTo, r.Lock is { } l && !l.IsExpired(now) ? l.LockedBy : null);
+        r.AssignedTo, r.Lock is { } l && !l.IsExpired(now) ? l.LockedBy : null, DocumentId: r.DocumentId);
 }
 
 /// <summary>Filter semantics shared by the queue and the statistics (§2.9: counts equal queue totals).</summary>

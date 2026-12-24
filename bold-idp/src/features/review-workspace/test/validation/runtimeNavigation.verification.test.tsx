@@ -156,7 +156,7 @@ describe('Review actions visibility (workspace)', () => {
     expect(screen.getByRole('button', { name: 'Save Draft' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Assign' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /history/i })).toBeInTheDocument(); // Audit (History)
-    expect(screen.getByText(/Locked by you/i)).toBeInTheDocument(); // lock status
+    expect(screen.getByText(/Locked by You/i)).toBeInTheDocument(); // lock status
     expect(screen.getByText(/Extraction Fields/i)).toBeInTheDocument(); // review summary/fields
   });
 

@@ -41,22 +41,19 @@ export function EnvironmentVariablesPage() {
     <>
       <div className="ph">
         <div>
-          <IntegrationsBreadcrumb current="Environment variables" />
+          <IntegrationsBreadcrumb current="Environment Variables" />
           <h1>Integrations</h1>
           <p className="sub">Connect where documents come from and where results go.</p>
         </div>
+        {canManage ? <ButtonComponent type="button" cssClass="btn pri" onClick={() => setDialog({ open: true, variable: null })}>Create Variable</ButtonComponent> : null}
       </div>
       <IntegrationsTabs current="env" />
-      <div className="bar">
-        {canManage ? <ButtonComponent type="button" cssClass="btn pri" onClick={() => setDialog({ open: true, variable: null })}>Create variable</ButtonComponent> : null}
-        <span className="note">Secrets are encrypted. Saved values cannot be read back.</span>
-      </div>
+      <p className="note">Secrets are encrypted. Saved values cannot be read back.</p>
 
       {message ? (
         <p
-          className={`schema-editor__banner schema-editor__banner--${message.tone}`}
-          role={message.tone === 'error' ? 'alert' : 'status'}
-          style={{ marginBottom: 16 }}
+          className={`schema-editor__banner schema-editor__banner--${message.tone} env-message`}
+          role={message.tone === 'error' ? 'alert' : 'status'}
         >
           {message.text}
         </p>
@@ -64,15 +61,15 @@ export function EnvironmentVariablesPage() {
 
       {varsQuery.isError ? (
         <ErrorState
-          title="Environment variables unavailable"
+          title="Environment Variables Unavailable"
           description={varsQuery.error instanceof Error ? varsQuery.error.message : 'Failed to load variables.'}
           onRetry={() => { void varsQuery.refetch(); }}
         />
       ) : varsQuery.isPending ? (
-        <LoadingState title="Loading environment variables" />
+        <LoadingState title="Loading Environment Variables" />
       ) : (
         <div className="tw">
-          <table aria-label="Environment variables">
+          <table aria-label="Environment Variables">
             <thead>
               <tr>
                 <th>Name</th>

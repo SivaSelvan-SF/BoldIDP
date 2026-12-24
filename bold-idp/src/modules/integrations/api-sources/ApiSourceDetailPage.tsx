@@ -1,4 +1,5 @@
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
+import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppRoutes } from '@/app/routing/RouteConstants';
@@ -155,11 +156,11 @@ export function ApiSourceDetailPage() {
   const backToList = () => guard(() => navigate(AppRoutes.integrationsApiSources));
 
   if (!isNew && source.isError) {
-    return <ErrorState title="REST API source unavailable" description={errorText(source.error, 'The source could not be loaded.')} onRetry={() => { void source.refetch(); }} />;
+    return <ErrorState title="REST API Source Unavailable" description={errorText(source.error, 'The source could not be loaded.')} onRetry={() => { void source.refetch(); }} />;
   }
 
   if (!isNew && (source.isPending || !source.data)) {
-    return <LoadingState title="Loading REST API source" />;
+    return <LoadingState title="Loading REST API Source" />;
   }
 
   const current = source.data;
@@ -167,14 +168,14 @@ export function ApiSourceDetailPage() {
     <>
       <div className="ph">
         <div>
-          <IntegrationsBreadcrumb current={isNew ? 'New REST API source' : current?.name ?? ''} />
+          <IntegrationsBreadcrumb current={isNew ? 'New REST API Source' : current?.name ?? ''} />
           <h1>
-            {isNew ? 'New REST API source' : current?.name}{' '}
+            {isNew ? 'New REST API Source' : current?.name}{' '}
             {current ? (current.enabled ? <span className="pill p-ok">Active</span> : <span className="pill p-n">Disabled</span>) : null}
           </h1>
           <p className="sub">{isNew ? 'Set up how another system sends documents to Bold IDP.' : `Created ${when(current?.createdOn)} · ${current?.description || 'No description'}`}</p>
         </div>
-        <ButtonComponent type="button" cssClass="secondary-button" onClick={backToList}>Back to sources</ButtonComponent>
+        <ButtonComponent type="button" cssClass="secondary-button" onClick={backToList}>Back to Sources</ButtonComponent>
       </div>
 
       {!canManage ? <p className="schema-editor__banner" role="note">View only. Changing sources needs the Integrations.Manage permission.</p> : null}
@@ -183,13 +184,13 @@ export function ApiSourceDetailPage() {
       ) : null}
 
       {!isNew ? (
-        <div className="api-source-tabs" role="tablist">
+        <OverflowTabs className="api-source-tabs">
           {(['connection', 'activity', 'settings'] as Tab[]).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => guard(() => setTab(t))}>
               {t === 'connection' ? 'Connection' : t === 'activity' ? 'Activity' : 'Settings'}
             </button>
           ))}
-        </div>
+        </OverflowTabs>
       ) : null}
 
       {isNew || tab === 'connection' ? (
@@ -230,7 +231,7 @@ export function ApiSourceDetailPage() {
             {canManage ? (
               <ButtonComponent type="button" cssClass="secondary-button" disabled={setEnabled.isPending}
                 onClick={() => { void run(() => setEnabled.mutateAsync({ id: current.id, on: !current.enabled }), current.enabled ? 'Source disabled. Uploads are refused with 403 SourceDisabled.' : 'Source enabled. Uploads are accepted again.'); }}>
-                {current.enabled ? 'Disable source' : 'Enable source'}
+                {current.enabled ? 'Disable Source' : 'Enable Source'}
               </ButtonComponent>
             ) : null}
           </section>
@@ -240,9 +241,9 @@ export function ApiSourceDetailPage() {
             <p><small className="muted">Status URL</small><br /><code>{fullEndpoint(current.endpointPath, settings.data?.publicBaseUrl)}/documents/{'{documentId}'}</code></p>
           </section>
           <section className="card">
-            <h2>Delete source</h2>
+            <h2>Delete Source</h2>
             <p className="muted">Revokes the API key and HMAC secret at once. Documents already received are kept.</p>
-            {canManage ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => setDialog({ type: 'delete' })}>Delete source</ButtonComponent> : null}
+            {canManage ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => setDialog({ type: 'delete' })}>Delete Source</ButtonComponent> : null}
           </section>
         </div>
       ) : null}
@@ -349,10 +350,10 @@ function ActivityTab({ source }: { source: ApiSourceDto }) {
         <div className="card"><small className="muted">Rejected, last 24 hours</small><b>{source.rejected24h}</b></div>
         <div className="card"><small className="muted">Accepted, last 7 days</small><b>{source.accepted7d}</b></div>
       </div>
-      <p><b>Last error</b>{' '}
+      <p><b>Last Error</b>{' '}
         <code>{source.lastError ? `${source.lastError.httpStatus} ${source.lastError.result} · ${when(source.lastError.occurredOn)} · ${source.lastError.callerIp}` : 'None'}</code>
       </p>
-      <div className="review-dialog__actions" role="group" aria-label="Filter" style={{ justifyContent: 'flex-start' }}>
+      <div className="review-dialog__actions api-source-activity-actions" role="group" aria-label="Filter">
         {(['All', 'Accepted', 'Rejected'] as const).map((f) => (
           <ButtonComponent key={f} type="button" cssClass={filter === f ? 'button primary' : 'secondary-button'} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</ButtonComponent>
         ))}
@@ -363,7 +364,7 @@ function ActivityTab({ source }: { source: ApiSourceDto }) {
       ) : (
         <div className="tw">
           <table aria-label="Requests">
-            <thead><tr><th>Time</th><th>Result</th><th>HTTP</th><th>File</th><th>Pages</th><th>External reference</th><th>Document</th><th>Caller IP</th></tr></thead>
+            <thead><tr><th>Time</th><th>Result</th><th>HTTP</th><th>File</th><th>Pages</th><th>External Reference</th><th>Document</th><th>Caller IP</th></tr></thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr><td colSpan={8} className="muted">{requests.isPending ? 'Loading…' : 'No requests match this filter.'}</td></tr>

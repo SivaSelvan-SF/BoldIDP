@@ -1,5 +1,6 @@
 using System.Globalization;
 using BoldIdp.Domain;
+using BoldIdp.Domain.Exports;
 
 namespace BoldIdp.Application.Monitoring;
 
@@ -43,6 +44,14 @@ public sealed record FinishedDocument(DocumentStatus Status, bool HasReview, boo
 /// <summary>A decided review: whether it was approved, the document type was overridden, and how many fields were reviewed and corrected.</summary>
 public sealed record ReviewedDocument(bool Approved, bool TypeOverridden, int ReviewedFields, int CorrectedFields, bool Classified = true);
 
+public enum SchemaHealthLabel
+{
+    InsufficientData = 0,
+    Healthy = 1,
+    NeedsAttention = 2,
+    Unhealthy = 3
+}
+
 public sealed record TimePoint(DateTimeOffset Bucket, double Value);
 
 /// <summary>
@@ -76,6 +85,25 @@ public static class MetricDefinitions
         return Rate(fields - approved.Sum(r => Math.Min(r.CorrectedFields, r.ReviewedFields)), fields);
     }
 
+    public const double HealthyAccuracy = 80;
+    public const double NeedsAttentionAccuracy = 50;
+    public const int MinReviewedDocuments = 5;
+
+    /// <summary>Field accuracy of a schema package from its approved reviews. A field empty before and after review has nothing to extract and is left out; a filled-in missing field counts as incorrect.</summary>
+    public static double? SchemaAccuracy(IReadOnlyCollection<DecidedReviewRow> reviews)
+    {
+        var fields = reviews.Where(r => r.Approved).SelectMany(r => r.Fields).Where(f => !f.Empty).ToArray();
+        return Rate(fields.Count(f => !f.Corrected), fields.Length);
+    }
+
+    public static SchemaHealthLabel SchemaHealth(double? accuracy, int reviewedDocuments)
+    {
+        if (reviewedDocuments < MinReviewedDocuments || accuracy is null) return SchemaHealthLabel.InsufficientData;
+        return accuracy >= HealthyAccuracy ? SchemaHealthLabel.Healthy
+            : accuracy >= NeedsAttentionAccuracy ? SchemaHealthLabel.NeedsAttention
+            : SchemaHealthLabel.Unhealthy;
+    }
+
     public static double? DocumentsWithoutCorrections(IReadOnlyCollection<ReviewedDocument> reviews)
     {
         var approved = reviews.Where(r => r.Approved).ToArray();
@@ -103,6 +131,13 @@ public static class MetricDefinitions
                 return null;
         }
     }
+
+    /// <summary>
+    /// The Export stage of the Monitor Transactions filter (ST-011): a document with at least one successfully exported job.
+    /// Documents with only pending, queued, exporting or failed jobs, or no job, are not in Export.
+    /// </summary>
+    public static bool IsInExport(IReadOnlyCollection<ExportStatus> exportJobs) =>
+        exportJobs.Contains(ExportStatus.Exported);
 
     /// <summary>Queue = received or processing, not yet in review or finished.</summary>
     public static bool IsQueued(PipelineStage stage) => stage <= PipelineStage.Validate;

@@ -136,13 +136,13 @@ export function UsersPanel() {
 
   return (
     <>
-      <div className="bar" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+      <div className="bar" style={{ justifyContent: 'space-between' }}>
         <span className="note">{users.data ? `${users.data.length} user${users.data.length === 1 ? '' : 's'}` : ''}</span>
-        <ButtonComponent type="button" cssClass="btn pri" onClick={() => { setNotice(null); setDialogUser(null); }}>Invite user</ButtonComponent>
+        <ButtonComponent type="button" cssClass="btn pri" onClick={() => { setNotice(null); setDialogUser(null); }}>Invite User</ButtonComponent>
       </div>
 
       {notice ? (
-        <div className="card" role={notice.kind === 'error' ? 'alert' : 'status'} style={{ marginBottom: 8, borderColor: notice.kind === 'error' ? 'var(--bad)' : undefined }}>
+        <div className="card" role={notice.kind === 'error' ? 'alert' : 'status'} style={{ marginBottom: 8, borderColor: notice.kind === 'error' ? 'var(--bds-text-error)' : undefined }}>
           <span className={notice.kind === 'error' ? 'error-text' : undefined}>{notice.text}</span>
           {notice.link ? <input className="mono" readOnly value={notice.link} aria-label="Link to send" onFocus={(e) => e.currentTarget.select()} style={{ width: '100%', marginTop: 6 }} /> : null}
         </div>
@@ -165,7 +165,7 @@ export function UsersPanel() {
                 <th>Email</th>
                 <th>Roles</th>
                 <th>Status</th>
-                <th>Last sign-in</th>
+                <th>Last Sign-in</th>
                 <th aria-label="Actions" />
               </tr>
             </thead>
@@ -186,10 +186,10 @@ export function UsersPanel() {
                     <td>
                       <div className="bar" style={{ gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         {can('Edit') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => { setNotice(null); setDialogUser(user); }}>Edit</ButtonComponent> : null}
-                        {can('ResendInvite') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'resend')}>Resend invite</ButtonComponent> : null}
-                        {can('ResendInvite') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'link')}>Copy invite link</ButtonComponent> : null}
-                        {can('ResetPassword') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'reset')}>Reset password</ButtonComponent> : null}
-                        {can('ResetPassword') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'reset-link')}>Copy reset link</ButtonComponent> : null}
+                        {can('ResendInvite') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'resend')}>Resend Invite</ButtonComponent> : null}
+                        {can('ResendInvite') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'link')}>Copy Invite Link</ButtonComponent> : null}
+                        {can('ResetPassword') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'reset')}>Reset Password</ButtonComponent> : null}
+                        {can('ResetPassword') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'reset-link')}>Copy Reset Link</ButtonComponent> : null}
                         {can('Disable') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'disable')}>Disable</ButtonComponent> : null}
                         {can('Enable') ? <ButtonComponent type="button" cssClass="btn sm" disabled={busy} onClick={() => run(user, 'enable')}>Enable</ButtonComponent> : null}
                         {can('Delete') ? <ButtonComponent type="button" cssClass="btn sm bad" disabled={busy} onClick={() => run(user, 'delete')}>Delete</ButtonComponent> : null}

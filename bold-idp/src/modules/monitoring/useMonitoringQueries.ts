@@ -4,7 +4,7 @@ import {
   fetchAnalyticsSummary, fetchCorrections, fetchSources, fetchTimeseries,
   type AnalyticsRange, type TimeseriesMetric, type TimeseriesRange,
 } from '@/services/analytics.service';
-import { fetchErrorLog, fetchMonitorOverview, fetchPipeline, fetchTransactions, type ErrorLogFilter, type TransactionFilter } from '@/services/monitor.service';
+import { fetchErrorLog, fetchMonitorOverview, fetchPipeline, fetchSchemaHealth, fetchTransactions, type ErrorLogFilter, type TransactionFilter } from '@/services/monitor.service';
 
 /** Monitor > Overview refresh (R6.6). */
 export const MONITOR_REFRESH_MS = 30_000;
@@ -17,6 +17,7 @@ export const monitoringKeys = {
   sources: (range: AnalyticsRange) => ['monitoring', 'sources', range] as const,
   pipeline: ['monitoring', 'pipeline'] as const,
   overview: ['monitoring', 'overview'] as const,
+  schemaHealth: ['monitoring', 'schemaHealth'] as const,
   errors: (filter: ErrorLogFilter) => ['monitoring', 'errors', filter] as const,
 };
 
@@ -48,6 +49,10 @@ export function usePipeline(enabled = true) {
 
 export function useMonitorOverview() {
   return useQuery({ queryKey: monitoringKeys.overview, queryFn: fetchMonitorOverview, refetchInterval: MONITOR_REFRESH_MS, retry: false });
+}
+
+export function useSchemaHealth() {
+  return useQuery({ queryKey: monitoringKeys.schemaHealth, queryFn: fetchSchemaHealth, refetchInterval: MONITOR_REFRESH_MS, retry: false });
 }
 
 export function useErrorLog(filter: ErrorLogFilter) {

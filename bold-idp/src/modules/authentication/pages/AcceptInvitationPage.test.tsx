@@ -44,10 +44,10 @@ describe('accept invitation', () => {
     open('good');
     expect(await screen.findByText('priya@corp.com')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Password'), 'Passw0rd1');
-    await userEvent.type(screen.getByLabelText('Confirm password'), 'Passw0rd1');
-    await userEvent.click(screen.getByRole('button', { name: 'Set password' }));
-    expect(await screen.findByRole('heading', { name: 'Password set' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Go to sign in' }));
+    await userEvent.type(screen.getByLabelText('Confirm Password'), 'Passw0rd1');
+    await userEvent.click(screen.getByRole('button', { name: 'Set Password' }));
+    expect(await screen.findByRole('heading', { name: 'Password Set' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Go to Sign In' }));
     expect(screen.getByText('login page')).toBeInTheDocument();
   });
 
@@ -55,23 +55,23 @@ describe('accept invitation', () => {
     open('good');
     await screen.findByText('priya@corp.com');
     await userEvent.type(screen.getByLabelText('Password'), 'Passw0rd1');
-    await userEvent.type(screen.getByLabelText('Confirm password'), 'other');
-    await userEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    await userEvent.type(screen.getByLabelText('Confirm Password'), 'other');
+    await userEvent.click(screen.getByRole('button', { name: 'Set Password' }));
     expect(await screen.findByText('Passwords do not match.')).toBeInTheDocument();
   });
 
   it('explains an expired link', async () => {
     open('old');
-    expect(await screen.findByRole('heading', { name: 'Invitation expired' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Invitation Expired' })).toBeInTheDocument();
   });
 
   it('explains an invalid or missing link', async () => {
     open('nope');
-    expect(await screen.findByRole('heading', { name: 'Invitation link not valid' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Invitation Link Not Valid' })).toBeInTheDocument();
   });
 
   it('a link without a token is not valid', () => {
     open();
-    expect(screen.getByRole('heading', { name: 'Invitation link not valid' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Invitation Link Not Valid' })).toBeInTheDocument();
   });
 });

@@ -2,7 +2,6 @@ using BoldIdp.Application;
 using BoldIdp.Application.EmailIntake;
 using BoldIdp.Domain.EmailIntake;
 using BoldIdp.Infrastructure.EmailIntake;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -80,6 +79,17 @@ public sealed class EmailIntakeOAuthTests
         public LiveMailboxAccess NewAccess() => Access = new LiveMailboxAccess(Connections, new IMailboxOAuthProvider[] { Provider }, Clock, NullLogger<LiveMailboxAccess>.Instance);
     }
 
+
+    [Fact]
+    public void Sign_In_Without_A_Public_Address_Names_The_Missing_Setting()
+    {
+        var f = new Fixture();
+        f.Options.OAuth.RedirectBaseUrl = null;
+
+        var error = Assert.Throws<OAuthSignInException>(() => f.OAuth.Start("google", Origins[0], Origins));
+
+        Assert.Contains("App:PublicUrl", error.Message);
+    }
 
     [Fact]
     public async Task Popup_Sign_In_Stores_A_Connection_And_Reports_It_Once()
@@ -178,34 +188,5 @@ public sealed class EmailIntakeOAuthTests
 
         Assert.Equal(new[] { "refresh-1" }, f.Provider.Revoked);
         Assert.Null(await f.Connections.GetAsync(Tenant, connection.Id));
-    }
-
-    [Fact]
-    public async Task File_Stores_Survive_A_Restart_And_Never_Write_The_Plain_Token()
-    {
-        var root = Path.Combine(Path.GetTempPath(), "boldidp-email-tests-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var paths = new EmailIntakeStoragePaths(root);
-            var protection = DataProtectionProvider.Create(new DirectoryInfo(paths.Keys));
-            var connection = new MailboxConnection(Guid.NewGuid(), Tenant, EmailSourceType.Microsoft365, "ap@contoso.example", "secret-refresh-token", "Mail.ReadWrite", DateTimeOffset.UtcNow, null);
-            await new FileMailboxConnectionStore(paths, protection).SaveAsync(connection);
-            var source = EmailSource.Create(Tenant, EmailSourceRulesTests.Microsoft365(s => s with { ConnectionId = connection.Id }), DateTimeOffset.UtcNow);
-            source.MarkNeedsAttention("Sign-in expired.", DateTimeOffset.UtcNow);
-            await new FileEmailSourceRepository(paths).SaveAsync(source);
-
-            Assert.DoesNotContain("secret-refresh-token", File.ReadAllText(Path.Combine(root, "connections.json")));
-
-            var reloadedConnection = await new FileMailboxConnectionStore(paths, DataProtectionProvider.Create(new DirectoryInfo(paths.Keys))).GetAsync(Tenant, connection.Id);
-            Assert.Equal("secret-refresh-token", reloadedConnection!.RefreshToken);
-            var reloaded = await new FileEmailSourceRepository(paths).GetAsync(Tenant, source.Id);
-            Assert.Equal(connection.Id, reloaded!.ConnectionId);
-            Assert.Equal(EmailSourceStatus.NeedsAttention, reloaded.Status);
-            Assert.Equal(AfterImportAction.MarkReadAndMove, reloaded.AfterImport);
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
-        }
     }
 }

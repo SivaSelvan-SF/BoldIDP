@@ -13,7 +13,7 @@ export interface ExportConfiguration {
 export interface ExportSchemaField { name: string; displayName?: string; required?: boolean }
 
 const ENDPOINT_REQUIRED = 'API Endpoint URL is required.';
-const errorColor = '#b91c1c';
+const errorColor = 'var(--bds-text-error)';
 const isTransform = (value: unknown): value is ExportTransform => EXPORT_TRANSFORMS.includes(value as ExportTransform);
 
 function readSaved(content: unknown): Partial<ExportMapping>[] {
@@ -136,8 +136,8 @@ export function ExportMappingPanel({ content, schemaFields, editable, onChange }
     });
     emit({ mappings });
   };
-  const cell = { padding: '6px 12px', borderBottom: '1px solid #e5e7eb', textAlign: 'left' as const };
-  const section = { marginTop: 24, paddingTop: 16, borderTop: '1px solid #e5e7eb' };
+  const cell = { padding: '6px 12px', borderBottom: '1px solid var(--bds-border-secondary)', textAlign: 'left' as const };
+  const section = { marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--bds-border-secondary)' };
 
   return (
     <div className="schema-editor__mapping">

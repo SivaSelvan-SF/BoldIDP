@@ -93,7 +93,7 @@ export function ReviewWorkspacePage() {
   }), [dispatch, extractionFields, selectedField?.fieldId]);
 
   if (!documentId) {
-    return <ErrorState title="Review workspace unavailable" description="A document identifier is required to open the review page." />;
+    return <ErrorState title="Review Workspace Unavailable" description="A document identifier is required to open the review page." />;
   }
 
   if (lifecycle && lifecycle.status === 'Failed') {
@@ -121,7 +121,7 @@ export function ReviewWorkspacePage() {
       ? reviewWorkspaceQuery.error.message
       : 'Unable to load the review workspace.';
 
-    return <ErrorState title="Review workspace unavailable" description={message} />;
+    return <ErrorState title="Review Workspace Unavailable" description={message} />;
   }
 
   const documentTitle = document?.documentName || reviewWorkspace.document.documentId;
@@ -133,7 +133,7 @@ export function ReviewWorkspacePage() {
       <div className="review-station__details-header">
         <div>
           <div className="review-station__pane-title">PDF Viewer</div>
-          <h2>Review original document</h2>
+          <h2>Review Original Document</h2>
         </div>
       </div>
       <ReviewDocumentViewerPanel
@@ -153,17 +153,17 @@ export function ReviewWorkspacePage() {
       <div className="review-station__details-header">
         <div>
           <div className="review-station__pane-title">Extraction Data</div>
-          <h2>Business field review</h2>
+          <h2>Business Field Review</h2>
         </div>
-        <Badge tone={extractionFields.length > 0 ? 'neutral' : 'warning'}>{extractionFields.length} fields</Badge>
+        <Badge tone={extractionFields.length > 0 ? 'neutral' : 'warning'}>{extractionFields.length} {extractionFields.length === 1 ? 'Field' : 'Fields'}</Badge>
       </div>
 
       {documentContentQuery.isPending ? (
         <div className="review-station__details-loading">
-          <LoadingState title="Loading extraction data" description="The review workspace is waiting for the server-normalized extraction fields." />
+          <LoadingState title="Loading Extraction Data" description="The review workspace is waiting for the server-normalized extraction fields." />
         </div>
       ) : extractionFields.length === 0 ? (
-        <EmptyState title="No extraction data" description="The server did not return business field data for this document." />
+        <EmptyState title="Extraction Unavailable" />
       ) : (
         <div ref={fieldStackRef} className="review-station__field-stack" role="list" aria-label="Extraction data">
           {reviewFieldCards}
@@ -178,13 +178,13 @@ export function ReviewWorkspacePage() {
       <div className="review-station">
         <header className="review-station__hero panel">
           <div className="review-station__hero-copy">
-            <p className="eyebrow">Review</p>
+            <p className="eyebrow">Document Review</p>
             <h1>{documentTitle}</h1>
             <p className="muted">{documentTitle} · {documentType}</p>
           </div>
           <div className="review-station__hero-actions">
             <ButtonComponent type="button" cssClass="button secondary review-station__back-button" onClick={backToDocuments}>
-              ← Back To Documents
+              Back to Documents
             </ButtonComponent>
           </div>
         </header>

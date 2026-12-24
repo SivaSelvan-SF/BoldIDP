@@ -34,15 +34,15 @@ export function ResetPasswordPage() {
   }
 
   const card = (children: React.ReactNode) => (
-    <div className="panel card" style={{ maxWidth: 480, margin: '64px auto' }}>{children}</div>
+    <div className="panel card login-card">{children}</div>
   );
 
   if (reset.isSuccess) {
     return card(
       <>
-        <h1>Password changed</h1>
+        <h1>Password Changed</h1>
         <p className="muted">Your password was changed and you were signed out everywhere. Sign in with {reset.data.email} and your new password.</p>
-        <Link className="primary-button" to={AppRoutes.login}>Go to sign in</Link>
+        <Link className="primary-button" to={AppRoutes.login}>Go to Sign In</Link>
       </>,
     );
   }
@@ -51,12 +51,12 @@ export function ResetPasswordPage() {
     const expired = info.data?.status === 'Expired';
     return card(
       <>
-        <h1>{expired ? 'Reset link expired' : 'Reset link not valid'}</h1>
+        <h1>{expired ? 'Reset Link Expired' : 'Reset Link Not Valid'}</h1>
         <p className="muted">
           {expired ? 'This password reset link has expired.' : 'This password reset link is invalid or has already been used.'}{' '}
           Request a new link and use the newest email.
         </p>
-        <Link to={AppRoutes.forgotPassword}>Request a new link</Link>
+        <Link to={AppRoutes.forgotPassword}>Request a New Link</Link>
       </>,
     );
   }
@@ -66,31 +66,31 @@ export function ResetPasswordPage() {
   if (info.isError) {
     return card(
       <>
-        <h1>Something went wrong</h1>
+        <h1>Something Went Wrong</h1>
         <p className="error-text" role="alert">{info.error instanceof Error ? info.error.message : 'The reset link could not be checked.'}</p>
-        <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void info.refetch(); }}>Try again</ButtonComponent>
+        <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void info.refetch(); }}>Try Again</ButtonComponent>
       </>,
     );
   }
 
   return card(
     <>
-      <h1>Set a new password</h1>
+      <h1>Set a New Password</h1>
       <p className="muted">Choose a new password for <b>{info.data?.email}</b>.</p>
       <form className="form-grid" noValidate onSubmit={(event) => { event.preventDefault(); reset.mutate(); }}>
         <div className="field">
-          <label htmlFor="reset-password">New password</label>
-          <SfInput id="reset-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby="reset-password-hint" autoFocus />
+          <label htmlFor="reset-password">New Password</label>
+          <SfInput id="reset-password" aria-label="New Password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby="reset-password-hint" autoFocus />
           <span id="reset-password-hint" className={fieldErrors.password ? 'error-text' : 'note'}>{fieldErrors.password ?? PASSWORD_RULE}</span>
         </div>
         <div className="field">
-          <label htmlFor="reset-confirm">Confirm new password</label>
-          <SfInput id="reset-confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? 'reset-confirm-error' : undefined} />
+          <label htmlFor="reset-confirm">Confirm New Password</label>
+          <SfInput id="reset-confirm" aria-label="Confirm New Password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? 'reset-confirm-error' : undefined} />
           {fieldErrors.confirmPassword ? <span id="reset-confirm-error" className="error-text">{fieldErrors.confirmPassword}</span> : null}
         </div>
         {generalError ? <div className="error-text" role="alert">{generalError}</div> : null}
         <ButtonComponent type="submit" cssClass="primary-button" disabled={reset.isPending}>
-          {reset.isPending ? 'Saving...' : 'Change password'}
+          {reset.isPending ? 'Saving...' : 'Change Password'}
         </ButtonComponent>
       </form>
     </>,

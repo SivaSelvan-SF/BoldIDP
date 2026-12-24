@@ -68,7 +68,7 @@ describe('SchemaPackageEditor Add Field dialog columns', () => {
   }
 
   async function savedFields(): Promise<SavedField[]> {
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     return (server.callsTo('PUT', /\/schema$/)[0].body as { fields: SavedField[] }).fields;
   }
@@ -106,7 +106,7 @@ describe('SchemaPackageEditor Add Field dialog columns', () => {
   it('saves a column marked Sensitive and leaves the others unmarked', async () => {
     await openWith();
     const dialog = newTable();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add column' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Column' }));
     fireEvent.change(within(dialog).getByLabelText('Column 1 name'), { target: { value: 'Ssn' } });
     fireEvent.click(within(dialog).getByLabelText('Column 1 sensitive'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
@@ -159,7 +159,7 @@ describe('SchemaPackageEditor Add Field dialog columns', () => {
   it('scrolls many columns inside the dialog', async () => {
     await openWith();
     const dialog = newTable();
-    for (let i = 0; i < 18; i++) fireEvent.click(within(dialog).getByRole('button', { name: 'Add column' }));
+    for (let i = 0; i < 18; i++) fireEvent.click(within(dialog).getByRole('button', { name: 'Add Column' }));
     const list = within(dialog).getByTestId('add-field-children');
     expect(list.style.overflowY).toBe('auto');
     expect(list.style.maxHeight).not.toBe('');

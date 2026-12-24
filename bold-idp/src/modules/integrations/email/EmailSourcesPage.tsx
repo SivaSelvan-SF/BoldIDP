@@ -20,7 +20,7 @@ import { LastCheckedCell, SourceNameCell, StackCell, StatusCell } from '../compo
 const SUCCESS_MESSAGE_MS = 5000;
 
 const when = (value?: string | null) => (value ? new Date(value).toLocaleString() : '—');
-const STATUS_PILL = { Active: ['p-ok', 'Active'], Paused: ['p-n', 'Paused'], NeedsAttention: ['p-bad', 'Needs attention'] } as const;
+const STATUS_PILL = { Active: ['p-ok', 'Active'], Paused: ['p-n', 'Paused'], NeedsAttention: ['p-bad', 'Needs Attention'] } as const;
 const RESULT_PILL: Record<string, string> = { Imported: 'p-ok', Failed: 'p-bad', Skipped: 'p-n' };
 
 function StatusPill({ status }: { status: string }) {
@@ -81,15 +81,15 @@ export function EmailSourcesPage() {
     <>
       <div className="ph">
         <div>
-          <IntegrationsBreadcrumb current="Email sources" />
-          <h1>Email sources</h1>
+          <IntegrationsBreadcrumb current="Email Sources" />
+          <h1>Email Sources</h1>
           <p className="sub">PDF, JPG and PNG attachments from Microsoft 365, Gmail and IMAP (Outlook or Gmail) mailboxes are imported and auto-classified.</p>
         </div>
+        {canManage ? <ButtonComponent type="button" cssClass="button primary" onClick={() => setDialog({ open: true, source: null })}>Add Email Source</ButtonComponent> : null}
       </div>
 
       <IntegrationsTabs current="sources" />
       <IntegrationSourcesTabs current="email" />
-      {canManage ? <div className="bar"><ButtonComponent type="button" cssClass="button primary" onClick={() => setDialog({ open: true, source: null })}>Add email source</ButtonComponent></div> : null}
 
       {settings.data && !live ? (
         <p className="schema-editor__banner schema-editor__banner--warning email-sources__banner" role="note">
@@ -108,31 +108,31 @@ export function EmailSourcesPage() {
       ) : null}
 
       {sources.isError ? (
-        <ErrorState title="Email sources unavailable" description={sources.error instanceof Error ? sources.error.message : 'Failed to load email sources.'} onRetry={() => { void sources.refetch(); }} />
+        <ErrorState title="Email Sources Unavailable" description={sources.error instanceof Error ? sources.error.message : 'Failed to load email sources.'} onRetry={() => { void sources.refetch(); }} />
       ) : sources.isPending ? (
-        <LoadingState title="Loading email sources" />
+        <LoadingState title="Loading Email Sources" />
       ) : items.length === 0 ? (
-        <EmptyState title="No email sources yet" description="Add one to import attachments automatically." />
+        <EmptyState title="No Email Sources Yet" description="Add one to import attachments automatically." />
       ) : (
         <>
           <p className="muted email-sources__summary">{active} of {items.length} active</p>
           <div className="tw">
-            <table aria-label="Email sources" className="int-src-table">
+            <table aria-label="Email Sources" className="int-src-table">
               <thead>
-                <tr><th>Source</th><th>Watching and after import</th><th>Status</th><th>Last checked</th><th>Actions</th></tr>
+                <tr><th>Source</th><th>Watching and After Import</th><th>Status</th><th>Last Checked</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {items.map((s) => {
                   const toggleSource = () => { void run(() => toggle.mutateAsync({ id: s.id, enabled: !s.enabled }), s.enabled ? `${s.name} paused. New email stays in the mailbox.` : `${s.name} resumed.`); };
                   const main = s.status === 'NeedsAttention'
-                    ? { text: 'Sign in again', primary: true, disabled: reconnect.isPending, onClick: () => { void run(() => signInAgain(s), `${s.name} is signed in again.`); } }
+                    ? { text: 'Sign In Again', primary: true, disabled: reconnect.isPending, onClick: () => { void run(() => signInAgain(s), `${s.name} is signed in again.`); } }
                     : s.enabled
                       ? { text: 'Sync', ariaLabel: `Sync ${s.name}`, disabled: pollNow.isPending, onClick: () => { void run(() => pollNow.mutateAsync(s.id), `${s.name} will be checked within a minute.`); } }
                       : { text: 'Resume', ariaLabel: `Resume ${s.name}`, disabled: toggle.isPending, onClick: toggleSource };
                   const menu: RowMenuAction[] = [
                     ...(canManage ? [{ key: 'edit', text: 'Edit', onSelect: () => setDialog({ open: true, source: s }) }] : []),
                     ...(main.text !== 'Resume' ? [{ key: 'toggle', text: s.enabled ? 'Pause' : 'Resume', disabled: toggle.isPending, onSelect: toggleSource }] : []),
-                    { key: 'activity', text: 'View activity', onSelect: () => showActivity(s) },
+                    { key: 'activity', text: 'View Activity', onSelect: () => showActivity(s) },
                     ...(canManage ? [{ key: 'delete', text: 'Delete', danger: true, onSelect: () => setConfirmDelete(s) }] : []),
                   ];
                   return (
@@ -152,9 +152,9 @@ export function EmailSourcesPage() {
         </>
       )}
 
-      <h2 id="email-activity-heading" className="email-sources__heading">Email activity</h2>
+      <h2 id="email-activity-heading" className="email-sources__heading">Email Activity</h2>
       {activityFor ? (
-        <p className="int-activity-filter">Showing activity for <b>{activityFor.name}</b> only. <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => setActivityFor(null)}>Show all</ButtonComponent></p>
+        <p className="int-activity-filter">Showing activity for <b>{activityFor.name}</b> only. <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => setActivityFor(null)}>Show All</ButtonComponent></p>
       ) : null}
       {activity.isError ? (
         <p className="muted">Activity is unavailable right now.</p>
@@ -164,7 +164,7 @@ export function EmailSourcesPage() {
         <p className="muted">No email has been checked yet.</p>
       ) : (
         <div className="tw">
-          <table aria-label="Email activity">
+          <table aria-label="Email Activity">
             <thead><tr><th>Received</th><th>Source</th><th>From</th><th>Subject</th><th>Files</th><th>Result</th><th>Details</th></tr></thead>
             <tbody>
               {activity.data.items.filter((a) => !activityFor || a.sourceId === activityFor.id).map((a) => (

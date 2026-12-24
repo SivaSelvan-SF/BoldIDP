@@ -1,11 +1,8 @@
 import { SkeletonComponent } from '@syncfusion/ej2-react-notifications';
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
-import { ListViewComponent } from '@syncfusion/ej2-react-lists';
 import type { DocumentHistoryEvent } from '../types/HistoryModels';
 import { eventKey } from '../utils/historyUtils';
 import { HistoryEventCard, HistoryEventCardBody } from './HistoryEventCard';
-
-export const VIRTUALIZE_THRESHOLD = 100;
 
 export function HistoryTimeline({ events, isLoading, isError, onRetry, hasAny }: {
   events: DocumentHistoryEvent[];
@@ -41,22 +38,6 @@ export function HistoryTimeline({ events, isLoading, isError, onRetry, hasAny }:
         <strong>{hasAny ? 'No Matching Events' : 'No History Available'}</strong>
         <p className="muted">{hasAny ? 'Try changing the filters.' : 'Events will appear as the document progresses through its lifecycle.'}</p>
       </div>
-    );
-  }
-  if (events.length > VIRTUALIZE_THRESHOLD) {
-    // Syncfusion ListView virtualization keeps 1000+ events smooth.
-    const data = events.map((e, i) => ({ id: eventKey(e, i), text: e.eventType, event: e }));
-    return (
-      <ListViewComponent
-        id="history-virtual-list"
-        cssClass="history-virtual-list"
-        dataSource={data as unknown as { [key: string]: object }[]}
-        fields={{ id: 'id', text: 'text' }}
-        enableVirtualization
-        height="100%"
-        template={(item: { event: DocumentHistoryEvent }) => <HistoryEventCardBody event={item.event} />}
-        htmlAttributes={{ 'aria-label': 'History timeline' }}
-      />
     );
   }
   return (

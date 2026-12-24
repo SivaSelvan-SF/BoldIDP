@@ -6,12 +6,12 @@ import type { SelectedFieldState } from '../store/reviewWorkspaceSelectionSlice'
 import { buildHighlightDescriptor } from '../services/HighlightService';
 import { loadDocument } from '../services/DocumentViewerService';
 import { focusViewer, navigateToPage } from '../services/DocumentNavigationService';
-import { getFieldAnnotationColor, getPageSize, toAnnotationBounds, type AnnotatableField, type CoordinateUnit } from '../services/AnnotationMappingService';
+import { revealPageBox } from '../services/pageBoxReveal';
+import { SELECTED_FIELD_COLOR, getFieldAnnotationColor, getPageSize, toAnnotationBounds, type AnnotatableField, type CoordinateUnit } from '../services/AnnotationMappingService';
 import { HighlightOverlayLayer } from './HighlightOverlayLayer';
 import { useViewerSynchronization } from '../services/ViewerSynchronizationService';
+import { PDF_VIEWER_RESOURCE_URL } from '@/shared/syncfusion/pdfViewerResourceUrl';
 
-const rawPdfViewerResourceUrl = import.meta.env.VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL as string | undefined;
-const pdfViewerResourceUrl = rawPdfViewerResourceUrl && rawPdfViewerResourceUrl.trim() !== '' ? rawPdfViewerResourceUrl : undefined;
 
 type DocumentViewerPanelProps = {
   documentId: string;
@@ -92,7 +92,9 @@ export function DocumentViewerPanel({
   const useAnnotations = Boolean(fields);
   const highlight = useMemo(() => buildHighlightDescriptor(selectedField), [selectedField]);
 
-  useViewerSynchronization(viewerRef, selectedField);
+  // With annotations, the viewer reveals the selected field itself (revealSelectedField), moving the page only when the field's
+  // box is out of view. The page-level sync always jumps to the top of the page, so it is used only for the overlay mode.
+  useViewerSynchronization(viewerRef, useAnnotations ? null : selectedField);
 
   useEffect(() => {
     loadedDocumentIdRef.current = null;
@@ -103,28 +105,19 @@ export function DocumentViewerPanel({
     setDocumentLoadError(null);
   }, [documentId]);
 
-  // Resolve the annotation lazily (map first, then the viewer's live collection by customData/subject),
-  // navigate to its page, then select it so the viewer scrolls the bounding box into view.
-  const selectFieldAnnotation = useCallback((fieldId: string, pageNumber?: number) => {
+  // Bring the selected field's box into view. Nothing moves when it is already visible; otherwise the viewer scrolls just enough
+  // to show it, and goes to its page only when that page has not been rendered yet ('navigated', the caller then retries).
+  // The outline drawn by showSelectedOutline marks the selection, so the viewer's own annotation selection (which scrolls to
+  // the annotation and adds its own selector border) is not used.
+  const revealSelectedField = useCallback((fieldId: string, pageNumber?: number) => {
     const viewer = viewerRef.current;
-    if (!viewer) return false;
-    if (pageNumber) navigateToPage(viewer, pageNumber);
-    let annotationId = annotationIdByFieldIdRef.current.get(fieldId);
-    if (!annotationId) {
-      const live = (viewer.annotationCollection ?? []).find(
-        (a: { customData?: { fieldId?: string }; annotationId?: string }) => a?.customData?.fieldId === fieldId,
-      );
-      annotationId = live?.annotationId;
-      if (annotationId) annotationIdByFieldIdRef.current.set(fieldId, annotationId);
-    }
-    if (!annotationId || typeof viewer.annotation?.selectAnnotation !== 'function') return false;
-    try {
-      viewer.annotation.selectAnnotation(annotationId);
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
+    if (!viewer) return 'unavailable' as const;
+    const loc = fields?.find((f) => f.fieldId === fieldId)?.locationMetadata;
+    const pageSize = loc ? getPageSize(pageDataRef.current, loc.pageNumber) : null;
+    const bounds = loc ? toAnnotationBounds(loc, coordinateUnit, pageSize) : null;
+    if (!loc || !bounds || !pageSize) return pageNumber && navigateToPage(viewer, pageNumber) ? 'navigated' as const : 'unavailable' as const;
+    return revealPageBox(viewer, loc.pageNumber, bounds, pageSize.width);
+  }, [fields, coordinateUnit]);
 
   // The selected field's box: thicker, drawn over its normal outline, in its review colour. Replaces the previous selected box.
   const showSelectedOutline = useCallback((fieldId: string | null | undefined) => {
@@ -144,7 +137,7 @@ export function DocumentViewerPanel({
         pageNumber: loc.pageNumber,
         width: bounds.width,
         height: bounds.height,
-        strokeColor: getFieldAnnotationColor(field),
+        strokeColor: SELECTED_FIELD_COLOR,
         thickness: 2,
         opacity: 1,
         isLock: true,
@@ -196,9 +189,9 @@ export function DocumentViewerPanel({
     loadedDocumentIdRef.current = documentId;
     if (selectedField) {
       showSelectedOutline(selectedField.fieldId);
-      selectFieldAnnotation(selectedField.fieldId, selectedField.pageNumber);
+      revealSelectedField(selectedField.fieldId, selectedField.pageNumber);
     }
-  }, [documentId, fields, coordinateUnit, selectedField, selectFieldAnnotation, showSelectedOutline]);
+  }, [documentId, fields, coordinateUnit, selectedField, revealSelectedField, showSelectedOutline]);
 
   const handleAnnotationSelect = useCallback((args: { annotation?: { customData?: { fieldId?: string } }; annotationId?: string }) => {
     let fieldId = args.annotation?.customData?.fieldId;
@@ -208,15 +201,16 @@ export function DocumentViewerPanel({
     if (fieldId && fieldId !== selectedField?.fieldId) onFieldSelect?.(fieldId);
   }, [onFieldSelect, selectedField?.fieldId]);
 
-  // Extraction -> Viewer: page navigation can re-render the page, so retry selection once after it settles.
+  // Extraction -> Viewer: outline the field in red and reveal it. When its page had to be rendered first, reveal it once more
+  // after the page settles, so the box itself (not just the top of its page) ends up in view.
   useEffect(() => {
     if (!useAnnotations || !selectedField || !viewerResourceLoaded || loadedDocumentIdRef.current !== documentId) return undefined;
     const { fieldId, pageNumber } = selectedField;
     showSelectedOutline(fieldId);
-    selectFieldAnnotation(fieldId, pageNumber);
-    const timer = window.setTimeout(() => selectFieldAnnotation(fieldId, pageNumber), 250);
+    if (revealSelectedField(fieldId, pageNumber) !== 'navigated') return undefined;
+    const timer = window.setTimeout(() => revealSelectedField(fieldId, pageNumber), 250);
     return () => window.clearTimeout(timer);
-  }, [useAnnotations, selectedField, selectFieldAnnotation, showSelectedOutline, viewerResourceLoaded, documentId]);
+  }, [useAnnotations, selectedField, revealSelectedField, showSelectedOutline, viewerResourceLoaded, documentId]);
 
   useEffect(() => {
     if (!viewerResourceLoaded) {
@@ -291,7 +285,7 @@ export function DocumentViewerPanel({
         style={{ width: '100%', height: '100%' }}
         enableNavigationToolbar={false}
         toolbarSettings={{ showTooltip: true, toolbarItems: ['PageNavigationTool', 'MagnificationTool'] }}
-        resourceUrl={pdfViewerResourceUrl ?? 'https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib'}
+        resourceUrl={PDF_VIEWER_RESOURCE_URL}
         resourcesLoaded={() => setViewerResourceLoaded(true)}
         documentLoad={handleDocumentLoad}
         annotationSelect={handleAnnotationSelect}

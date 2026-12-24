@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DropDownButtonComponent } from '@/modules/document-repository/components/syncfusion';
 import { RepositoryApi, type DocumentExportFormat } from '@/services/document.service';
 
@@ -36,21 +36,22 @@ type MenuItem = { id: string; text: string; disabled?: boolean; separator?: bool
  */
 export function DocumentMoreMenu({ documentId, fileName, status, onNotice, onDelete }: Props) {
   const [busy, setBusy] = useState(false);
+  const menuRef = useRef<DropDownButtonComponent>(null);
   const dataReady = hasExtractedData(status);
   const baseName = fileName.replace(/\.[^.]+$/, '') || 'document';
 
   const items: MenuItem[] = [
-    { id: 'original', text: 'Download original file' },
+    { id: 'original', text: 'Download Original File' },
     { id: 'separator', text: '', separator: true },
     ...DATA_FORMATS.map(({ format, label }) => ({
       id: `data:${format}`,
-      text: dataReady ? `Download data (${label})` : `Download data (${label}) - available after processing`,
+      text: dataReady ? `Download Data (${label})` : `Download Data (${label}) - Available After Processing`,
       disabled: !dataReady,
     })),
     ...(onDelete ? [
       { id: 'separator-delete', text: '', separator: true },
       status === 'Processing'
-        ? { id: 'delete', text: 'Delete… - available after processing', disabled: true }
+        ? { id: 'delete', text: 'Delete… - Available After Processing', disabled: true }
         : { id: 'delete', text: 'Delete…' },
     ] : []),
   ];
@@ -72,6 +73,9 @@ export function DocumentMoreMenu({ documentId, fileName, status, onNotice, onDel
 
   return (
     <DropDownButtonComponent
+      ref={menuRef}
+      close={() => window.setTimeout(() => { const label = `More actions for ${fileName}`; document.querySelector<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`)?.focus(); }, 120)}
+      created={() => menuRef.current?.element?.setAttribute('aria-label', `More actions for ${fileName}`)}
       cssClass="e-small e-outline document-row-action document-more-menu"
       items={items}
       disabled={busy}

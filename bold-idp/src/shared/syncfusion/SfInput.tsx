@@ -45,7 +45,7 @@ export function SfInput({ id, type, value, className, placeholder, disabled, rea
   const emit = (next?: string) => { const text = next ?? ''; if (text !== current) onChange?.(event(text)); };
   // The host span belongs to React: when the field is removed, React removes the span, not the <input> Syncfusion moved.
   return (
-    <span className="sf-host" style={HOST} onKeyDown={onKeyDown}>
+    <span className="sf-host" onKeyDown={onKeyDown}>
     <TextBoxComponent
       id={id}
       type={type ?? 'text'}

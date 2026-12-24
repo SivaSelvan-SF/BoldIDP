@@ -7,7 +7,7 @@ import type { ReviewSchemaNode } from '../types/review';
 import type { ReviewFieldCard } from './ExtractionReviewPanel';
 import type { TableRow } from '../services/reviewFormModel';
 
-export type CellInfo = { status: string; messages: string[]; error: boolean };
+export type CellInfo = { status: string; messages: string[]; error: boolean; /** Filled in by AI. */ ai?: boolean };
 type RowFilter = 'all' | 'review';
 
 type Props = {
@@ -77,6 +77,8 @@ export function TableReviewGrid({ title, tablePath, columns, rows, reviewOnly = 
   });
   const tableConfidence = tableConfidencePct(states.map((s) => s.cards.map((c) => c.confidencePct)));
   const tableLevel = tableConfidence >= 90 ? 'high' : tableConfidence >= 70 ? 'medium' : 'low';
+  // "Validate all" never confirms a value from AI: the reviewer looks at those row by row.
+  const forValidateAll = states.flatMap((s) => s.cards).filter((c) => !cellInfo(c).ai && cellInfo(c).status === 'NeedsReview');
   const needing = states.filter((s) => s.state !== 'ok').length;
   const shown = filter === 'all' && !reviewOnly ? states : states.filter((s) => s.state !== 'ok');
   const selectedRow = states.find((s) => s.cards.some((c) => c.fieldId === selectedFieldId));
@@ -91,14 +93,14 @@ export function TableReviewGrid({ title, tablePath, columns, rows, reviewOnly = 
             Status: {rows.length === 0 ? 'No rows extracted' : needing ? `${needing} row(s) need review` : 'All rows OK'}
           </span>
         </span>
-        {editable && !saving && states.some((s) => s.cards.some((c) => cellInfo(c).status === 'NeedsReview')) ? (
+        {editable && !saving && forValidateAll.length > 0 ? (
           <ButtonComponent type="button" cssClass="secondary-button review-table__validate-all"
-            onClick={() => onValidateRow(states.flatMap((s) => s.cards))}>
+            title="Values filled by AI are not included: accept them row by row." onClick={() => onValidateRow(forValidateAll)}>
             Validate all
           </ButtonComponent>
         ) : null}
         {canEditRows && onAddRow ? (
-          <ButtonComponent type="button" cssClass="secondary-button review-table__add-row" onClick={() => onAddRow(tablePath)}>+ Add row</ButtonComponent>
+          <ButtonComponent type="button" cssClass="secondary-button review-table__add-row" onClick={() => onAddRow(tablePath)}>+ Add Row</ButtonComponent>
         ) : null}
         {reviewOnly ? null : <span className="review-table__filters" role="group" aria-label={`${title} row filter`}>
           {(['all', 'review'] as const).map((key) => (
@@ -143,6 +145,7 @@ export function TableReviewGrid({ title, tablePath, columns, rows, reviewOnly = 
                         className={`review-table__cell${info.messages.length ? ' review-table__cell--error' : low || info.status === 'NeedsReview' ? ' review-table__cell--review' : ''}${info.status === 'Corrected' ? ' review-table__cell--corrected' : ''}${card.fieldId === selectedFieldId ? ' review-table__cell--selected' : ''}`}
                         onClick={() => onSelect(card)}>
                         {renderCell(card, c)}
+                        {info.ai ? <span className="ai-badge ai-badge--cell" title="Filled by AI. Check it against the document.">AI</span> : null}
                       </td>
                     );
                   })}

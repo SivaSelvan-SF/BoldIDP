@@ -6,11 +6,39 @@ Domain: integrations
 Repository: client
 
 Module: integrations / export-delivery (client)
-Status: DRAFT, pending Context Gate confirmation and server contract (S-009A)
+Status: PARTLY IMPLEMENTED (section 0 is what the client does; sections 1 to 12 are the original V1 design)
 Version: 2.0
 Depends on: S-009A (server export runtime), S-009 (destinations), S-004R (review)
 
-Logical component names below are placeholders. Real paths come from the Context Gate.
+Logical component names below are placeholders. Real paths are in section 0.
+
+## 0. Current implementation (commit 6f0fd84)
+
+| Concern | Path (under `src/`) |
+|---|---|
+| Flag `VITE_BOLD_IDP_EXPORTS_ENABLED` (on unless `false`) | `features/review-workspace/fieldReview/exportsFlag.ts` |
+| Calls, latest status per document | `features/review-workspace/fieldReview/exportsApi.ts` |
+| Queries, retry mutation | `features/review-workspace/fieldReview/useExportQueries.ts` |
+| Badge, drawer | `features/review-workspace/fieldReview/` |
+| Deliveries page | `modules/integrations/deliveries/DeliveriesPage.tsx` |
+
+There is no `features/exports/` folder.
+
+Statuses shown: Not Exported, Queued, Exporting, Exported, Export Failed. `Failed` and `FailedPermanent` read the same; there is no "Retrying" label. Only `FailedPermanent` can be retried (`canRetryExport`), so a badge can read "Export Failed" while Retry is refused because the server is still trying.
+
+Documents list:
+- Badges come from one `GET /exports?page=1&pageSize=100`, joined by document id; the newest entry per document wins. Documents outside the newest 100 exports show "Not Exported" (CG-15).
+- The Export filter is hidden (`EXPORT_FILTER_VISIBLE` is false).
+- Retry Export on a row requeues every permanently failed export of that document, the latest per destination.
+
+Deliveries (`/integrations/deliveries`):
+- Tiles come from `GET /exports/monitoring`, not `/exports/summary`, and are not filters.
+- One filter, status. URL: `status`, `page`, `pageSize`. No search, destination, date or sort.
+- The list polls every 30 s; the drawer every 10 s until the export is finished.
+
+Retry is `POST /exports/{id}/retry` without a confirmation dialog.
+
+Not built: the notice after approve (4.2), the retry dialog (4.5), "Needs attention" and the other toolbar filters (4.3), and the `exports.view`, `exports.retry` and `exports.payload.view` permissions. The client never checks these permissions, so Retry and the Payload tab show for everyone who can open the page. AC-UI-005, 006 and 015 are therefore not met; AC-UI-010 is met for paging and status only.
 
 ## 1. Scope
 - Export status column on the Documents grid (Completed rows only).
@@ -24,10 +52,10 @@ Logical component names below are placeholders. Real paths come from the Context
 Out of scope: destination/mapping editing (S-009), connector health dashboard, bulk retry, multi-destination, tenant views, push updates (V1 polls).
 
 ## 2. Current UI (from screenshots)
-- Documents: KPI tiles (All, Processing, Review Required, In Review, Completed, Rejected, Failed); "N active filters"; grid Name, Type, Schema, Version, Status, Confidence, Pages, Created, Updated; buttons "Export list" and "Upload". No actions column.
+- Documents: KPI tiles (All, Processing, Review Required, In Review, Completed, Rejected, Failed); "N active filters"; grid Name, Type, Schema, Version, Status, Confidence, Pages, Created, Updated; buttons "Export list" and "Upload". No actions column. "Approved by" counts and filters all matching documents, and "Export list" writes all matching documents, not only the current page.
 - Review Queue: tiles (Needs Review, In Review, Completed, Rejected, My Work); grid Document, Type, Schema, Version, Confidence, Status, Updated, Actions ("Continue Review" split button).
 - Nav: WORK (Home, Documents, Review), CONNECT (Integrations), OPERATE (Monitor, Analytics, Administration).
-- Naming: the existing "Export list" button exports the grid to a file and is unchanged. New feature uses "Export status" / "Delivery" wording.
+- Naming: the existing "Export list" button exports the filtered list (all pages) to a file. New feature uses "Export status" / "Delivery" wording.
 
 ## 3. Placement decisions
 | Surface | Change |
@@ -44,8 +72,14 @@ Out of scope: destination/mapping editing (S-009), connector health dashboard, b
 - Only Completed rows show a badge; others show "-". Completed with no export job shows "Not exported" (not clickable).
 - Badge uses existing status pill style, with icon and text (never color alone).
 - Click badge opens Export drawer.
+- The server sends each document's export status with the document (`export`), so it covers every export and every role that sees the document (work item 0001). Labels: Not Exported, Exporting (anything still being sent), Partly exported (some delivered, the rest failed or paused), Waiting (paused) (none delivered, at least one paused), Exported, Export Failed (all failed)
+- With more than one destination the counts follow, for example "2 of 4 delivered, 1 paused". A failure that the status does not say is always shown in red ("1 failed")
+- The badge opens the export (a failed one first) only with `Review.Read`. Retry Export needs `Review.Manage` and is offered only when a retry can work, not for a deleted destination
+- The Documents grid never shows blank rows (work item 0001). Cause: every cell template was a new function on each render of the page, so the grid cleared and refilled all its cells each time, and rows it redrew in between stayed empty. Each template is now one fixed function (`documentGridCells.tsx`) that reads the page's state from a context; do not write a template inline. Known: other grids that still write templates inline can have the same fault; it was not seen there
+- The document page shows the same status beside the document status
+- Known issue: the Review queue page still joins the newest 100 exports by itself and can show an older failure as not exported
 - Export filter: All, Not exported, Pending, Queued, Exporting, Exported, Retrying, Failed. Counts in "active filters"; "Showing x of y" stays consistent.
-- "Export list" behaviour unchanged; adding Export status to its file output is not in V1.
+- "Export list" columns unchanged; adding Export status to its file output is not in V1.
 
 ### 4.2 Review completion notice
 After the existing approve succeeds: "Review completed. Export to <Destination> queued. [View export status]".
@@ -127,7 +161,7 @@ Use existing Syncfusion Grid, Tabs, Dialog/Sidebar, Toast, Dropdowns and the pro
 - AC-UI-006 Export filter counts in active filters; tiles and "Showing x of y" consistent.
 - AC-UI-007 Exported: no Retry; 409 shows server message.
 - AC-UI-008 Badge opens drawer; focus trapped; Esc closes; focus returns to badge.
-- AC-UI-009 "Export list" behaviour unchanged.
+- AC-UI-009 "Export list" keeps its columns and writes every document that matches the filters, on all pages.
 - AC-UI-010 Deliveries lists exports with server paging/sorting/filters persisted in URL.
 - AC-UI-011 Non-terminal export refreshes within 30s.
 - AC-UI-012 Drawer History and Attempts are chronological.
@@ -156,3 +190,13 @@ Guardrails: one task in flight; build against mocks (do not wait for S-009); rec
 3. Should "Export list" file include Export status (recommend no for V1)?
 4. Is the "Retrying" label acceptable?
 5. Server team confirmation of section 6 (G-1 to G-10 adopted as proposed).
+
+# Implementation Log
+
+| Task | Date | Change | Gates |
+|---|---|---|---|
+| SPEC-REVIEW | 2026-12-22 | Docs only: section 0 added from the code at 6f0fd84, unmet acceptance criteria named, log section added | Tests NOT RUN |
+| Date | Task | Type | What changed |
+|---|---|---|---|
+| 2026-12-22 | 0001 | bugfix | The badge of a document with several destinations shows a failed or unfinished export before a successful one, and opens that export. |
+| 2026-12-23 | 0001 | bugfix | "Approved by" counted and filtered only the current page, and "Export list" wrote only the current page. Both now cover all matching documents. |

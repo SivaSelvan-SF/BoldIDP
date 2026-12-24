@@ -35,8 +35,13 @@ export function UploadDropZone({ onUploaded }: { onUploaded?: () => void }) {
     setOutcomes(results);
     setBusy(false);
     if (results.some((r) => r.ok)) {
+      const uploadedAt = Date.now();
       await refreshRepositoryAfterUpload();
-      await queryClient.invalidateQueries({ queryKey: monitoringKeys.all });
+      // The upload notification already reloads the live figures; reload only what it left untouched.
+      await queryClient.invalidateQueries(
+        { queryKey: monitoringKeys.all, predicate: (query) => query.state.dataUpdatedAt < uploadedAt },
+        { cancelRefetch: false },
+      );
       onUploaded?.();
     }
   };
@@ -44,12 +49,11 @@ export function UploadDropZone({ onUploaded }: { onUploaded?: () => void }) {
   return (
     <div>
       <div
-        className="drop"
+        className={dragging ? 'drop drop--dragging' : 'drop'}
         tabIndex={0}
         role="button"
         aria-label="Upload documents"
         aria-busy={busy}
-        style={dragging ? { borderColor: 'var(--accent)' } : undefined}
         onClick={() => inputRef.current?.click()}
         onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
         onDragOver={(event) => event.preventDefault()}
@@ -66,7 +70,7 @@ export function UploadDropZone({ onUploaded }: { onUploaded?: () => void }) {
           }
         }}
       >
-        <svg className="i" viewBox="0 0 24 24" style={{ width: 28, height: 28 }} aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
+        <svg className="i upload__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
         <b>{busy ? 'Uploading…' : 'Drop documents here or click to upload'}</b>
         PDF, JPG, PNG. Bold IDP picks the document type automatically.
         <input
@@ -75,7 +79,7 @@ export function UploadDropZone({ onUploaded }: { onUploaded?: () => void }) {
           multiple
           accept=".pdf,.jpg,.jpeg,.png"
           data-testid="home-upload-input"
-          style={{ display: 'none' }}
+          hidden
           // The input sits inside the zone: keep its own click from reaching the zone and opening the picker twice.
           onClick={(event) => event.stopPropagation()}
           onChange={(event) => {
@@ -85,7 +89,7 @@ export function UploadDropZone({ onUploaded }: { onUploaded?: () => void }) {
         />
       </div>
       {outcomes.length > 0 ? (
-        <ul className="list" aria-live="polite" style={{ marginTop: 8, padding: 0, listStyle: 'none' }}>
+        <ul className="list upload__outcomes" aria-live="polite">
           {outcomes.map((outcome, index) => (
             <li key={`${outcome.name}-${index}`} role={outcome.ok ? 'status' : 'alert'} className={outcome.ok ? 'up' : 'dn'}>
               <b>{outcome.name}</b>: {outcome.message}

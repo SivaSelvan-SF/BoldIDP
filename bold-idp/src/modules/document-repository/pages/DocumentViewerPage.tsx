@@ -33,8 +33,10 @@ import { navigateToPage } from '@/features/review-workspace/services/DocumentNav
 import { useHasPermission } from '@/app/access/SectionGuard';
 import { ReprocessDialog, describeReprocessResult } from '@/features/documents/reprocess/ReprocessDialog';
 import { DocumentRowAction } from '@/features/documents/reprocess/DocumentRowAction';
-import { useExportStatusMap } from '@/features/review-workspace/fieldReview/useExportStatusMap';
-import { toExportStatus } from '@/features/review-workspace/fieldReview/exportStatus';
+import { DocumentExportStatus } from '@/features/review-workspace/fieldReview/DocumentExportStatus';
+import { normalizeRepositoryStatus } from '@/modules/document-repository/documentRepository.inbox.service';
+import { retryStatus } from '@/features/review-workspace/fieldReview/documentExport';
+import { EXPORTS_ENABLED, showsExportStatus } from '@/features/review-workspace/fieldReview/exportsFlag';
 import { reprocessingTitle, useReprocessingDocuments } from '@/features/schema-management/workspace/components/ReprocessingStatus';
 
 type ExtractionFieldRow = ExtractedFieldDto & { id: string; location: FieldLocation | null };
@@ -69,8 +71,7 @@ export function DocumentWorkspacePage() {
   // A document sent back for processing still has its previous fields; it shows "Reprocessing" until the new run finishes.
   const reprocessingDocuments = useReprocessingDocuments();
   const reprocessing = reprocessingDocuments.find((d) => d.documentId === documentId);
-  // Same single action as the Documents list row: Reprocess, or Retry Export when the export failed.
-  const exportStatuses = useExportStatusMap();
+  const canRetryExports = useHasPermission('Review.Manage');
   const [fieldSearch, setFieldSearch] = useState('');
   const queryClient = useQueryClient();
   const workspaceQuery = useDocumentWorkspaceQuery(documentId);
@@ -84,14 +85,9 @@ export function DocumentWorkspacePage() {
   const workspace = normalizeWorkspaceDocument(workspaceQuery.data, documentId ?? '');
   const extraction = extractionQuery.data;
   const extractionPending = Boolean(workspace) && !extraction && isActiveLifecycleState(toLifecycleState(workspace?.status ?? workspace?.documentStatus));
-  const wasExtractionPending = useRef(false);
   const refetchExtraction = extractionQuery.refetch;
-  useEffect(() => {
-    // Processing finished: fetch the extraction that did not exist (404) while the document was in flight.
-    if (wasExtractionPending.current && !extractionPending) void refetchExtraction();
-    wasExtractionPending.current = extractionPending;
-  }, [extractionPending, refetchExtraction]);
-  // A reprocess replaces existing fields, so they are fetched again when the document leaves processing.
+  // Processing finished: fetch the extraction that did not exist (404) while the document was in flight, or whose
+  // fields a reprocess replaced.
   const processingNow = Boolean(workspace) && isActiveLifecycleState(toLifecycleState(workspace?.status ?? workspace?.documentStatus));
   const wasProcessing = useRef(false);
   useEffect(() => {
@@ -141,12 +137,12 @@ export function DocumentWorkspacePage() {
   const extractionErrorInfo = extractionQuery.isError ? describeExtractionError(extractionQuery.error, 'You do not have permission to view the extraction result.') : null;
 
   if (!documentId) {
-    return <ErrorState title="Document workspace unavailable" description="A document identifier is required to open the workspace." />;
+    return <ErrorState title="Document Workspace Unavailable" description="A document identifier is required to open the workspace." />;
   }
 
   if (workspaceQuery.isError) {
     const message = workspaceQuery.error instanceof Error ? workspaceQuery.error.message : 'Unable to load the document workspace.';
-    return <ErrorState title="Document workspace unavailable" description={message} onRetry={() => { void workspaceQuery.refetch(); }} />;
+    return <ErrorState title="Document Workspace Unavailable" description={message} onRetry={() => { void workspaceQuery.refetch(); }} />;
   }
 
   if (workspaceQuery.isPending || !workspace) {
@@ -228,12 +224,13 @@ export function DocumentWorkspacePage() {
         <div className="document-viewer__header">
           <div>
             <Link className="document-viewer__back" to={backTo}>← Back To Documents</Link>
-            <p className="eyebrow">DOCUMENT DETAILS</p>
+            <p className="eyebrow">Document Details</p>
             <div className="document-viewer__title-row">
               <h1>{documentTitle}</h1>
               {reprocessing && isActiveLifecycleState(lifecycle)
                 ? <span className="pill p-warn" title={reprocessingTitle(reprocessing.reason)}>Reprocessing</span>
                 : <StatusBadge state={lifecycle} />}
+              {EXPORTS_ENABLED && workspace.export && showsExportStatus(normalizeRepositoryStatus(workspace.status ?? workspace.documentStatus)) ? <DocumentExportStatus value={workspace.export} /> : null}
             </div>
             <p className="muted">Document Investigation Workspace · <strong>Read Only</strong></p>
           </div>
@@ -245,10 +242,11 @@ export function DocumentWorkspacePage() {
             <ButtonComponent type="button" cssClass="secondary-button" onClick={() => setHistoryOpen(true)}>View History</ButtonComponent>
             {canClassify ? (
               <DocumentRowAction documentId={workspace.documentId} status={lifecycle} className="secondary-button"
-                exportStatus={toExportStatus(exportStatuses.get(workspace.documentId))}
+                canReprocess={String(lifecycle).toLowerCase() !== 'failed'}
+                exportStatus={retryStatus(workspace.export, canRetryExports)}
                 reprocessing={Boolean(reprocessing)}
                 onReprocess={() => setReprocessOpen(true)}
-                onNotice={(text, retried) => { setReviewNotice(text); if (retried) void queryClient.invalidateQueries({ queryKey: ['exports'] }); }} />
+                onNotice={(text, retried) => { setReviewNotice(text); if (retried) { void queryClient.invalidateQueries({ queryKey: ['exports'] }); void workspaceQuery.refetch(); } }} />
             ) : null}
             {lifecycle === 'Approved' ? <ButtonComponent type="button" cssClass="secondary-button" disabled={openingReview} onClick={() => void openReview()}>View Review Record</ButtonComponent> : null}
             {lifecycle === 'ReviewRequired' ? <ButtonComponent type="button" cssClass="secondary-button" disabled={openingReview} aria-busy={openingReview} onClick={() => void openReview()}>{openingReview ? 'Opening…' : 'Open Review'}</ButtonComponent> : null}
@@ -271,7 +269,6 @@ export function DocumentWorkspacePage() {
               onDone={(result) => {
                 setReprocessOpen(false);
                 setReviewNotice(describeReprocessResult(result));
-                void workspaceQuery.refetch();
                 void queryClient.invalidateQueries();
               }}
             />
@@ -282,7 +279,7 @@ export function DocumentWorkspacePage() {
           <div><dt>Schema</dt><dd><span className="e-badge e-badge-info e-badge-pill">{schemaName}</span></dd></div>
           <div><dt>Pages</dt><dd>{workspace.pageCount ?? 1}</dd></div>
           <div><dt>Classification Confidence</dt><dd>{classificationPercent === null ? formatConfidence(null) : <Badge tone={confidenceTone(classificationPercent)}>{classificationPercent}%</Badge>}</dd></div>
-          <div><dt>Fields</dt><dd>{extraction ? <span className="e-badge e-badge-primary e-badge-pill">{fieldRows.length}</span> : '—'}</dd></div>
+          <div><dt>Fields</dt><dd>{extraction ? <span className="e-badge e-badge-primary e-badge-pill document-viewer__count">{fieldRows.length}</span> : '—'}</dd></div>
           <div><dt>Created</dt><dd>{formatDate(workspace.uploadedAt ?? workspace.receivedAt)}</dd></div>
         </dl>
 
@@ -309,9 +306,11 @@ export function DocumentWorkspacePage() {
                 <p className="muted">Waiting for processing to complete. Results will appear here automatically.</p>
               </div>
             ) : extractionQuery.isPending ? (
-              <LoadingState title="Loading extraction" description="Fetching the latest server-authored field set." />
+              <LoadingState title="Loading Extraction" description="Fetching the latest server-authored field set." />
             ) : extractionErrorInfo ? (
               <ErrorState title={extractionErrorInfo.title} description={extractionErrorInfo.description} />
+            ) : extraction && fieldRows.length === 0 ? (
+              <ErrorState title="Extraction Unavailable" />
             ) : extraction ? (
               <>
                 <TextBoxComponent cssClass="document-viewer__field-search" placeholder="Search fields..." value={fieldSearch} showClearButton htmlAttributes={{ type: 'search', 'aria-label': 'Search extracted fields' }} input={(args: { value?: string }) => setFieldSearch(args.value ?? '')} change={(args: { value?: string }) => setFieldSearch(args.value ?? '')} />
@@ -321,7 +320,7 @@ export function DocumentWorkspacePage() {
                   <span className="document-viewer__kpi">Low Field Confidence <strong>{lowConfidenceCount}</strong></span>
                   {requiresReview ? <span className="document-viewer__kpi document-viewer__kpi--warn">Review Required</span> : null}
                 </div>
-                {fieldRows.length > 0 && visibleFields.length === 0 ? <EmptyState title="No matching fields" description="No extracted field matches your search." /> : null}
+                {fieldRows.length > 0 && visibleFields.length === 0 ? <EmptyState title="No Matching Fields" description="No extracted field matches your search." /> : null}
                 {visibleFields.length > 0 ? (
                   <div className="document-viewer__field-list" role="list" aria-label="Extracted fields">
                     {groupTableFields(visibleFields).map((item) => (item.kind === 'table' ? (
@@ -338,7 +337,7 @@ export function DocumentWorkspacePage() {
                     ))(item.field)))}
                   </div>
                 ) : (
-                  fieldRows.length === 0 ? <EmptyState title="No extracted fields" description="Extraction data is not available for this document yet." /> : null
+                  fieldRows.length === 0 ? <EmptyState title="No Extracted Fields" description="Extraction data is not available for this document yet." /> : null
                 )}
               </>
             ) : null}

@@ -7,7 +7,9 @@ import type { DocumentExtractionDto, ExtractedFieldDto } from '@/features/docume
 import { AppPage } from '@/shared/components/Shell';
 import { EmptyState, ErrorState } from '@/shared/components/StateViews';
 import { useDocumentExtractionQuery, useDocumentLifecycleQuery } from '../extraction.queries';
-import { Badge, CardComponent, ColumnDirective, ColumnsDirective, ExcelExport, Filter, GridComponent, Inject, Page, ProgressBarComponent, Search, Sort } from '../components/syncfusion';
+import { Badge, CardComponent, ColumnDirective, ColumnsDirective, ExcelExport, Filter, GridComponent, Inject, Page, Search, Sort } from '../components/syncfusion';
+import { ProgressBarComponent } from '@/shared/components/SyncfusionWrappers';
+import { humanizeStatus } from '@/modules/processing-status/humanize';
 
 type ConfidenceBand = 'high' | 'medium' | 'low';
 type ConfidenceTone = 'success' | 'warning' | 'danger';
@@ -76,7 +78,7 @@ function buildFieldRows(fields: DocumentExtractionDto['fields']): ExtractionFiel
       ...field,
       id: `${field.fieldName}-${field.pageNumber}-${index}`,
       confidenceBand: band,
-      confidenceLabel: `${toneLabel(band)} confidence`,
+      confidenceLabel: `${toneLabel(band)} Confidence`,
       confidenceTone: confidenceTone(field.confidence),
     };
   });
@@ -187,7 +189,7 @@ export function ExtractionViewerPage() {
   }, [fieldRows]);
 
   if (!documentId) {
-    return <ErrorState title="Extraction unavailable" description="A document identifier is required to open the extraction viewer." />;
+    return <ErrorState title="Extraction Unavailable" description="A document identifier is required to open the extraction viewer." />;
   }
 
   if (errorInfo) {
@@ -203,7 +205,7 @@ export function ExtractionViewerPage() {
   const mediumConfidenceFields = fieldRows.filter((field) => field.confidenceBand === 'medium').length;
   const lowConfidenceFields = fieldRows.filter((field) => field.confidenceBand === 'low').length;
   const overallTone = confidenceTone(extraction.overallConfidence);
-  const overallConfidenceLabel = overallTone === 'success' ? 'High confidence' : overallTone === 'warning' ? 'Medium confidence' : 'Low confidence';
+  const overallConfidenceLabel = overallTone === 'success' ? 'High Confidence' : overallTone === 'warning' ? 'Medium Confidence' : 'Low Confidence';
   const selectedConfidenceTone = selectedField ? selectedField.confidenceTone : 'neutral';
 
   return (
@@ -211,29 +213,29 @@ export function ExtractionViewerPage() {
       <div className="extraction-viewer">
         <div className="extraction-viewer__header">
           <div>
-            <p className="eyebrow">Document extraction</p>
+            <p className="eyebrow">Document Extraction</p>
             <h1>{extraction.documentName}</h1>
             <p className="muted">Document {documentId} · {extraction.documentType}</p>
           </div>
           <div className="page-header__meta extraction-viewer__header-actions">
             <Badge tone={overallTone}>{overallConfidenceLabel}</Badge>
-            <Badge tone="neutral">{extraction.documentStatus}</Badge>
-            <Link className="button secondary" to={AppRoutes.documentsRepository}>Back to repository</Link>
-            <Link className="button secondary" to={AppRoutes.documentStatus.replace(':documentId', documentId)}>Open status</Link>
+            <Badge tone="neutral">{humanizeStatus(extraction.documentStatus)}</Badge>
+            <Link className="button secondary" to={AppRoutes.documentsRepository}>Back to Repository</Link>
+            <Link className="button secondary" to={AppRoutes.documentStatus.replace(':documentId', documentId)}>Open Status</Link>
           </div>
         </div>
 
         <div className="extraction-viewer__layout">
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Document summary</h2>
-              <Badge tone={overallTone}>{extraction.overallConfidence}% overall confidence</Badge>
+              <h2>Document Summary</h2>
+              <Badge tone={overallTone}>{extraction.overallConfidence}% Overall Confidence</Badge>
             </div>
             <dl className="extraction-viewer__summary-list">
               <div><dt>Document Name</dt><dd>{extraction.documentName}</dd></div>
               <div><dt>Document Type</dt><dd>{extraction.documentType}</dd></div>
-              <div><dt>Document Status</dt><dd>{lifecycle.documentStatus}</dd></div>
-              <div><dt>Current Stage</dt><dd>{lifecycle.currentStage}</dd></div>
+              <div><dt>Document Status</dt><dd>{humanizeStatus(lifecycle.documentStatus)}</dd></div>
+              <div><dt>Current Stage</dt><dd>{humanizeStatus(lifecycle.currentStage)}</dd></div>
               <div><dt>Progress</dt><dd>{lifecycle.progress}%</dd></div>
               <div><dt>Extraction Timestamp</dt><dd>{formatDate(extraction.extractedAt)}</dd></div>
               <div><dt>Extraction Engine</dt><dd>{extraction.extractionEngine}</dd></div>
@@ -243,56 +245,56 @@ export function ExtractionViewerPage() {
 
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Extraction metrics</h2>
-              <Badge tone="neutral">{totalFields} fields</Badge>
+              <h2>Extraction Metrics</h2>
+              <Badge tone="neutral">{totalFields} Fields</Badge>
             </div>
             <div className="extraction-viewer__metrics-grid" aria-label="Extraction confidence counts">
               <div className="extraction-viewer__metric-card">
-                <div className="label">High confidence fields</div>
+                <div className="label">High Confidence Fields</div>
                 <div className="value">{highConfidenceFields}</div>
                 <Badge tone="success">≥ 90%</Badge>
               </div>
               <div className="extraction-viewer__metric-card">
-                <div className="label">Medium confidence fields</div>
+                <div className="label">Medium Confidence Fields</div>
                 <div className="value">{mediumConfidenceFields}</div>
                 <Badge tone="warning">75% - 89%</Badge>
               </div>
               <div className="extraction-viewer__metric-card">
-                <div className="label">Low confidence fields</div>
+                <div className="label">Low Confidence Fields</div>
                 <div className="value">{lowConfidenceFields}</div>
                 <Badge tone="danger">&lt; 75%</Badge>
               </div>
               <div className="extraction-viewer__metric-card">
-                <div className="label">Lifecycle progress</div>
+                <div className="label">Lifecycle Progress</div>
                 <div className="value">{lifecycle.progress}%</div>
-                <Badge tone={lifecycle.progress >= 90 ? 'success' : lifecycle.progress >= 75 ? 'warning' : 'brand'}>{lifecycle.currentStage}</Badge>
+                <Badge tone={lifecycle.progress >= 90 ? 'success' : lifecycle.progress >= 75 ? 'warning' : 'brand'}>{humanizeStatus(lifecycle.currentStage)}</Badge>
               </div>
             </div>
           </CardComponent>
 
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Lifecycle information</h2>
-              <Badge tone={lifecycle.documentStatus === 'Completed' ? 'success' : lifecycle.documentStatus === 'Failed' ? 'danger' : lifecycle.documentStatus === 'Review Required' ? 'warning' : 'brand'}>{lifecycle.documentStatus}</Badge>
+              <h2>Lifecycle Information</h2>
+              <Badge tone={lifecycle.documentStatus === 'Completed' ? 'success' : lifecycle.documentStatus === 'Failed' ? 'danger' : lifecycle.documentStatus === 'Review Required' ? 'warning' : 'brand'}>{humanizeStatus(lifecycle.documentStatus)}</Badge>
             </div>
-            <LifecycleTimeline currentStage={lifecycle.currentStage} progress={lifecycle.progress} stages={lifecycle.stages} title="Extraction lifecycle" />
+            <LifecycleTimeline currentStage={humanizeStatus(lifecycle.currentStage)} progress={lifecycle.progress} stages={lifecycle.stages} title="Extraction Lifecycle" />
           </CardComponent>
 
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Confidence visualization</h2>
-              <Badge tone={overallTone}>{extraction.overallConfidence}% overall</Badge>
+              <h2>Confidence Visualization</h2>
+              <Badge tone={overallTone}>{extraction.overallConfidence}% Overall</Badge>
             </div>
             <div className="extraction-viewer__confidence-grid">
               <div>
-                <div className="label">Overall confidence</div>
+                <div className="label">Overall Confidence</div>
                 <div className="value">{extraction.overallConfidence}%</div>
-                <ProgressBarComponent value={extraction.overallConfidence} aria-label={`${extraction.documentName} overall extraction confidence`} />
+                <ProgressBarComponent value={extraction.overallConfidence} label={`${extraction.documentName} overall extraction confidence`} />
               </div>
               <div>
-                <div className="label">Selected field confidence</div>
+                <div className="label">Selected Field Confidence</div>
                 <div className="value">{selectedField ? `${selectedField.confidence}%` : 'Unavailable'}</div>
-                <ProgressBarComponent value={selectedField?.confidence ?? 0} aria-label="Selected field extraction confidence" />
+                <ProgressBarComponent value={selectedField?.confidence ?? 0} label="Selected field extraction confidence" />
               </div>
             </div>
             <div className="extraction-viewer__confidence-legend">
@@ -305,12 +307,12 @@ export function ExtractionViewerPage() {
 
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Extracted fields</h2>
+              <h2>Extracted Fields</h2>
               <div className="extraction-viewer__section-actions">
                 <Badge tone="neutral">Search</Badge>
                 <Badge tone="neutral">Paging</Badge>
                 <Badge tone="neutral">Filtering</Badge>
-                <Badge tone="neutral">Export-ready</Badge>
+                <Badge tone="neutral">Export Ready</Badge>
               </div>
             </div>
             {fieldRows.length > 0 ? (
@@ -347,19 +349,19 @@ export function ExtractionViewerPage() {
                     field="validationStatus"
                     headerText="Validation Status"
                     width="180"
-                    template={(row: ExtractionFieldRow) => <Badge tone={row.validationStatus.toLowerCase().includes('pend') ? 'warning' : row.validationStatus.toLowerCase().includes('fail') ? 'danger' : 'success'}>{row.validationStatus}</Badge>}
+                    template={(row: ExtractionFieldRow) => <Badge tone={(row.validationStatus.toLowerCase().includes('pend') || row.validationStatus.toLowerCase().includes('warn')) ? 'warning' : (row.validationStatus.toLowerCase().includes('fail') || row.validationStatus.toLowerCase().includes('invalid')) ? 'danger' : 'success'}>{row.validationStatus}</Badge>}
                   />
                 </ColumnsDirective>
                 <Inject services={[Sort, Filter, Page, Search, ExcelExport]} />
               </GridComponent>
             ) : (
-              <EmptyState title="No extracted fields" description="The server returned a valid extraction payload without field rows." />
+              <EmptyState title="No Extracted Fields" description="The server returned a valid extraction payload without field rows." />
             )}
           </CardComponent>
 
           <CardComponent>
             <div className="extraction-viewer__section-header">
-              <h2>Field details</h2>
+              <h2>Field Details</h2>
               <Badge tone={selectedField ? selectedField.confidenceTone : 'neutral'}>{selectedField ? selectedField.confidenceLabel : 'Awaiting selection'}</Badge>
             </div>
             {selectedField ? (
@@ -374,7 +376,7 @@ export function ExtractionViewerPage() {
                 <div><dt>Confidence Band</dt><dd>{toneLabel(selectedField.confidenceBand)}</dd></div>
               </dl>
             ) : (
-              <EmptyState title="Select a field" description="Choose a row in the extraction grid to inspect field metadata." />
+              <EmptyState title="Select a Field" description="Choose a row in the extraction grid to inspect field metadata." />
             )}
           </CardComponent>
         </div>

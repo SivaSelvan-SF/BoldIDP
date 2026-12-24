@@ -1,20 +1,22 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { DocumentMetadata } from './documentMetadata.types';
 import type { ReviewQueueItem } from '@/features/review-workspace/types/review';
 
 const SRC = join(__dirname, '..', '..');
+/** The rules below name folders with '/'; Windows returns '\\'. */
+const slashes = (p: string) => p.split(sep).join('/');
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) sourceFiles(p, out);
-    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name) && !p.includes('/test/')) out.push(p);
+    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name) && !slashes(p).includes('/test/')) out.push(p);
   }
   return out;
 }
-const files = sourceFiles(SRC).map((p) => ({ path: relative(SRC, p), text: readFileSync(p, 'utf8') }));
+const files = sourceFiles(SRC).map((p) => ({ path: slashes(relative(SRC, p)), text: readFileSync(p, 'utf8') }));
 const outsideFoundation = files.filter((f) => !f.path.startsWith('shared/metadata/'));
 
 describe('metadata governance (M1-R1)', () => {

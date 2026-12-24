@@ -219,7 +219,7 @@ export function ApproveReviewDialog({
   // === End Phase 2 - Rules Approval Validation ===
   return (
     <ModalShell label="Approve review" width="560px" onClose={submitting ? undefined : onClose}>
-      <h2 style={{ marginTop: 0 }}>Approve Document</h2>
+      <h2 className="approve-dialog__title">Approve Document</h2>
       <p className="note">
         <span>Are you sure you want to approve this document?</span>{' '}
         <span>This action will complete the review process.</span>
@@ -273,7 +273,7 @@ export function ApproveReviewDialog({
       )}
       {needsOverride && canOverride && (
         <label className="field approve-dialog__section">
-          <span>Override reason</span>
+          <span>Override Reason</span>
           <TextAreaComponent cssClass="review-dialog__textarea" value={overrideReason} htmlAttributes={{ 'aria-label': 'Override reason', rows: '2', maxlength: String(MAX_COMMENTS) }} input={(args: { value?: string }) => setOverrideReason(args.value ?? '')} change={(args: { value?: string }) => setOverrideReason(args.value ?? '')} />
           <span className="note">Required. Explain why the document is correct despite the failed rules.</span>
         </label>
@@ -286,7 +286,7 @@ export function ApproveReviewDialog({
       {/* === End Phase 2 - Rules Approval Validation === */}
 
       <label className="field approve-dialog__section">
-        <span>Approval comments (optional)</span>
+        <span>Approval Comments (Optional)</span>
         <TextAreaComponent cssClass="review-dialog__textarea" value={comments} htmlAttributes={{ 'aria-label': 'Approval comments', rows: '3', maxlength: String(MAX_COMMENTS) }} input={(args: { value?: string }) => setComments(args.value ?? '')} change={(args: { value?: string }) => setComments(args.value ?? '')} />
       </label>
       {dirtyCount > 0 && <p role="status" className="note">{dirtyCount} unsaved field change(s) will be sent with the approval.</p>}
@@ -298,9 +298,9 @@ export function ApproveReviewDialog({
       )}
       {error && <p role="alert" className="error-text approve-dialog__alert">{error}</p>}
 
-      <div className="bar" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
-        <ButtonComponent type="button" cssClass="btn" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
-        <ButtonComponent type="button" cssClass="btn pri" onClick={() => onSubmit(comments.trim(), needsOverride ? overrideReason.trim() : undefined)} disabled={submitting || blocked || tooLong}>
+      <div className="approve-dialog__actions">
+        <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
+        <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={() => onSubmit(comments.trim(), needsOverride ? overrideReason.trim() : undefined)} disabled={submitting || blocked || tooLong}>
           {submitting ? 'Completing Review...' : 'Approve'}
         </ButtonComponent>
       </div>
@@ -479,7 +479,7 @@ export function AssignReviewDialog({
       <div className="review-dialog__label-row">
         <label htmlFor="review-assign-reviewer">Reviewer *</label>
         {self && reviewerId !== self.id ? (
-          <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => { setReviewerId(self.id); setTouched(true); }}>Assign to me</ButtonComponent>
+          <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => { setReviewerId(self.id); setTouched(true); }}>Assign to Me</ButtonComponent>
         ) : null}
       </div>
       <DropDownListComponent
@@ -509,7 +509,7 @@ export function AssignReviewDialog({
           {touched && invalidReason && <p role="alert" className="review-dialog__error">A reason is required.</p>}
         </>
       ) : null}
-      <label htmlFor="review-assign-comments">Comments for the reviewer</label>
+      <label htmlFor="review-assign-comments">Comments for the Reviewer</label>
       <TextAreaComponent id="review-assign-comments" cssClass="review-dialog__textarea" value={comments} htmlAttributes={{ 'aria-label': 'Assignment comments', rows: '3', maxlength: '500' }} input={(args: { value?: string }) => setComments(args.value ?? '')} change={(args: { value?: string }) => setComments(args.value ?? '')} />
       <p className="review-dialog__hint">Saved in the review history and shown to the reviewer when they open the document.</p>
       {error && <p role="alert" className="review-dialog__error">{error}</p>}

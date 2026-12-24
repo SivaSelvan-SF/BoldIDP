@@ -361,7 +361,6 @@ public static class ReviewAuditMapper
                 meta["statusBefore"] = nameof(ReviewStatus.InReview);
                 meta["statusAfter"] = nameof(ReviewStatus.Rejected);
                 meta["reason"] = x.Reason;
-                meta["requiresReExtraction"] = x.RequiresReExtraction.ToString();
                 meta["notes"] = x.Notes;
                 break;
         }

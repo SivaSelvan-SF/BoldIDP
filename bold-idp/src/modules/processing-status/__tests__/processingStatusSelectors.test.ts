@@ -22,7 +22,7 @@ describe('selectProcessingStatusPageModel', () => {
     expect(page?.statusTone).toBe('success');
     expect(page?.progress).toBe(100);
     expect(page?.metrics).toHaveLength(4);
-    expect(page?.actions.some((action) => action.label === 'Open classification' && action.to === '/documents/INV001/classification')).toBe(true);
-    expect(page?.actions.some((action) => action.label === 'Open review' && !action.disabled)).toBe(true);
+    expect(page?.actions.some((action) => action.label === 'Open Classification' && action.to === '/documents/INV001/classification')).toBe(true);
+    expect(page?.actions.some((action) => action.label === 'Open Review' && !action.disabled)).toBe(true);
   });
 });

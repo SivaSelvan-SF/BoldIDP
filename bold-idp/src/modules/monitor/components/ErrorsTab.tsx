@@ -19,6 +19,7 @@ export function ErrorsTab({ schemas }: { schemas: string[] }) {
   const [filters, setFilters] = useState<ErrorFilters>({ q: '', level: '', schema: '', period: '7d' });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [log, setLog] = useState<{ id: string; name: string } | null>(null);
   const [exportState, setExportState] = useState<{ busy: boolean; message: string | null; tone: 'ok' | 'warn' | 'bad' }>({ busy: false, message: null, tone: 'ok' });
 
@@ -55,31 +56,41 @@ export function ErrorsTab({ schemas }: { schemas: string[] }) {
     }
   };
 
+  const filterCount = (filters.level ? 1 : 0) + (filters.schema ? 1 : 0) + (filters.period !== '7d' ? 1 : 0);
   const total = query.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
-      <div className="bar" style={{ gap: 12, flexWrap: 'wrap' }}>
-        <SfInput type="text" placeholder="Search by transaction ID or description" aria-label="Search errors" style={{ width: 260 }} value={search} onChange={(event) => setSearch(event.target.value)} />
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>Event
-          <SfSelect aria-label="Event" value={filters.level} onChange={(event) => set({ level: event.target.value })}>
-            <option value="">All</option><option value="Error">Error</option><option value="Warning">Warning</option>
-          </SfSelect>
-        </label>
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>Schema
-          <SfSelect aria-label="Schema" value={filters.schema} onChange={(event) => set({ schema: event.target.value })}>
-            <option value="">All</option>{schemas.map((s) => <option key={s} value={s}>{s}</option>)}
-          </SfSelect>
-        </label>
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>Period
-          <SfSelect aria-label="Period" value={filters.period} onChange={(event) => set({ period: event.target.value })}>
-            {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </SfSelect>
-        </label>
-        <span className="sp1" />
-        <ButtonComponent type="button" cssClass="btn" onClick={exportCsv} disabled={exportState.busy}>{exportState.busy ? 'Exporting…' : 'Export to CSV'}</ButtonComponent>
+      <div className="repository-inbox__search-row analytics-filter-row">
+        <div className="repository-inbox__search-box">
+          <SfInput type="text" placeholder="Search by transaction ID or description" aria-label="Search errors" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <ButtonComponent type="button" cssClass={`e-secondary repository-inbox__filters-toggle${filtersOpen ? ' e-active' : ''}`} aria-expanded={filtersOpen} aria-controls="errors-filters-panel" onClick={() => setFiltersOpen((open) => !open)}>
+          {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
+        </ButtonComponent>
+        <ButtonComponent type="button" cssClass="e-secondary analytics-filter-row__end" onClick={exportCsv} disabled={exportState.busy}>{exportState.busy ? 'Exporting…' : 'Export to CSV'}</ButtonComponent>
       </div>
+      {filtersOpen ? (
+        <div id="errors-filters-panel" className="repository-inbox__filters-panel analytics-filters-panel" role="group" aria-label="Error filters">
+          <label className="repository-inbox__filter"><span>Event</span>
+            <SfSelect className="repository-inbox__dropdown" style={{ width: "100%" }} aria-label="Event" value={filters.level} onChange={(event) => set({ level: event.target.value })}>
+              <option value="">All</option><option value="Error">Error</option><option value="Warning">Warning</option>
+            </SfSelect>
+          </label>
+          <label className="repository-inbox__filter"><span>Schema</span>
+            <SfSelect className="repository-inbox__dropdown" style={{ width: "100%" }} aria-label="Schema" value={filters.schema} onChange={(event) => set({ schema: event.target.value })}>
+              <option value="">All</option>{schemas.map((s) => <option key={s} value={s}>{s}</option>)}
+            </SfSelect>
+          </label>
+          <label className="repository-inbox__filter"><span>Period</span>
+            <SfSelect className="repository-inbox__dropdown" style={{ width: "100%" }} aria-label="Period" value={filters.period} onChange={(event) => set({ period: event.target.value })}>
+              {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </SfSelect>
+          </label>
+          <ButtonComponent type="button" cssClass="e-flat repository-inbox__filters-clear" disabled={filterCount === 0} onClick={() => set({ level: '', schema: '', period: '7d' })}>Clear Filters</ButtonComponent>
+        </div>
+      ) : null}
       {exportState.message ? (
         <p role={exportState.tone === 'bad' ? 'alert' : 'status'} className={exportState.tone === 'bad' ? 'dn' : exportState.tone === 'warn' ? 'note' : 'up'}>{exportState.message}</p>
       ) : null}

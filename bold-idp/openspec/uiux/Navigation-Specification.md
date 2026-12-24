@@ -2,8 +2,8 @@
 # Navigation Specification
 # UI/UX Navigation Baseline
 
-Version: 1.0  
-Status: Draft Baseline  
+Version: 2.0  
+Status: AS-BUILT for sections 3 to 6 (client code at commit 6f0fd84)  
 Scope: Bold IDP client repository
 
 ---
@@ -14,7 +14,7 @@ This document defines the approved navigation hierarchy for the Bold IDP client 
 
 It is the single source of truth for route group naming, menu structure, and visible navigation entry points.
 
-The reference HTML prototype also establishes the approved shell density: a left grouped navigation rail, a single-line action bar with search and quick actions, and a bottom user/tenant context area.
+The shell is a grouped navigation rail on the left, a top bar with the theme toggle, and a profile menu at the bottom of the rail.
 
 ---
 
@@ -32,157 +32,47 @@ The reference HTML prototype also establishes the approved shell density: a left
 
 # 3. Navigation Hierarchy
 
-## Work
+Sidebar (`src/shared/components/Navigation.tsx`). An entry is not rendered without its permission.
 
-- Home Dashboard
+| Group | Entry | Route | Permission |
+|---|---|---|---|
+| Work | Home | `/dashboard` | none |
+| Work | Documents | `/documents/repository` | none |
+| Work | Review (with count badge) | `/reviews/queue` | `Review.Read` |
+| Connect | Integrations | `/integrations` | `Integrations.Read` |
+| Operate | Analytics | `/analytics` | `Analytics.Read` |
+| Operate | Administration | `/admin` | any of the four in section 5 |
 
-## Documents
+Reached from inside a page, not from the sidebar: Upload (from Home and Documents), document page, status, extraction and classification viewers, review workspace.
 
-- Upload
-- Repository
+# 4. In-page Navigation
 
-## Processing
+| Page | Sub-pages |
+|---|---|
+| Integrations (side navigation) | All sources, Email, Watched folders, SFTP, REST API, SharePoint and Cloud storage (Coming soon), Destinations, Deliveries, Environment variables |
+| Analytics (tabs in the URL) | Insights, Live health, Transactions, Errors |
+| Administration (tabs) | C-ADMIN section 1 |
 
-- OCR Viewer
-- Classification Viewer
-- Extraction Viewer
-- Processing Status
-
-## Review
-
-- Review Queue
-- Review Workbench
-
-## Connect
-
-- Integrations
-
-## Operate
-
-- Analytics
-- Monitor
-
-## Administration
-
-- Administration Shell
-- Users
-- Schemas
-- AI and LLM
-- Roles
-- Subscription and usage
-- Security log
-- IP restrictions
-- Data retention
-
-## Shell Actions
-
-- Ask Bold AI
-- Upload
-- Theme Toggle
-
----
-
-# 4. Primary Navigation
-
-## Work
-
-- Home Dashboard
-- Documents
-- Processing
-- Review
-
-## Documents
-
-- Documents
-- Upload
-- Repository
-
-## Processing
-
-- OCR Viewer
-- Classification Viewer
-- Extraction Viewer
-- Processing Status
-
-## Review
-
-- Review Queue
-- Review Workbench
-
-## Connect
-
-- Integrations
-
-## Operate
-
-- Analytics
-- Monitor
-
-## Administration
-
-- Administration Shell
-- Users
-- Schemas
-- AI and LLM
-- Roles
-- Subscription and usage
-- Security log
-- IP restrictions
-- Data retention
-- Settings
-
-## Shell Context
-
-- Search documents / AI prompt
-- Ask Bold AI
-- Upload
-- Theme toggle
-- Active user and tenant summary
-
-## AI Assistant
-
-- AI Assistant
-
-## Schema Designer
-
-- Schema Designer
-
----
+`/monitor` redirects to Analytics.
 
 # 5. Route and Permission Map
 
-| Navigation Item | Route Pattern | Primary Permission |
-|---|---|---|
-| Home Dashboard | /dashboard | dashboard.view |
-| Upload | /documents/upload | documents.upload |
-| Repository | /documents/repository | documents.view |
-| OCR Viewer | /processing/ocr | ocr.view |
-| Classification Viewer | /processing/classification | classification.view |
-| Extraction Viewer | /processing/extraction | extraction.view |
-| Processing Status | /processing/status | processing.view |
-| Review Queue | /review/queue | review.work |
-| Review Workbench | /review/workbench | review.work |
-| Analytics | /analytics | analytics.view |
-| Monitor | /monitor | monitor.view |
-| Administration Shell | /admin | admin.view |
-| Users | /admin/users | users.manage |
-| Schemas | /admin/schemas | schemas.manage |
-| AI and LLM | /admin/ai-llm | ai.manage |
-| Roles | /admin/roles | roles.manage |
-| Subscription and usage | /admin/subscription | subscription.view |
-| Security log | /admin/security-log | audit.view |
-| IP restrictions | /admin/ip-restrictions | security.manage |
-| Data retention | /admin/data-retention | settings.manage |
+The full route table with guards is C-FOUNDATION section 2 (`openspec/specs/platform/client-foundation/spec.md`). Permission names are the server's, for example `Documents.Upload`; the older keys (`dashboard.view`, `documents.upload`, `users.manage`) are not used anywhere in the code.
+
+| Admin area | Permission |
+|---|---|
+| Users, roles | `Admin.Users.Manage` |
+| Schemas | `Schema.Read` to open, `Schema.Manage` to change |
+| AI and LLM | `Admin.Ai.Manage` |
+| Security log | `Admin.Audit.Read` |
+
+Not built: subscription and usage, IP restrictions, data retention, search box in the top bar, Ask Bold AI, notifications, preferences.
 
 ---
 
 # 6. User Context Navigation
 
-- Profile
-- Preferences
-- Notifications
-- Logout
-- Active user name and tenant name shall appear together in a single compact line in the lower sidebar context block.
+The profile menu at the bottom of the sidebar shows the user and the highest role, the temporary role switch (S-RBAC-DEMO) and Sign out.
 
 ---
 
@@ -203,7 +93,7 @@ Navigation shall be grouped by experience, not only by backend module.
 ## 5.4 Shell Layout Rules
 
 - The sidebar shall include a brand block at the top, grouped sections in the middle, and user / tenant context at the bottom.
-- The top bar shall keep the search box and action buttons on one row on desktop viewport widths.
+- (target, not built) The top bar shall keep the search box and action buttons on one row on desktop viewport widths.
 - The primary shell shall visually match the approved reference HTML before new module work is introduced.
  - The sidebar shall expose the primary application destinations as actual click targets, not visual placeholders.
  - Each sidebar item shall route to a renderable screen or an approved in-app fallback page.
@@ -234,6 +124,8 @@ Disabled or unauthorized sections shall be hidden rather than shown as dead link
 | Administration | Tenant Agent |
 | AI Assistant | Analytics Agent |
 | Schema Designer | Classification Agent + Extraction Agent |
+
+Planning ownership only. AI Assistant is not built; Schema Designer is the Schemas tab in Administration.
 
 ---
 

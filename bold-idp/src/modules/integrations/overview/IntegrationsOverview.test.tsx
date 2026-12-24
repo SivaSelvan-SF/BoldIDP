@@ -12,7 +12,6 @@ import { IntegrationsPage } from '../pages/IntegrationsPage';
 let fail = false;
 const lists = {
   email: [{ id: 'e1', name: 'Supplier mailbox', status: 'NeedsAttention', connectionError: 'Sign-in expired. Sign in again.', lastCheckedOn: '2026-11-29T09:00:00Z' }],
-  folders: [{ id: 'f1', name: 'Scanner inbox', status: 'Active', connectionError: null, lastCheckedOn: '2026-11-29T09:10:00Z', importedToday: 3 }],
   sftp: [
     { id: 's1', name: 'Vendor invoices', status: 'Running', lastError: null, lastCheckedOn: '2026-11-29T09:20:00Z', importedToday: 7 },
     { id: 's2', name: 'Claims feed', status: 'Draft', lastError: null, lastCheckedOn: null, importedToday: 0 },
@@ -23,7 +22,6 @@ const lists = {
 const reply = (body: Array<Record<string, unknown>>) => () => (fail ? HttpResponse.json({ title: 'Down' }, { status: 500 }) : HttpResponse.json(body));
 const server = setupServer(
   http.get(/\/api\/v1\/email-sources$/, reply(lists.email)),
-  http.get(/\/api\/v1\/folder-sources$/, reply(lists.folders)),
   http.get(/\/api\/v1\/sftp-sources$/, reply(lists.sftp)),
   http.get(/\/api\/v1\/api-sources$/, reply(lists.api)),
 );
@@ -41,17 +39,17 @@ describe('Integrations source health overview', () => {
   it('shows totals, the sources that need attention and a grid of every source', async () => {
     render(<QueryClientProvider client={client()}><MemoryRouter><IntegrationsOverview /><Where /></MemoryRouter></QueryClientProvider>);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Source health' })).toBeInTheDocument();
-    const grid = await screen.findByRole('region', { name: 'All sources' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Source Health' })).toBeInTheDocument();
+    const grid = await screen.findByRole('region', { name: 'All Sources' });
     // The Syncfusion grid fills its rows after it mounts.
     await within(grid).findByText('Supplier mailbox');
-    for (const name of ['Supplier mailbox', 'Scanner inbox', 'Vendor invoices', 'Claims feed', 'ERP push']) {
+    for (const name of ['Supplier mailbox', 'Vendor invoices', 'Claims feed', 'ERP push']) {
       expect(within(grid).getByText(name)).toBeInTheDocument();
     }
 
     const kpi = (label: string) => screen.getByText(label, { selector: '.label' }).previousElementSibling?.textContent;
-    expect(kpi('Sources')).toBe('5');
-    expect(kpi('Working')).toBe('2');
+    expect(kpi('Sources')).toBe('4');
+    expect(kpi('Working')).toBe('1');
     expect(kpi('Need attention')).toBe('1');
     expect(kpi('Paused or draft')).toBe('2');
 
@@ -68,14 +66,14 @@ describe('Integrations source health overview', () => {
     render(<QueryClientProvider client={client()}><MemoryRouter><IntegrationsOverview /></MemoryRouter></QueryClientProvider>);
     expect(await screen.findByText('Source health could not be loaded. The source pages in the menu still work.')).toBeInTheDocument();
     fail = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('region', { name: 'All sources' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByRole('region', { name: 'All Sources' })).toBeInTheDocument();
   });
 
   it('is the whole All sources page under the Integrations title', async () => {
     render(<QueryClientProvider client={client()}><MemoryRouter><IntegrationsPage /></MemoryRouter></QueryClientProvider>);
     expect(screen.getByRole('heading', { level: 1, name: 'Integrations' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'All sources' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'All Sources' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: 'Sources' })).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.queryByText(/Upload is always/i)).toBeNull();
@@ -101,23 +99,23 @@ describe('Integrations side navigation', () => {
     expect(screen.getByText('SFTP page')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Integrations navigation' });
     const link = (name: RegExp) => within(nav).getByRole('link', { name });
-    expect(link(/^All sources/)).toHaveAttribute('href', '/integrations');
+    expect(link(/^All sources/i)).toHaveAttribute('href', '/integrations');
     expect(link(/^Email/)).toHaveAttribute('href', '/integrations/email-sources');
-    expect(link(/^Watched folders/)).toHaveAttribute('href', '/integrations/watched-folders');
+    expect(within(nav).queryByRole('link', { name: /^Watched folders/i })).toBeNull();
     expect(link(/^SFTP/)).toHaveAttribute('href', '/integrations/sftp-sources');
     expect(link(/^REST API/)).toHaveAttribute('href', '/integrations/api-sources');
     expect(link(/^Destinations/)).toHaveAttribute('href', '/integrations/destinations');
     expect(link(/^Deliveries/)).toHaveAttribute('href', '/integrations/deliveries');
-    expect(link(/^Environment variables/)).toHaveAttribute('href', '/integrations/environment-variables');
-    expect(within(nav).queryByRole('link', { name: /Upload/ })).toBeNull();
+    expect(link(/^Environment variables/i)).toHaveAttribute('href', '/integrations/environment-variables');
+    expect(within(nav).queryByRole('link', { name: /Upload/i })).toBeNull();
     expect(within(nav).queryByText(/Upload is always/i)).toBeNull();
-    expect(within(nav).queryByRole('link', { name: /^Overview/ })).toBeNull();
-    for (const planned of ['SharePoint', 'Cloud storage']) {
+    expect(within(nav).queryByRole('link', { name: /^Overview/i })).toBeNull();
+    for (const planned of ['SharePoint', 'Cloud Storage']) {
       expect(within(nav).getByText(planned).closest('[aria-disabled="true"]')).not.toBeNull();
       expect(within(nav).queryByRole('link', { name: new RegExp(planned) })).toBeNull();
     }
     expect(link(/^SFTP/)).toHaveAttribute('aria-current', 'page');
-    expect(link(/^All sources/)).not.toHaveAttribute('aria-current');
+    expect(link(/^All sources/i)).not.toHaveAttribute('aria-current');
   });
 
   it('shows how many sources of a type need attention', async () => {
@@ -130,7 +128,7 @@ describe('Integrations side navigation', () => {
   it('marks All sources as current on /integrations', () => {
     renderAt('/integrations');
     const nav = screen.getByRole('navigation', { name: 'Integrations navigation' });
-    expect(within(nav).getByRole('link', { name: /^All sources/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: /^All sources/i })).toHaveAttribute('aria-current', 'page');
   });
 
   it('still renders the navigation and the page without a query client', () => {

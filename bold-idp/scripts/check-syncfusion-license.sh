@@ -43,8 +43,8 @@ LIT_CALLS=$(grep -HnE "registerLicense\(\s*[\"'\`]${KEY}[\"'\`]" "${FILES[@]}" 2
 if [ -n "$LIT_CALLS" ]; then
   fail "registerLicense is called with a literal key:"
   echo "$LIT_CALLS" | sed 's/^/        /' >&2
-  note "Read the key from build configuration, for example"
-  note "registerLicense(import.meta.env.VITE_SYNCFUSION_LICENSE_KEY), and set it in CI."
+  note "Do not commit the key. Set it when the container starts (SYNCFUSION_LICENSE_KEY);"
+  note "docker/40-runtime-config.sh writes it to /config.js, which src/main.tsx reads."
 fi
 
 # 3. Long literal assigned to a license-key name.

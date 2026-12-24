@@ -95,14 +95,14 @@ describe('Navigation by role and sign-out', () => {
     const store = renderNav(['TenantAdmin'], ['Admin.Users.Manage', 'Review.Read']);
     await openProfile();
     const menu = screen.getByRole('menu', { name: 'Account' });
-    const select = within(menu).getByRole('combobox', { name: 'Switch role (testing)' });
+    const select = within(menu).getByRole('combobox', { name: 'Switch Role (Testing)' });
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Signed-in roles', 'Tenant Administrator', 'Schema Designer', 'Document Processor', 'Manual Review Operator', 'Processing Supervisor',
     ]);
     await userEvent.selectOptions(select, 'ManualReviewOperator');
     expect(store.getState().auth.user?.roles).toEqual(['ManualReviewOperator']);
     expect(screen.getByLabelText('Signed-in user')).toHaveTextContent('Manual Review Operator');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Switch role (testing)' }), '');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Switch Role (Testing)' }), '');
     expect(store.getState().auth.user?.roles).toEqual(['TenantAdmin']);
   });
 

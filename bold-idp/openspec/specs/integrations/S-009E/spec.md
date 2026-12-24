@@ -18,7 +18,7 @@ A tenant admin creates a **REST API source**. Bold IDP gives it an HTTPS endpoin
 | FR-01, FR-02, FR-07 | Create, list and view sources; endpoint and credentials generated on save | SRV-08, SRV-09, CLI-03..06 |
 | FR-03, FR-04 | Secrets shown once; copy buttons | CLI-05 |
 | FR-05 | Regenerate API key / HMAC secret with grace period (None, 1 h, 24 h, 7 d); revoke previous early | SRV-08, CLI-06 |
-| FR-06 | Edit, disable, enable, delete (typed confirmation); signing on/off | SRV-08, CLI-06 |
+| FR-06 | Edit, disable, enable, delete (confirmation, no typed name since BUG-0008); signing on/off | SRV-08, CLI-06 |
 | FR-08..FR-13 | Upload contract, API key check, HMAC check, idempotency (7 days), 202 response, error codes | SRV-10 |
 | FR-14 | Sample requests (cURL, C#, Node.js, Python) | CLI-02 |
 | FR-15, FR-16 | PDF, JPG, PNG only (detected from content); size limit per source; 500-page limit; unreadable files | SRV-02, SRV-06, SRV-10 |
@@ -196,3 +196,4 @@ A replayed idempotent request returns the **same body** as the first time, statu
 | S009E | 2026-11-27 | S-009E CLI-01..CLI-08 applied | build NOT RUN, type-check PASS, unit PASS (55 tests in integrations), integration NOT RUN, lint NOT RUN |
 | TASK-0002 | 2026-12-14 | Migrated to leaf-v3 header (ADO 273473) | Header, Implementation Log |
 | IDP-0006 | 2026-12-16 | REST destination HTTP method offers POST only (wizard + form) | Integrations tests 236/236 pass |
+| SPEC-REVIEW | 2026-12-22 | Docs only, checked against the code at 6f0fd84. Client files: `src/modules/integrations/api-sources/` (list, detail with Connection, Activity and Settings tabs, dialogs, rules, snippets). The one-time secret panel warns before it is closed without copying. | Tests NOT RUN |

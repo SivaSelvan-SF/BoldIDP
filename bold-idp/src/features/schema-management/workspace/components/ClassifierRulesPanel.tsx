@@ -96,7 +96,7 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
             <button type="button" className="e-btn e-primary" onClick={openAdd}>Add Rule</button>
           </div>
           {summary.length > 0 && (
-            <ul aria-label="Classifier validation summary" className="note" style={{ color: '#b91c1c', margin: '8px 0' }}>
+            <ul aria-label="Classifier validation summary" className="note" style={{ color: 'var(--bds-text-error)', margin: '8px 0' }}>
               {summary.map((message) => <li key={message}>{message}</li>)}
             </ul>
           )}
@@ -105,13 +105,13 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
               <thead>
                 <tr>
                   {['Rule Type', 'Rule Value', 'Actions'].map((header) => (
-                    <th key={header} scope="col" style={{ textAlign: 'left', padding: '8px 16px', borderBottom: '1px solid #e5e7eb' }}>{header}</th>
+                    <th key={header} scope="col" style={{ textAlign: 'left', padding: '8px 16px', borderBottom: '1px solid var(--bds-border-secondary)' }}>{header}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rules.map((rule, index) => (
-                  <tr key={index} style={{ borderBottom: '1px solid #e5e7eb', verticalAlign: 'top' }}>
+                  <tr key={index} style={{ borderBottom: '1px solid var(--bds-border-secondary)', verticalAlign: 'top' }}>
                     <td className="e-rowcell" style={{ width: 220 }}>
                       <select
                         className="e-input"
@@ -123,7 +123,7 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
                         {typeOptions(true)}
                         {rule.type && !CLASSIFIER_RULE_TYPES.includes(rule.type as ClassifierRuleType) && <option value={String(rule.type)}>{String(rule.type)}</option>}
                       </select>
-                      {perRule[index].type && <div className="note" style={{ color: '#b91c1c' }}>{perRule[index].type}</div>}
+                      {perRule[index].type && <div className="note" style={{ color: 'var(--bds-text-error)' }}>{perRule[index].type}</div>}
                     </td>
                     <td className="e-rowcell">
                       <input
@@ -133,7 +133,7 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
                         value={String(rule.value ?? '')}
                         onChange={(event) => updateRule(index, { value: event.target.value })}
                       />
-                      {perRule[index].value && <div className="note" style={{ color: '#b91c1c' }}>{perRule[index].value}</div>}
+                      {perRule[index].value && <div className="note" style={{ color: 'var(--bds-text-error)' }}>{perRule[index].value}</div>}
                     </td>
                     <td className="e-rowcell" style={{ width: 110, textAlign: 'center' }}>
                       <button type="button" className="e-btn e-outline" aria-label={`Delete rule ${index + 1}`} onClick={() => removeRule(index)}>Delete</button>
@@ -161,7 +161,7 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
               >
                 {typeOptions(true)}
               </select>
-              {showDraftErrors && draftErrors.type && <span className="note" style={{ color: '#b91c1c' }}>{draftErrors.type}</span>}
+              {showDraftErrors && draftErrors.type && <span className="note" style={{ color: 'var(--bds-text-error)' }}>{draftErrors.type}</span>}
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span>Rule Value *</span>
@@ -172,7 +172,7 @@ export function ClassifierRulesPanel({ rules, onChange }: { rules: ClassifierRul
                 value={draft.value}
                 onChange={(event) => { setDraft((current) => ({ ...current, value: event.target.value })); setDraftTouched(true); }}
               />
-              {showDraftErrors && draftErrors.value && <span className="note" style={{ color: '#b91c1c' }}>{draftErrors.value}</span>}
+              {showDraftErrors && draftErrors.value && <span className="note" style={{ color: 'var(--bds-text-error)' }}>{draftErrors.value}</span>}
             </label>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>

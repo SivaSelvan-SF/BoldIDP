@@ -22,10 +22,10 @@ export function UnderDevelopment({ title, subtitle, feature, upcoming }: UnderDe
           <p className="sub">{subtitle}</p>
         </div>
       </div>
-      <div className="card" role="status" style={{ padding: 24, textAlign: 'center', maxWidth: 760 }}>
-        <h2>{feature} currently under development</h2>
+      <div className="card under-development" role="status">
+        <h2>{feature} Currently Under Development</h2>
         <p className="muted">{upcoming} will be available in a future release.</p>
-        <p style={{ marginTop: 12 }}><Link to={AppRoutes.dashboard}>Return to dashboard</Link></p>
+        <p><Link className="button secondary" to={AppRoutes.dashboard}>Return to Dashboard</Link></p>
       </div>
     </>
   );

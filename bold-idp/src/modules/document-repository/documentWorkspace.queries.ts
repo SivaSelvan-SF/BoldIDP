@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDocumentWorkspace } from '@/services/document.service';
 import { isActiveLifecycleState, toLifecycleState } from '@/models/LifecycleState';
+import { EXPORTING_POLL_MS } from '@/features/review-workspace/fieldReview/documentExport';
 import { STATUS_POLL_INTERVAL_MS } from '@/hooks/useDocumentStatusQuery';
 
 export const documentWorkspaceQueryKeys = {
@@ -16,7 +17,8 @@ export function useDocumentWorkspaceQuery(documentId?: string) {
     // Keep polling while the server is still queued/processing so the page can switch to the extraction result.
     refetchInterval: (query) => {
       const data = query.state.data;
-      return data && isActiveLifecycleState(toLifecycleState(data.status ?? data.documentStatus)) ? STATUS_POLL_INTERVAL_MS : false;
+      return data && isActiveLifecycleState(toLifecycleState(data.status ?? data.documentStatus)) ? STATUS_POLL_INTERVAL_MS
+        : data?.export?.status === 'Exporting' ? EXPORTING_POLL_MS : false;
     },
   });
 }

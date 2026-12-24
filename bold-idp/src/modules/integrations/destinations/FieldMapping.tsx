@@ -75,8 +75,8 @@ export function FieldMapping({ tree, rules, format, onChange }: Props) {
       <div className="bar" style={{ marginBottom: 8 }}>
         <span className="note">{HINT[style]}</span>
         <span className="sp1" />
-        <ButtonComponent type="button" cssClass="btn sm" onClick={() => setAll(false)}>Include all</ButtonComponent>
-        <ButtonComponent type="button" cssClass="btn sm" onClick={() => setAll(true)}>Exclude all</ButtonComponent>
+        <ButtonComponent type="button" cssClass="btn sm" onClick={() => setAll(false)}>Include All</ButtonComponent>
+        <ButtonComponent type="button" cssClass="btn sm" onClick={() => setAll(true)}>Exclude All</ButtonComponent>
       </div>
 
       {fields.length > 0 && (
@@ -101,7 +101,7 @@ export function FieldMapping({ tree, rules, format, onChange }: Props) {
         const where = parents.length ? ` in ${parents.map((p) => p.label).join(' › ')}` : '';
         return (
           <fieldset key={node.path} aria-label={`${node.kind === 'table' ? 'Table' : 'Group'} ${node.path}`}
-            style={{ marginTop: 12, border: '1px solid var(--line, #e5e7eb)', borderRadius: 6, padding: 10, opacity: parentExcluded ? 0.55 : undefined }}>
+            style={{ marginTop: 12, border: '1px solid var(--bds-border-secondary)', borderRadius: 6, padding: 12, opacity: parentExcluded ? 0.55 : undefined }}>
             <legend style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
               <b>{node.label}</b>
               <span className={`pill ${node.kind === 'table' ? 'p-acc' : 'p-n'}`}>{node.kind === 'table' ? `Table · ${values.length} column${values.length === 1 ? '' : 's'}` : 'Group'}</span>
@@ -112,7 +112,7 @@ export function FieldMapping({ tree, rules, format, onChange }: Props) {
                 <SfCheckBox aria-label={`Include ${node.path}`} checked={!rule.exclude} disabled={parentExcluded} onChange={(e) => onChange(node.path, { exclude: !e.target.checked })} />
                 <span>Include this {node.kind}</span>
               </label>
-              <div className="f" style={{ margin: 0, minWidth: 220 }}>
+              <div className="f" style={{ margin: 0, minWidth: 0 }}>
                 <SfInput type="text" className="mono" aria-label={`${NAME_LABEL[style]} for ${node.path}`} placeholder={node.name} value={rule.name ?? ''} disabled={off}
                   aria-invalid={problem ? true : undefined} title={problem ?? undefined} onChange={(e) => onChange(node.path, { name: e.target.value })} />
               </div>

@@ -146,7 +146,7 @@ export function UploadPage() {
           <span className="upload-dropzone__icon" aria-hidden="true">📄</span>
           <strong>Drag &amp; Drop Files</strong>
           <span className="muted">PDF, JPG, PNG · up to {MAX_BATCH_FILES} files</span>
-          <span className="upload-dropzone__or">OR</span>
+          <span className="upload-dropzone__or">or</span>
           <UploaderComponent
             id="upload-page-uploader"
             multiple

@@ -25,7 +25,7 @@ export function RepositoryToolbar({ searchText, onSearchTextChange, onRefresh, o
           />
           <button type="button" className="toolbar__button secondary-button" onClick={onClearFilters}>Clear</button>
           <button type="button" className="toolbar__button secondary-button" onClick={onRefresh}>Refresh</button>
-          <button type="button" className="toolbar__button primary-button" onClick={onUpload}>Upload document</button>
+          <button type="button" className="toolbar__button primary-button" onClick={onUpload}>Upload Document</button>
         </div>
       </div>
     </ToolbarComponent>

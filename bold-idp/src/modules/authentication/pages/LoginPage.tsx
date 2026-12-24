@@ -57,34 +57,36 @@ export function LoginPage() {
   };
 
   return (
-    <div className="panel card" style={{ maxWidth: 480, margin: '64px auto' }}>
+    <div className="panel card login-card">
       <h1>{t('loginTitle')}</h1>
       <p className="muted">{t('loginSubtitle')}</p>
-      <div className="schema-editor__banner" style={{ marginBottom: 16, fontSize: '0.875rem' }}>
-        <strong>Demo credentials:</strong>
-        <div style={{ marginTop: 4 }}>
-          <div>Email: <code>john@bold-idp.local</code></div>
-          <div>Password: <code>demo1234</code></div>
+      {import.meta.env.DEV ? (
+        <div className="schema-editor__banner login-card__demo">
+          <strong>Demo Credentials:</strong>
+          <div className="login-card__demo-list">
+            <div>Email: <code>john@bold-idp.local</code></div>
+            <div>Password: <code>demo1234</code></div>
+          </div>
         </div>
-      </div>
+      ) : null}
       <form className="form-grid" onSubmit={handleSubmit(onSubmit)} noValidate>
         <label className="field">
           <span>Email</span>
-          <input {...register('email')} type="email" autoComplete="username" autoFocus={!DEV_DEFAULTS.email} aria-invalid={Boolean(errors.email)} />
-          {errors.email ? <span className="error-text">{errors.email.message}</span> : null}
+          <input {...register('email')} type="email" autoComplete="username" autoFocus={!DEV_DEFAULTS.email} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'login-email-error' : undefined} />
+          {errors.email ? <span id="login-email-error" className="error-text">{errors.email.message}</span> : null}
         </label>
         <label className="field">
           <span>Password</span>
-          <input {...register('password')} type="password" autoComplete="current-password" aria-invalid={Boolean(errors.password)} />
-          {errors.password ? <span className="error-text">{errors.password.message}</span> : null}
+          <input {...register('password')} type="password" autoComplete="current-password" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'login-password-error' : undefined} />
+          {errors.password ? <span id="login-password-error" className="error-text">{errors.password.message}</span> : null}
         </label>
-        <Link to={AppRoutes.forgotPassword} style={{ justifySelf: 'start' }}>Forgot password?</Link>
+        <Link className="login-card__link" to={AppRoutes.forgotPassword}>Forgot Password?</Link>
         {serverError ? <div className="error-text" role="alert">{serverError}</div> : null}
         <ButtonComponent type="submit" cssClass="primary-button" disabled={isSubmitting}>
           {isSubmitting ? 'Signing in...' : t('loginButton')}
         </ButtonComponent>
       </form>
-      <p className="muted" style={{ marginTop: 12 }}>
+      <p className="muted login-card__note">
         New user? Open the invitation link your administrator sent you to set your password.
       </p>
     </div>

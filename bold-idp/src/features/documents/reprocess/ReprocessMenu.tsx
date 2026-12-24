@@ -51,7 +51,7 @@ export function ReprocessMenu({ onDone }: { onDone: (result: ReprocessResult) =>
       </button>
       {open && (
         <div role="menu" aria-label="Reprocess documents" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 20, marginTop: 4, minWidth: 300,
-          background: 'var(--surface, #fff)', border: '1px solid var(--line, #e5e7eb)', borderRadius: 6, boxShadow: '0 6px 18px rgba(0,0,0,.12)', padding: 4 }}>
+          background: 'var(--bds-bg-primary)', border: '1px solid var(--bds-border-secondary)', borderRadius: 6, boxShadow: '0 6px 18px rgba(0,0,0,.12)', padding: 4 }}>
           {GROUPS.map((o) => (
             <button key={o.scope} type="button" role="menuitem" onClick={() => void choose(o)}
               style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 4 }}>

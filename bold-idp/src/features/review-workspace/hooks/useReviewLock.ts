@@ -102,18 +102,37 @@ export function useReviewLock(options: {
   const lockRef = useRef(session.lock);
   lockRef.current = session.lock;
 
+  // Set synchronously (the mutation's isPending is stale inside a re-run effect, e.g. React StrictMode), so a
+  // second newSession request from this same user is never sent: the server would refuse it as held-by-other.
+  const acquiringRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const acquire = useMutation({
     mutationFn: async (purpose: 'acquire' | 'renew' | 'reacquire') => {
-      const res = await acquireReviewLock(
-        reviewId,
-        undefined,
-        purpose === 'renew'
-          ? { sessionId: lockRef.current?.sessionId, lockGeneration: lockRef.current?.lockGeneration }
-          : { newSession: true },
-      );
-      return res.data;
+      if (purpose !== 'renew') acquiringRef.current = true;
+      try {
+        const res = await acquireReviewLock(
+          reviewId,
+          undefined,
+          purpose === 'renew'
+            ? { sessionId: lockRef.current?.sessionId, lockGeneration: lockRef.current?.lockGeneration }
+            : { newSession: true },
+        );
+        if (!mountedRef.current) {
+          // The reviewer left while the request was in flight: free the lock it just took so reopening is not a self-lock.
+          void releaseReviewLock(reviewId, { sessionId: res.data.sessionId, reason: 'exit' }).catch(() => undefined);
+        }
+        return res.data;
+      } finally {
+        acquiringRef.current = false;
+      }
     },
     onSuccess: (data, purpose) => {
+      if (!mountedRef.current) return; // already released above; do not seed a dead lock into the store
       dispatch(reviewSessionActions.lockAcquired({
         lockedBy: data.lockedBy,
         lockedByName: data.lockedByName,
@@ -155,7 +174,7 @@ export function useReviewLock(options: {
     if (!canWork && !permissionCanWork) return;
     // This tab already holds (or is acquiring) its own session: the workspace refetch after acquiring flips
     // initialLock to "owned by caller", and a second newSession request would be refused as another tab (423).
-    if (acquire.isPending || (lockRef.current?.isOwnedByCaller && lockRef.current.sessionId)) return;
+    if (acquire.isPending || acquiringRef.current || (lockRef.current?.isOwnedByCaller && lockRef.current.sessionId)) return;
     if (initialLock && !initialLock.isOwnedByCaller) {
       const unexpired = initialLock.expiresAt && new Date(initialLock.expiresAt).getTime() > Date.now();
       if (unexpired) {
@@ -176,6 +195,7 @@ export function useReviewLock(options: {
         else setHandoffOpen(true);
         return;
       }
+      acquiringRef.current = true;
       acquire.mutate('acquire');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,7 +294,9 @@ export function useReviewLock(options: {
         window.clearInterval(tick);
         const sid = lockRef.current?.sessionId;
         endSession('inactive');
-        void releaseReviewLock(reviewId, { sessionId: sid, reason: 'exit' }).catch(() => undefined);
+        void releaseReviewLock(reviewId, { sessionId: sid, reason: 'exit' })
+          .catch(() => undefined)
+          .finally(() => invalidateReviewLists(queryClient));
       } else if (idle >= warningMs) {
         warningShownRef.current = true;
         setInactivitySecondsLeft(Math.max(0, Math.ceil((timeoutMs - idle) / 1000)));
@@ -284,7 +306,7 @@ export function useReviewLock(options: {
       for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity, { capture: true });
       window.clearInterval(tick);
     };
-  }, [isOwner, sessionId, warningMs, timeoutMs, reviewId, endSession]);
+  }, [isOwner, sessionId, warningMs, timeoutMs, reviewId, endSession, queryClient]);
 
   const continueReviewing = useCallback(() => {
     lastActivityRef.current = Date.now();
@@ -308,8 +330,10 @@ export function useReviewLock(options: {
   useEffect(() => () => {
     const held = lockRef.current;
     if (held?.isOwnedByCaller && held.sessionId) {
-      void releaseReviewLock(reviewId, { sessionId: held.sessionId, reason: 'exit' }).catch(() => undefined);
-      invalidateReviewLists(queryClient);
+      // Refresh the lists only after the unlock lands, or they reload "In Review" while the release is in flight.
+      void releaseReviewLock(reviewId, { sessionId: held.sessionId, reason: 'exit' })
+        .catch(() => undefined)
+        .finally(() => invalidateReviewLists(queryClient));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewId]);
@@ -318,21 +342,26 @@ export function useReviewLock(options: {
   // the same review would skip acquisition and run on a dead session.
   useEffect(() => () => { dispatch(reviewSessionActions.sessionReset()); }, [dispatch]);
 
+  // A refused acquisition makes the workspace read-only (in an effect: a render must not update the store).
+  const acquireError = acquire.error;
+  useEffect(() => {
+    if (!(acquireError instanceof ReviewApiError)) return;
+    const cause = ({ 423: 'other-owner', 403: 'assigned-else', 409: 'terminal' } as const)[acquireError.status];
+    if (cause) dispatch(reviewSessionActions.readOnly(cause));
+  }, [acquireError, dispatch]);
+
   // §12.6/12.7 outcome of the last acquisition attempt.
   const outcome: LockOutcome | null = acquire.isError
     ? (() => {
         const err = acquire.error;
         if (err instanceof ReviewApiError) {
           if (err.status === 423) {
-            dispatch(reviewSessionActions.readOnly('other-owner'));
             return { kind: 'conflict', lockedBy: err.problem?.lockedBy, lockedByName: err.problem?.lockedByName, expiresAt: err.problem?.expiresAt };
           }
           if (err.status === 403) {
-            dispatch(reviewSessionActions.readOnly('assigned-else'));
             return { kind: 'forbidden' };
           }
           if (err.status === 409) {
-            dispatch(reviewSessionActions.readOnly('terminal'));
             return { kind: 'gone' };
           }
           return { kind: 'error', message: err.message };
@@ -358,15 +387,28 @@ export function useReviewLock(options: {
     await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
   }, [queryClient, reviewId]);
 
-  // Read-only viewers pick up a released lock: refetch on focus and every 30 s.
+  // Read-only viewers pick up a released lock: refetch on focus and every 5 s while the tab is visible. The lists are
+  // reloaded on focus and when the holder or status changed, not on every poll (the live heartbeat covers the rest).
   const readOnlyWatch = !isOwner && (reviewStatus === 'NeedsReview' || reviewStatus === 'InReview');
   useEffect(() => {
     if (!readOnlyWatch) return undefined;
     const refresh = () => { void refetchWorkspace(); invalidateReviewLists(queryClient); };
-    const id = window.setInterval(refresh, READ_ONLY_POLL_MS);
+    // A hidden tab needs no updates; showing it again refreshes at once (focus / visibilitychange).
+    const poll = () => { if (document.visibilityState !== 'hidden') void refetchWorkspace(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    const id = window.setInterval(poll, READ_ONLY_POLL_MS);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refresh);
-    return () => { window.clearInterval(id); window.removeEventListener('focus', refresh); };
+    return () => { window.clearInterval(id); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible); };
   }, [readOnlyWatch, refetchWorkspace, queryClient]);
+  const observed = reviewStatus ? `${reviewId}|${reviewStatus}|${initialLock?.lockedBy ?? ''}` : null;
+  const lastObservedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = lastObservedRef.current;
+    lastObservedRef.current = observed;
+    // The owner's own lock changes already reload the lists.
+    if (previous && observed && previous !== observed && previous.startsWith(`${reviewId}|`) && !isOwner) invalidateReviewLists(queryClient);
+  }, [observed, isOwner, reviewId, queryClient]);
 
   return {
     lock,

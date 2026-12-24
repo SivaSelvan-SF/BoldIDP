@@ -3,6 +3,7 @@ import { requestJson } from '@/services/apiClient';
 import { API_ENDPOINTS } from '@/services/apiRoutes';
 import { getReviewQueue } from '@/features/review-workspace/api/reviewApi';
 import type { DocumentRepositoryItemDto } from '@/features/documents/models';
+import { approvalOf, type ApprovalFilter } from './types';
 import type { RepositoryBusinessStatus, RepositoryFilterOptions, RepositoryInboxDocument, RepositoryInboxMetrics, RepositoryInboxViewModel, RepositorySortKey } from './types';
 
 export type RepositoryInboxQueryParams = {
@@ -17,6 +18,7 @@ export type RepositoryInboxQueryParams = {
   exportStatus?: 'All' | string;
   confidenceBand?: 'All' | 'High' | 'Medium' | 'Low';
   assignedReviewer?: 'All' | string;
+  approval?: ApprovalFilter;
 };
 
 import { summarizeExports, toExportStatus } from '@/features/review-workspace/fieldReview/exportStatus';
@@ -266,15 +268,19 @@ function buildMetrics(items: RepositoryInboxDocument[]): RepositoryInboxMetrics 
 /**
  * The Review queue is the source of the live review lock state, so the Documents tab asks it which documents
  * are In Review. Names are only a fallback for servers whose queue rows carry no documentId.
+ * Only for servers whose repository rows carry no reviewStatus: the current server reports it on every row.
  */
 async function fetchInReviewLookup() {
   const ids = new Set<string>();
   const names = new Set<string>();
   try {
-    const res = await getReviewQueue({ page: 1, pageSize: 200, status: ['InReview'] });
-    for (const row of res.data.items) {
-      if (row.documentId) ids.add(row.documentId);
-      else names.add(row.documentName);
+    for (let page = 1; ; page += 1) {
+      const res = await getReviewQueue({ page, pageSize: 100, status: ['InReview'] });
+      for (const row of res.data.items) {
+        if (row.documentId) ids.add(row.documentId);
+        else names.add(row.documentName);
+      }
+      if (!res.data.hasMore || res.data.items.length === 0) break;
     }
   } catch {
     // Without the queue the Documents tab falls back to the status the repository itself returns.
@@ -282,11 +288,16 @@ async function fetchInReviewLookup() {
   return { ids, names };
 }
 
-export async function fetchDocumentRepositoryInbox(params: RepositoryInboxQueryParams): Promise<RepositoryInboxViewModel> {
+/** What the server returned, before the page, tab, search and filters are applied. */
+export type RepositorySource = { response: unknown; inReview: Awaited<ReturnType<typeof fetchInReviewLookup>> };
+
+const NO_LOOKUP: RepositorySource['inReview'] = { ids: new Set<string>(), names: new Set<string>() };
+
+export async function fetchRepositorySource(params: Partial<RepositoryInboxQueryParams> = {}): Promise<RepositorySource> {
   const query = new URLSearchParams();
 
-  query.set('page', String(params.page));
-  query.set('pageSize', String(params.pageSize));
+  if (params.page !== undefined) query.set('page', String(params.page));
+  if (params.pageSize !== undefined) query.set('pageSize', String(params.pageSize));
 
   if (params.searchText?.trim()) {
     query.set('searchText', params.searchText.trim());
@@ -324,13 +335,36 @@ export async function fetchDocumentRepositoryInbox(params: RepositoryInboxQueryP
     : API_ENDPOINTS.documents.repository;
 
   const response = await requestJson<unknown>(endpoint);
+  const items = extractItems(response) as DocumentRepositoryItemDto[];
+  const needsLookup = items.length > 0 && !items.some((item) => 'reviewStatus' in item);
+  return { response, inReview: needsLookup ? await fetchInReviewLookup() : NO_LOOKUP };
+}
+
+export async function fetchDocumentRepositoryInbox(params: RepositoryInboxQueryParams): Promise<RepositoryInboxViewModel> {
+  return buildRepositoryInbox(await fetchRepositorySource(params), params);
+}
+
+/** Every document with its raw status, to notice when any of them changed. */
+export function repositoryStatusSignature({ response }: RepositorySource) {
+  return (extractItems(response) as DocumentRepositoryItemDto[])
+    .map((item) => `${item.documentId}:${item.documentStatus ?? item.status}`)
+    .join('|');
+}
+
+/** The page the user asked for, computed from the loaded repository without a request. */
+export function buildRepositoryInbox({ response, inReview }: RepositorySource, params: RepositoryInboxQueryParams): RepositoryInboxViewModel {
   const payload = unwrapRepositoryPayload(response);
-  const inReview = await fetchInReviewLookup();
   const rawItems = (extractItems(response) as DocumentRepositoryItemDto[]).map((item) => (
     inReview.ids.has(item.documentId) || inReview.names.has(item.displayFileName) ? { ...item, reviewStatus: 'InReview' } : item
   ));
   const allItems = rawItems.map(normalizeDocument);
-  const normalizedItems = sortDocuments(filterDocuments(allItems, params), params.sortBy ?? 'receivedAtDesc');
+  const beforeApproval = sortDocuments(filterDocuments(allItems, params), params.sortBy ?? 'receivedAtDesc');
+  const approvalCounts = { all: 0, auto: 0, reviewed: 0 };
+  for (const kind of beforeApproval.map(approvalOf)) {
+    if (kind) { approvalCounts[kind] += 1; approvalCounts.all += 1; }
+  }
+  const approval = params.approval ?? 'all';
+  const normalizedItems = approval === 'all' ? beforeApproval : beforeApproval.filter((document) => approvalOf(document) === approval);
   const serverPage = parseServerPage(payload, params.page, params.pageSize, normalizedItems.length);
   const hasServerPaging = Boolean(payload && typeof payload === 'object' && !Array.isArray(payload) && ('page' in (payload as object) || 'pageSize' in (payload as object) || 'total' in (payload as object) || 'totalItems' in (payload as object)));
   const pageItems = hasServerPaging ? normalizedItems : normalizedItems.slice((params.page - 1) * params.pageSize, (params.page - 1) * params.pageSize + params.pageSize);
@@ -344,6 +378,8 @@ export async function fetchDocumentRepositoryInbox(params: RepositoryInboxQueryP
 
   return {
     items: pageItems,
+    matchingItems: normalizedItems,
+    approvalCounts,
     totalItems,
     page: hasServerPaging ? serverPage.page : params.page,
     pageSize: hasServerPaging ? serverPage.pageSize : params.pageSize,

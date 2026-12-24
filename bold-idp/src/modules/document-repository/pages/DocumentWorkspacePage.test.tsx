@@ -109,7 +109,7 @@ describe('DocumentWorkspacePage', () => {
     expect(screen.getByRole('heading', { name: 'InsuranceClaim.pdf' })).toBeInTheDocument();
     expect(screen.getByText('Extraction Results')).toBeInTheDocument();
     expect(screen.getByText('Processing Timeline')).toBeInTheDocument();
-    expect(screen.getByText('DOCUMENT DETAILS')).toBeInTheDocument();
+    expect(screen.getByText('Document Details')).toBeInTheDocument();
     expect(screen.getByText('Read Only')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View History' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Back To Documents/ })).toBeInTheDocument();
@@ -170,6 +170,21 @@ describe('DocumentWorkspacePage', () => {
     expect(screen.queryByText('legacy review')).not.toBeInTheDocument();
   });
 
+  it('does not offer Reprocess on a Failed document but still shows its actions', () => {
+    mockedWorkspaceQuery.mockReturnValue({
+      data: { documentId: 'DOC9', displayFileName: 'bad.pdf', documentType: 'Claim', status: 'Failed', documentStatus: 'Failed', currentStage: 'Failed', progress: 0, confidence: 0, source: 'Upload', receivedAt: '2026-10-15T09:30:00.000Z', uploadedBy: 'x', tenantId: 't', updatedAt: '2026-10-15T09:30:00.000Z' },
+      isPending: false, isError: false, error: null,
+    } as never);
+    mockedExtractionQuery.mockReturnValue({ data: undefined, isPending: false, isError: false, error: null, refetch: vi.fn() } as never);
+    render(
+      <Provider store={configureStore({ reducer: { auth: authSlice } })}><QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/documents/DOC9']}>
+        <Routes><Route path="/documents/:documentId" element={<DocumentWorkspacePage />} /></Routes>
+      </MemoryRouter></QueryClientProvider></Provider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Reprocess' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'View History' })).toBeInTheDocument();
+  });
+
   it('reports an error when the workspace is unavailable', () => {
     mockedWorkspaceQuery.mockReturnValue({
       data: undefined,
@@ -193,7 +208,7 @@ describe('DocumentWorkspacePage', () => {
       </MemoryRouter></QueryClientProvider></Provider>,
     );
 
-    expect(screen.getByText('Document workspace unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Document Workspace Unavailable')).toBeInTheDocument();
     expect(screen.getByText('Request failed with status 404')).toBeInTheDocument();
   });
 
@@ -209,7 +224,7 @@ describe('DocumentWorkspacePage', () => {
         <Routes><Route path="/documents/:documentId" element={<DocumentWorkspacePage />} /></Routes>
       </MemoryRouter></QueryClientProvider></Provider>,
     );
-    expect(await screen.findByText('Unable to load document.')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to Load Document.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download Original' })).toBeInTheDocument();
     expect(screen.queryByTestId('pdf-viewer')).toBeNull();

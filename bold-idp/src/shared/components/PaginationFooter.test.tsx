@@ -52,7 +52,7 @@ describe('PaginationFooter', () => {
     render(<PaginationFooter {...base} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
-    fireEvent.change(screen.getByLabelText('Page size'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Page Size'), { target: { value: '25' } });
     expect(onPageChange).toHaveBeenNthCalledWith(1, 3);
     expect(onPageChange).toHaveBeenNthCalledWith(2, 1);
     expect(onPageSizeChange).toHaveBeenCalledWith(25);

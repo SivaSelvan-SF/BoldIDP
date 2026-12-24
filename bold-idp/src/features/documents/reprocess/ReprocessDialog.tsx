@@ -72,8 +72,8 @@ export function ReprocessDialog({ documentIds = [], group, onClose, onDone }: Pr
         {single ? 'The document is' : 'The documents are'} classified again against the current schemas, matched to {single ? 'its' : 'their'} schema
         and sent to review.
       </p>
-      {error ? <p role="alert" style={{ color: '#b42318' }}>{error}</p> : null}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>
+      {error ? <p role="alert" className="dialog-error">{error}</p> : null}
+      <div className="dialog-actions">
         <ButtonComponent type="button" disabled={busy} onClick={onClose}>Cancel</ButtonComponent>
         <ButtonComponent type="button" cssClass="e-btn e-primary" disabled={busy || count === 0} aria-busy={busy} onClick={() => { void submit(); }}>{busy ? 'Starting…' : 'Reprocess'}</ButtonComponent>
       </div>

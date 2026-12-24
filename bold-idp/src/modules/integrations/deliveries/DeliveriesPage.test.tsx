@@ -39,11 +39,11 @@ describe('Deliveries page', () => {
     open('/integrations/deliveries?status=FailedPermanent');
     await screen.findByRole('table', { name: 'Deliveries' });
     expect(seen.some((search) => search.includes('status=FailedPermanent'))).toBe(true);
-    expect(screen.getByRole('button', { name: 'Failed permanently' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Failed Permanently' })).toHaveAttribute('aria-pressed', 'true');
   });
   it('opens the drawer for a row', async () => {
     open();
-    const rows = await screen.findAllByRole('button', { name: 'View details' });
+    const rows = await screen.findAllByRole('button', { name: 'View Details' });
     await userEvent.click(rows[1]);
     expect(await screen.findByRole('dialog', { name: 'Export details' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
@@ -51,12 +51,12 @@ describe('Deliveries page', () => {
   it('shows an empty state with no exports', async () => {
     listResponse = () => HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 });
     open();
-    expect(await screen.findByText('No deliveries yet')).toBeInTheDocument();
+    expect(await screen.findByText('No Deliveries Yet')).toBeInTheDocument();
   });
   it('shows an error with Try again when the list fails', async () => {
     listResponse = () => HttpResponse.json({ title: 'Down', detail: 'Server error' }, { status: 500 });
     open();
-    expect(await screen.findByText('Deliveries unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(await screen.findByText('Deliveries Unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
   });
 });

@@ -261,6 +261,25 @@ public sealed class ReviewsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Picks the schema of the reviewed document (ST-SCHSEL 9). Another schema than the current one replaces this review with a fresh one.</summary>
+    [HttpPost("{reviewId:guid}/schema", Name = "ChooseReviewSchema")]
+    [Authorize(Policy = ReviewPermissions.Work)]
+    [ProducesResponseType(typeof(ChooseReviewSchemaResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status423Locked)]
+    public async Task<ActionResult<ChooseReviewSchemaResponse>> ChooseSchema([FromRoute] Guid reviewId, [FromBody] ChooseReviewSchemaRequest body, CancellationToken cancellationToken)
+    {
+        var caller = _principal.Resolve(User);
+        return Ok(await _mediator.Send(
+            new ChooseReviewSchemaCommand(caller.TenantId, caller.RequireUserId(), reviewId, caller.Permissions.Contains(ReviewPermissions.Manage), body.SchemaName, body.RowVersion, body.CorrelationId, body.SessionId, body.LockGeneration),
+            cancellationToken));
+    }
+
     /// <summary>Rejects the review; terminal (S-004R §2.6).</summary>
     [HttpPost("{reviewId:guid}/reject", Name = "RejectReview")]
     [Authorize(Policy = ReviewPermissions.Work)]
@@ -276,9 +295,21 @@ public sealed class ReviewsController : ControllerBase
     {
         var caller = _principal.Resolve(User);
         var result = await _mediator.Send(
-            new RejectReviewCommand(caller.TenantId, caller.RequireUserId(), reviewId, caller.Permissions.Contains(ReviewPermissions.Manage), body.Reason, body.Notes, body.RequiresReExtraction, body.RowVersion, body.CorrelationId, body.SessionId, body.LockGeneration),
+            new RejectReviewCommand(caller.TenantId, caller.RequireUserId(), reviewId, caller.Permissions.Contains(ReviewPermissions.Manage), body.Reason, body.Notes, body.RowVersion, body.CorrelationId, body.SessionId, body.LockGeneration),
             cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>People a review can be assigned to: active users with a review role, with the number of open reviews each holds.</summary>
+    [HttpGet("reviewers", Name = "GetAssignableReviewers")]
+    [Authorize(Policy = ReviewPermissions.Assign)]
+    [ProducesResponseType(typeof(IReadOnlyList<BoldIdp.Application.Reviews.Assignment.AssignableReviewerDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(BoldIdp.Application.Reviews.Errors.ReviewProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<BoldIdp.Application.Reviews.Assignment.AssignableReviewerDto>>> GetReviewers(CancellationToken cancellationToken)
+    {
+        var caller = _principal.Resolve(User);
+        return Ok(await _mediator.Send(new BoldIdp.Application.Reviews.Assignment.GetAssignableReviewersQuery(caller.TenantId), cancellationToken));
     }
 
     /// <summary>Assign a review (S-004R §2.7).</summary>

@@ -61,7 +61,7 @@ export function DeleteSourceDialog({ name, signing, busy, onConfirm, onCancel }:
     <Shell id="as-delete-title" title={`Delete ${name}?`} onCancel={onCancel} actions={(
       <>
         <ButtonComponent type="button" cssClass="secondary-button" created={function focusSafeChoice(this: { element?: HTMLElement }) { this.element?.focus(); }} onClick={onCancel}>Cancel</ButtonComponent>
-        <ButtonComponent type="button" cssClass="button primary" disabled={busy} onClick={onConfirm}>Delete source</ButtonComponent>
+        <ButtonComponent type="button" cssClass="button primary" disabled={busy} onClick={onConfirm}>Delete Source</ButtonComponent>
       </>
     )}>
       <p>The API key{signing ? ' and HMAC secret are' : ' is'} revoked at once and the endpoint stops working. Documents already received are kept.</p>

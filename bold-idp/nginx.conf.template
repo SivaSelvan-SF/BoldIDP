@@ -1,11 +1,11 @@
-# Rendered by the nginx image at start-up (envsubst): ${BOLDIDP_API_UPSTREAM}, ${BOLDIDP_MAX_UPLOAD_SIZE}.
+# Rendered by the nginx image at start-up (envsubst): ${BOLDIDP_API_UPSTREAM}.
 server {
     listen 80;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;
 
-    client_max_body_size ${BOLDIDP_MAX_UPLOAD_SIZE};
+    client_max_body_size 100m;
 
     # API, health and API docs go to the server container.
     location /api/ {
@@ -31,6 +31,12 @@ server {
         # Preserve upstream SNI / Host header required by cloud endpoints (Azure App Service)
         proxy_ssl_server_name on;
         proxy_set_header Host $proxy_host;
+    }
+
+    # PDF viewer engine: fixed file names, so no long-lived cache (a package upgrade replaces the files).
+    location /assets/ej2-pdfviewer-lib/ {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
     }
 
     # Hashed build assets can be cached for a long time.

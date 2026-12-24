@@ -80,7 +80,7 @@ describe('session lifecycle, end to end', () => {
     await act(async () => { screen.getByText('load workspace').click(); });
 
     // 5. Session-expiry flow: session cleared in memory and in storage, user lands on Session Expired.
-    await waitFor(() => expect(screen.getByText('Session expired')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Session Expired')).toBeInTheDocument());
     expect(store2.getState().auth.status).toBe('anonymous');
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
     expect(window.localStorage.getItem('bold-idp-auth-token')).toBeNull();

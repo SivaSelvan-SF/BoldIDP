@@ -12,8 +12,8 @@ public sealed record LiveDocumentCount(DocumentStatus Status, ProcessingStage St
 /// <summary>A document that reached a final state (Completed, Ready or Rejected) and when.</summary>
 public sealed record FinishedDocumentRow(Guid DocumentId, DocumentStatus Status, string? SchemaName, DateTimeOffset CreatedAt, DateTimeOffset FinishedAt);
 
-/// <summary>One field of a decided review: its name and whether the reviewer changed the value.</summary>
-public sealed record ReviewedFieldRow(string FieldName, bool Corrected);
+/// <summary>One field of a decided review: its name, whether the reviewer changed the value, and whether it was empty before and after review (nothing to extract).</summary>
+public sealed record ReviewedFieldRow(string FieldName, bool Corrected, bool Empty = false);
 
 /// <summary>A decided (approved or rejected) review with what the reviewer changed.</summary>
 public sealed record DecidedReviewRow(
@@ -91,7 +91,8 @@ public static class MonitoringFacts
         var originals = review.OriginalFields.ToDictionary(f => f.Id);
         var fields = approved && review.ApprovedData is { } data
             ? data.Fields.Select(f => new ReviewedFieldRow(f.FieldName,
-                originals.TryGetValue(f.Id, out var original) && !string.Equals(original.FieldValue, f.FieldValue, StringComparison.Ordinal))).ToArray()
+                originals.TryGetValue(f.Id, out var original) && !string.Equals(original.FieldValue, f.FieldValue, StringComparison.Ordinal),
+                string.IsNullOrWhiteSpace(f.FieldValue) && (!originals.TryGetValue(f.Id, out var before) || string.IsNullOrWhiteSpace(before.FieldValue)))).ToArray()
             : Array.Empty<ReviewedFieldRow>();
         var decided = review.ApprovedAt ?? review.RejectedAt ?? review.CompletedAt ?? review.UpdatedAt;
         return new DecidedReviewRow(review.DocumentId, approved, typeOverridden, classified, schemaName ?? review.SchemaName,
@@ -186,11 +187,12 @@ public sealed class RepositoryMonitoringReadStore : IMonitoringReadStore
     {
         var scoped = (await TenantDocumentsAsync(tenantId, cancellationToken)).Where(d => MonitoringFacts.InSchemas(d.SchemaName, schemaNames)).ToArray();
         var documents = scoped.Select(d => d.Id).ToHashSet();
-        var jobs = (await _exports.GetAllAsync(cancellationToken)).Where(e => documents.Contains(e.DocumentId)).ToArray();
-        var withJob = jobs.Select(e => e.DocumentId).ToHashSet();
-        // Approved and auto-approved documents have left Review and are in Export even before an export job exists.
-        var approvedWithoutJob = scoped.Count(d => (d.Status == DocumentStatus.Completed || d.Status == DocumentStatus.Ready) && !withJob.Contains(d.Id));
-        return jobs.Count(e => MonitoringFacts.PendingExportStatuses.Contains(e.Status)) + approvedWithoutJob;
+        // Export = documents whose export succeeded, whether approved by a reviewer or automatically (BUG-0026).
+        return (await _exports.GetAllAsync(cancellationToken))
+            .Where(e => documents.Contains(e.DocumentId) && e.Status == ExportStatus.Exported)
+            .Select(e => e.DocumentId)
+            .Distinct()
+            .Count();
     }
 
     public async Task<IReadOnlyList<DocumentEventRow>> GetDocumentEventsAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, IReadOnlyCollection<string> actions, CancellationToken cancellationToken = default) =>

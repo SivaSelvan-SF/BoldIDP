@@ -9,10 +9,13 @@ export type ExportListItemDto = {
   documentName?: string | null;
   status?: string | null;
   destinationName?: string | null;
+  destinationId?: string | null;
   attempts: number;
   correlationId?: string | null;
   createdOn: string;
   updatedOn: string;
+  /** False when it did not fail for good or its destination was deleted. Absent on older servers. */
+  canRetry?: boolean;
 };
 
 type ExportListResponse = { items?: ExportListItemDto[] | null; page: number; pageSize: number; total: number };
@@ -32,6 +35,7 @@ export type ExportDetailDto = {
   createdOn: string;
   updatedOn: string;
   lastAttemptOn?: string | null;
+  canRetry?: boolean;
 };
 export type ExportHistoryEventDto = { event?: string | null; timestamp: string; correlationId?: string | null; detail?: string | null };
 export type ExportAttemptDto = {
@@ -71,22 +75,41 @@ export async function fetchExportList(): Promise<ExportListItemDto[]> {
   return payload.items ?? [];
 }
 
-/** Latest export status per document. The list is newest first, so the first entry per document wins. */
-export function latestExportStatusByDocument(items: ReadonlyArray<ExportListItemDto>): Map<string, string> {
-  const map = new Map<string, string>();
+const ATTENTION_ORDER = ['failedpermanent', 'failed', 'exporting', 'queued', 'pending', 'exported'];
+const attention = (item: ExportListItemDto) => {
+  const rank = ATTENTION_ORDER.indexOf(String(item.status ?? '').replace(/[^a-z]/gi, '').toLowerCase());
+  return rank < 0 ? ATTENTION_ORDER.length : rank;
+};
+
+/**
+ * The exports that count for each document, from a newest-first list: the latest of each destination. An error that belongs to no
+ * destination counts only until a later export replaces it.
+ */
+function currentExportsByDocument(items: ReadonlyArray<ExportListItemDto>): Map<string, ExportListItemDto[]> {
+  const map = new Map<string, ExportListItemDto[]>();
   for (const item of items) {
-    if (item.documentId && !map.has(item.documentId)) map.set(item.documentId, item.status ?? '');
+    if (!item.documentId) continue;
+    const kept = map.get(item.documentId);
+    const destination = item.destinationId ?? item.destinationName ?? '';
+    if (!kept) map.set(item.documentId, [item]);
+    else if (destination && !kept.some((k) => (k.destinationId ?? k.destinationName ?? '') === destination)) kept.push(item);
   }
   return map;
 }
 
-/** Latest export id per document, so a status badge can open that export's details. */
+/** The export that stands for the whole document: a failed or unfinished destination is never hidden by another one's success. */
+function shownExportByDocument(items: ReadonlyArray<ExportListItemDto>): [string, ExportListItemDto][] {
+  return [...currentExportsByDocument(items)].map(([id, exports]) => [id, exports.reduce((a, b) => (attention(b) < attention(a) ? b : a))]);
+}
+
+/** Export status per document. */
+export function latestExportStatusByDocument(items: ReadonlyArray<ExportListItemDto>): Map<string, string> {
+  return new Map(shownExportByDocument(items).map(([id, item]) => [id, item.status ?? '']));
+}
+
+/** The export behind that status, so a status badge can open its details. */
 export function latestExportIdByDocument(items: ReadonlyArray<ExportListItemDto>): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const item of items) {
-    if (item.documentId && !map.has(item.documentId)) map.set(item.documentId, item.id);
-  }
-  return map;
+  return new Map(shownExportByDocument(items).map(([id, item]) => [id, item.id]));
 }
 
 /** One page of the export list for the Deliveries screen. The server filters by status and documentId only. */
@@ -147,15 +170,10 @@ export type DocumentExportRetry = { retried: number; stillRetrying: number };
 export async function retryFailedExportsForDocument(documentId: string): Promise<DocumentExportRetry> {
   const query = new URLSearchParams({ page: '1', pageSize: String(EXPORT_LIST_PAGE_SIZE), documentId });
   const payload = unwrap<ExportListResponse>(await requestJson<unknown>(`${API_ENDPOINTS.exports.list}?${query.toString()}`));
-  // Newest first: the first export per destination is its latest.
-  const latest = new Map<string, ExportListItemDto>();
-  for (const item of (payload.items ?? []).filter((i) => i.documentId === documentId)) {
-    const key = item.destinationName ?? item.id;
-    if (!latest.has(key)) latest.set(key, item);
-  }
+  const latest = currentExportsByDocument(payload.items ?? []).get(documentId) ?? [];
   const norm = (s?: string | null) => (s ?? '').replace(/[^a-z]/gi, '').toLowerCase();
-  const permanent = [...latest.values()].filter((i) => norm(i.status) === 'failedpermanent');
-  const transient = [...latest.values()].filter((i) => norm(i.status) === 'failed');
+  const permanent = latest.filter((i) => norm(i.status) === 'failedpermanent' && i.canRetry !== false);
+  const transient = latest.filter((i) => norm(i.status) === 'failed');
   for (const item of permanent) await retryExport(item.id);
   return { retried: permanent.length, stillRetrying: transient.length };
 }

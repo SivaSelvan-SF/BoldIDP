@@ -9,6 +9,8 @@ import type {
   ReviewUnlockReason,
   ApproveReviewRequest,
   ApproveReviewResponse,
+  ChooseReviewSchemaRequest,
+  ChooseReviewSchemaResponse,
   AssignableReviewer,
   AssignReviewRequest,
   AssignReviewResponse,
@@ -123,6 +125,14 @@ export async function validateReview(reviewId: string, modifiedFields: FieldChan
 
 export async function approveReview(reviewId: string, request: ApproveReviewRequest) {
   return reviewRequest<ApproveReviewResponse>(`/reviews/${reviewId}/approve`, {
+    method: 'POST',
+    body: { ...request },
+  });
+}
+
+/** 0001: picks the schema of the reviewed document. */
+export async function chooseReviewSchema(reviewId: string, request: ChooseReviewSchemaRequest) {
+  return reviewRequest<ChooseReviewSchemaResponse>(`/reviews/${reviewId}/schema`, {
     method: 'POST',
     body: { ...request },
   });

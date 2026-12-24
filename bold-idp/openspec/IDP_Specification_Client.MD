@@ -1,9 +1,7 @@
 # Bold IDP - Client Specification
 
-Status: Draft, reflects the client code on branch `bc/32158e21-idp-review-module`.
-Scope: the web client only. Server behaviour is taken from the server OpenAPI file and the server gap-analysis report; anything not confirmed there is marked as an assumption.
-
-Related specs: `openspec/specs/review-experience/S-004R/spec.md`, `openspec/specs/schema-management/S-005R/spec.md`.
+Status: product overview, checked against the client code at commit 6f0fd84. Details are in the leaf specs (`openspec/specs/INDEX.md`).
+Scope: the web client only.
 
 ---
 
@@ -15,9 +13,9 @@ Bold IDP (Intelligent Document Processing) lets users upload documents, have the
 
 | ID | Decision |
 |---|---|
-| D1 | Rejected is a real document status. Server work is pending; the client does not derive it. |
+| D1 | Rejected is a real document status. The client shows it when the server returns it and does not derive it. |
 | D2 | Validation (and schema/mapping) use a client-to-server translation layer. |
-| D3 | Confidence shown in the UI uses a 0-100 scale (the server returns 0-1). |
+| D3 | Confidence shown in the UI uses a 0-100 scale. Most endpoints return 0-1, some 0-100 (C-FOUNDATION section 7). |
 | D4 | The aggregate Review API (`/reviews/...`) is the primary review workflow. |
 | D5 | Classification is hybrid: classification fields plus keywords/regex. |
 
@@ -25,20 +23,21 @@ Bold IDP (Intelligent Document Processing) lets users upload documents, have the
 
 ```mermaid
 flowchart TD
-    A[Schema package<br/>Schema, Classifier, Validation, Export Mapping] -.configures.-> C
+    A[Schema package<br/>fields and classifier editable in the client] -.configures.-> C
     U[Upload<br/>PDF, JPG, PNG] --> Q[Queued]
     Q --> P[Processing<br/>OCR]
     P --> C[Classification]
     C --> X[Extraction]
-    X --> V[Validation<br/>rules saved; server execution not yet active]
+    X --> V[Validation<br/>rules run on the server]
     V --> R{Review required?}
-    R -- No --> D[Completed]
+    R -- No --> D[Completed<br/>auto-approved]
     R -- Yes --> RR[Review Required<br/>Review Queue: Needs Review]
     RR --> IR[In Review<br/>locked by reviewer]
     IR --> AP{Decision}
     AP -- Approve --> APP[Approved<br/>Repository: Completed]
-    AP -- Reject --> REJ[Rejected<br/>Repository: shows API value<br/>Rejected pending server]
-    APP --> EM[Export Mapping<br/>Custom API]
+    AP -- Reject --> REJ[Rejected<br/>Repository: Rejected]
+    APP --> EM[Export to destinations<br/>REST API, database, SFTP]
+    D --> EM
     P -. error .-> F[Failed]
     C -. error .-> F
     X -. error .-> F
@@ -64,21 +63,31 @@ sequenceDiagram
     actor Reviewer
     participant UI as Review Workspace
     participant API as Server /reviews/{id}
-    Reviewer->>UI: Open document from Review Queue
-    UI->>API: POST lock, GET workspace
-    API-->>UI: review, summary, viewer, fields, rowVersion
-    Reviewer->>UI: Edit fields, Save Draft
+    Reviewer->>UI: Open from Review Queue
+    UI->>API: GET workspace, POST lock, GET workspace again
+    API-->>UI: fields, rowVersion, sessionId, lockGeneration
+    loop every 30 s
+        UI->>API: POST lock/heartbeat
+    end
+    Reviewer->>UI: Edit or validate fields, Save Draft
     UI->>API: POST draft
+    Reviewer->>UI: Approve (no dialog)
+    UI->>API: POST draft when there are unsaved edits, then POST approve
+    Reviewer->>UI: Reject (dialog with a reason)
+    UI->>API: POST reject
+    API-->>UI: reviewStatus
+    UI->>UI: Refresh lists, return to the queue
     Reviewer->>UI: Approve or Reject
     UI->>UI: Dialog (summary, comments or reason)
     UI->>API: POST approve {notes, rowVersion, correlationId}
-    UI->>API: POST reject {reason, notes, requiresReExtraction, rowVersion, correlationId}
+    UI->>API: POST reject {reason, notes, rowVersion, correlationId}
     API-->>UI: reviewStatus Approved or Rejected
     UI->>UI: Invalidate workspace and queue queries
 ```
 
-## 4. Navigation and routes
+## 4. Where the details are
 
+| Topic | Spec |
 | Area | Route |
 |---|---|
 | Login / session | `/login`, `/session-expired` |
@@ -167,7 +176,7 @@ Approval queue, multi-level approval, return to review, submit for approval, esc
 |---|---|---|
 | Review workspace | `GET /reviews/{id}/workspace` | summary, viewer, fields, rowVersion |
 | Approve | `POST /reviews/{id}/approve` | `notes`, `modifiedFields`, `rowVersion`, `correlationId` |
-| Reject | `POST /reviews/{id}/reject` | `reason`, `notes`, `requiresReExtraction`, `rowVersion`, `correlationId` |
+| Reject | `POST /reviews/{id}/reject` | `reason`, `notes`, `rowVersion`, `correlationId` |
 | Review queue / stats | `GET /reviews`, `GET /reviews/stats` | statuses NeedsReview, InReview, Approved, Rejected |
 | Schema package | `GET /schema-packages/{id}` | artifacts read from the package DTO |
 | Save artifacts | `PUT /schema-packages/{id}/schema|classifier|validation|mapping` | If-Match ETag; translators applied |
@@ -177,13 +186,28 @@ Approval queue, multi-level approval, return to review, submit for approval, esc
 
 | Item | Status |
 |---|---|
-| Rejected repository status and counter | Blocked by server (D1) |
-| Server-side validation rule execution | Blocked by server |
-| `isModified` per field in the workspace | Blocked by server; client uses summary and local edits |
-| Low-confidence threshold | Hard-coded 80; centralise or take from the server |
-| List/Date validation parameters | Client-chosen; confirm with server |
-| Review Settings persistence | No server field |
-| Image-to-PDF viewer flags | Server has `contentType` only; no converted flag |
-| DOCX and TIFF upload | Hidden until verified |
-| Existing failing tests | 19 in schema editor/S-004R checks plus one DocumentWorkspacePage test; pre-existing |
-| New dialog component tests | NOT RUN (none written) |
+| Routes, access, configuration | C-FOUNDATION |
+| Sign-in | C-AUTH |
+| Upload, Documents, document page, history | C-DOCUMENTS |
+| Status, classification, extraction, legacy screens | C-PROCESSING |
+| Review | S-004R |
+| Schemas | S-005R |
+| Integrations and exports | S-009, S-009B to S-009F, C-DESTINATIONS |
+| Home, Analytics | S-011; auto approval S-012 |
+| Administration | C-ADMIN |
+| Server calls | `openspec/architecture/Api-Integration-Map.md` |
+| Known defects | `openspec/architecture/Client-Known-Gaps.md` |
+
+## 5. Statements of the earlier version that no longer hold
+
+- Upload took one file at a time. It takes up to 20.
+- Approve had a dialog with a summary and comments, and was blocked by issues. It has no dialog; it is blocked by fields that still need review.
+- Reject required comments. It requires only a reason.
+- The schema editor had Validation and Export Mapping tabs, and classifier weights. It has Fields and Classification, without weights.
+- The low-confidence limit was 80. It is 70 on most screens, and a schema field can have its own threshold.
+- Repository had a "Ready" status. It shows as Review Required.
+- User, role and audit administration were placeholders. They are built.
+
+## 6. Out of scope of the review workflow
+
+Multi-level approval, return to review, escalate, reopen, notifications.

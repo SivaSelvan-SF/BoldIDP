@@ -105,7 +105,7 @@ const SOURCE_CONFIGS: Record<string, any> = {
         helperText: 'Directory tenant used for application-only access',
         required: true
       },
-      { name: 'clientId', label: 'Application (client) ID', type: 'text',
+      { name: 'clientId', label: 'Application (Client) ID', type: 'text',
         placeholder: '00000000-0000-0000-0000-000000000000',
         helperText: 'Microsoft Entra application identifier',
         required: true

@@ -88,7 +88,8 @@ beforeEach(async () => {
 describe('ReviewQueuePage (WP-CS004R-05)', () => {
   it('does not render the Classification, Extraction and Review Progress columns (hidden until ready)', async () => {
     // The column definitions are the unit under test, so read them from the source: they must stay commented out.
-    const source = readFileSync(resolve(__dirname, '../../pages/ReviewQueuePage.tsx'), 'utf8');
+    // Line endings depend on the git settings of the machine.
+    const source = readFileSync(resolve(__dirname, '../../pages/ReviewQueuePage.tsx'), 'utf8').replace(/\r\n/g, '\n');
     const live = source.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
     for (const field of ['classificationConfidencePct', 'extractionConfidencePct', 'reviewProgress']) {
       expect(live).not.toContain(`<ColumnDirective field="${field}"`);
@@ -176,7 +177,7 @@ describe('ReviewQueuePage (WP-CS004R-05)', () => {
     renderQueue(['Review.Read']);
     await screen.findByText('invoice-1001.pdf');
     const tabs = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label')?.split(':')[0]);
-    expect(tabs).toEqual(['Needs Review', 'In Review', 'All', 'Assigned to me']);
+    expect(tabs).toEqual(['Needs Review', 'In Review', 'All', 'Assigned to Me']);
     expect(screen.getByRole('tab', { name: /Needs Review/ })).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('tab', { name: /^All:/ }));
     await waitFor(() => expect(seen.some((u) => u.includes('status=NeedsReview&status=InReview') && !u.includes('pageSize=1&'))).toBe(true));

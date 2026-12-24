@@ -18,20 +18,20 @@ export function ForgotPasswordPage() {
 
   if (request.isSuccess) {
     return (
-      <div className="panel card" style={{ maxWidth: 480, margin: '64px auto' }}>
-        <h1>Check your email</h1>
+      <div className="panel card login-card">
+        <h1>Check Your Email</h1>
         <p className="muted">
           If an account exists for <b>{email.trim()}</b>, we have sent a link to reset your password. The link works for one hour.
         </p>
         <p className="muted">No email? Check your spam folder, or ask your administrator to reset your password.</p>
-        <Link to={AppRoutes.login}>Back to sign in</Link>
+        <Link to={AppRoutes.login}>Back to Sign In</Link>
       </div>
     );
   }
 
   return (
-    <div className="panel card" style={{ maxWidth: 480, margin: '64px auto' }}>
-      <h1>Forgot your password?</h1>
+    <div className="panel card login-card">
+      <h1>Forgot Your Password?</h1>
       <p className="muted">Enter the email you sign in with. We will send you a link to set a new password.</p>
       <form
         className="form-grid"
@@ -44,15 +44,15 @@ export function ForgotPasswordPage() {
       >
         <div className="field">
           <label htmlFor="forgot-email">Email</label>
-          <SfInput id="forgot-email" type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={invalid} aria-describedby={invalid ? 'forgot-email-error' : undefined} />
+          <SfInput id="forgot-email" aria-label="Email" type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={invalid} aria-describedby={invalid ? 'forgot-email-error' : undefined} />
           {invalid ? <span id="forgot-email-error" className="error-text">Enter a valid email address</span> : null}
         </div>
         {request.isError ? <div className="error-text" role="alert">{errorText(request.error, 'The request could not be sent. Try again.')}</div> : null}
         <ButtonComponent type="submit" cssClass="primary-button" disabled={request.isPending}>
-          {request.isPending ? 'Sending...' : 'Send reset link'}
+          {request.isPending ? 'Sending...' : 'Send Reset Link'}
         </ButtonComponent>
       </form>
-      <p className="muted" style={{ marginTop: 12 }}><Link to={AppRoutes.login}>Back to sign in</Link></p>
+      <p className="muted login-card__note"><Link to={AppRoutes.login}>Back to Sign In</Link></p>
     </div>
   );
 }

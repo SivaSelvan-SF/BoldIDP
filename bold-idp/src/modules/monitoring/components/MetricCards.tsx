@@ -16,8 +16,8 @@ export function CardError({ error, onRetry, label }: { error: unknown; onRetry: 
 export function SkeletonKpi() {
   return (
     <div className="card kpi" aria-busy="true" data-testid="kpi-skeleton">
-      <div className="skel" style={{ width: '50%', marginBottom: 10 }} />
-      <div className="skel" style={{ height: 22, width: '35%', marginBottom: 10 }} />
+      <div className="skel" style={{ width: '50%', marginBottom: 8 }} />
+      <div className="skel" style={{ height: 22, width: '35%', marginBottom: 8 }} />
       <div className="skel" style={{ width: '60%' }} />
     </div>
   );
@@ -27,9 +27,11 @@ export function KpiCard({ label, value, delta, note, title }: { label: string; v
   return (
     <div className="card kpi" title={title}>
       <div className="l">{label}</div>
-      <div className="v">{value}</div>
+      {value === '\u2014'
+        ? <div className="v" title="No data yet"><span aria-hidden="true">{value}</span><span className="sr-only">No data</span></div>
+        : <div className="v">{value}</div>}
       {delta ? <div className={`d ${delta.tone === 'flat' ? '' : delta.tone}`} data-tone={delta.tone}>{delta.text}</div> : null}
-      {note ? <div className="d" style={{ color: 'var(--muted)' }}>{note}</div> : null}
+      {note ? <div className="d kpi__note">{note}</div> : null}
     </div>
   );
 }

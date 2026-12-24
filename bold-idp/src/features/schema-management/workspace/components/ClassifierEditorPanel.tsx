@@ -57,7 +57,7 @@ export function validateClassifier(content: unknown, schemaFields: ClassifierSch
   return { summary };
 }
 
-const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid #e5e7eb' } as const;
+const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--bds-border-secondary)' } as const;
 
 export function ClassifierEditorPanel({ content, schemaFields, editable, onChange }: {
   content: ClassifierContent; schemaFields: ClassifierSchemaField[]; editable: boolean; onChange: (next: ClassifierContent) => void;
@@ -85,7 +85,7 @@ export function ClassifierEditorPanel({ content, schemaFields, editable, onChang
               <thead>
                 <tr>
                   {['Field Name', 'Use For Classification'].map((header) => (
-                    <th key={header} scope="col" style={{ textAlign: 'left', padding: '6px 16px', borderBottom: '1px solid #e5e7eb' }}>{header}</th>
+                    <th key={header} scope="col" style={{ textAlign: 'left', padding: '6px 16px', borderBottom: '1px solid var(--bds-border-secondary)' }}>{header}</th>
                   ))}
                 </tr>
               </thead>
@@ -93,7 +93,7 @@ export function ClassifierEditorPanel({ content, schemaFields, editable, onChang
                 {fields.map((field) => {
                   const label = field.fieldName;
                   return (
-                    <tr key={field.fieldName} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                    <tr key={field.fieldName} style={{ borderBottom: '1px solid var(--bds-border-secondary)' }}>
                       <td className="e-rowcell">{label}</td>
                       <td className="e-rowcell">
                         <SfCheckBox aria-label={`Use ${label} for classification`} checked={field.enabled} disabled={!editable}
@@ -106,7 +106,7 @@ export function ClassifierEditorPanel({ content, schemaFields, editable, onChang
             </table>
           </div>
         )}
-        {fields.length > 0 && enabled.length === 0 && <p role="alert" className="note" style={{ color: '#b91c1c' }}>{NO_FIELDS_MESSAGE}</p>}
+        {fields.length > 0 && enabled.length === 0 && <p role="alert" className="note" style={{ color: 'var(--bds-text-error)' }}>{NO_FIELDS_MESSAGE}</p>}
       </section>
 
       <section aria-label="Minimum Match Score" style={sectionStyle}>
@@ -120,11 +120,11 @@ export function ClassifierEditorPanel({ content, schemaFields, editable, onChang
 
       <section aria-label="AI" style={sectionStyle}>
         <h3>AI</h3>
-        <SfCheckBox label="Never send documents of this type to AI" checked={readNeverSendToAi(content)} disabled={!editable}
+        <SfCheckBox label="Never Send Documents of This Type to AI" checked={readNeverSendToAi(content)} disabled={!editable}
             onChange={(event) => update({ neverSendToAi: event.target.checked })} />
         <p className="note">When AI is on, it is not used to extract fields of this type, and this type is left out of AI classification.</p>
       </section>
-      {summary.length > 0 && <ul aria-label="Classifier validation summary" className="note" style={{ color: '#b91c1c' }}>{summary.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {summary.length > 0 && <ul aria-label="Classifier validation summary" className="note" style={{ color: 'var(--bds-text-error)' }}>{summary.map((m) => <li key={m}>{m}</li>)}</ul>}
     </div>
   );
 }

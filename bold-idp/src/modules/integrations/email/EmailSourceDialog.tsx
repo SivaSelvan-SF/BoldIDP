@@ -23,7 +23,7 @@ function Proposed() {
 }
 
 /** The four steps of the dialog. Fields are grouped; their rules and messages are unchanged. */
-const STEPS = ['Connect', 'What to import', 'After import', 'Review'] as const;
+const STEPS = ['Connect', 'What to Import', 'After Import', 'Review'] as const;
 /** Fields whose errors appear on each step, so Save can open the first step that needs fixing. */
 const STEP_FIELDS: string[][] = [
   ['type', 'name', 'account', 'connectionId', 'mailboxAddress', 'imapHost', 'imapPort', 'host', 'port', 'username', 'password', 'folder'],
@@ -191,7 +191,7 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
     <div className="review-dialog__overlay" onKeyDown={onKeyDown}>
       <div ref={panel} className="review-dialog review-dialog--wide email-source-dialog" role="dialog" aria-modal="true" aria-labelledby="es-title" tabIndex={-1}>
         <header className="review-dialog__header">
-          <h2 id="es-title" className="review-dialog__title">{editing ? 'Edit email source' : 'Add email source'}</h2>
+          <h2 id="es-title" className="review-dialog__title">{editing ? 'Edit email source' : 'Add Email Source'}</h2>
           <ButtonComponent type="button" cssClass="review-dialog__close" aria-label="Close" onClick={onClose}>×</ButtonComponent>
         </header>
 
@@ -210,7 +210,7 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
             <p className="muted">{SOURCE_TYPES.find((t) => t.value === draft.type)?.label}. {SOURCE_TYPES.find((t) => t.value === draft.type)?.description}</p>
           ) : (
             <fieldset className="email-source-form__types">
-              <legend>Source type</legend>
+              <legend>Source Type</legend>
               {SOURCE_CHOICES.map((t) => {
                 const active = choiceOf(draft.type) === t.value;
                 return (
@@ -247,8 +247,8 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
                 <FieldError id="es-account-error" message={errors.account} />
                 <label htmlFor="es-password">Password *</label>
                 <div style={{ display: 'flex', gap: 12, marginBottom: 6 }}>
-                  <SfRadio className="tog" label="Type or paste password" name="es-password-mode" checked={passwordMode === 'manual'} onChange={() => { setPasswordMode('manual'); if (draft.password.startsWith('env:')) update({ password: '' }); }} />
-                  <SfRadio className="tog" label="Saved secret" name="es-password-mode" checked={passwordMode === 'env'} onChange={() => { setPasswordMode('env'); if (!draft.password.startsWith('env:')) update({ password: '' }); }} />
+                  <SfRadio className="tog" label="Type or Paste Password" name="es-password-mode" checked={passwordMode === 'manual'} onChange={() => { setPasswordMode('manual'); if (draft.password.startsWith('env:')) update({ password: '' }); }} />
+                  <SfRadio className="tog" label="Saved Secret" name="es-password-mode" checked={passwordMode === 'env'} onChange={() => { setPasswordMode('env'); if (!draft.password.startsWith('env:')) update({ password: '' }); }} />
                 </div>
                 {passwordMode === 'env' ? (
                   <SfSelect id="es-password" className="review-dialog__select" value={draft.password.startsWith('env:') ? draft.password : ''}
@@ -270,14 +270,14 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
             ) : draft.account ? (
               <div className="email-source-form__account">
                 <span className="pill p-ok">Connected</span> <b>{draft.account}</b>
-                <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { update({ account: '', connectionId: '' }); setSignInAccount(''); }}>Switch account</ButtonComponent>
+                <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { update({ account: '', connectionId: '' }); setSignInAccount(''); }}>Switch Account</ButtonComponent>
               </div>
             ) : !settings.data ? (
               <div className="email-source-form__signin" role="status">
                 {settings.isError ? (
                   <p className="schema-editor__banner schema-editor__banner--error">
                     Could not load the sign-in options from the server. Check that the server is running, then{' '}
-                    <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void settings.refetch(); }}>Try again</ButtonComponent>
+                    <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void settings.refetch(); }}>Try Again</ButtonComponent>
                   </p>
                 ) : (
                   <p className="muted">Checking sign-in options…</p>
@@ -285,13 +285,13 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
               </div>
             ) : live ? (
               <div className="email-source-form__signin">
-                <p className="email-source-form__label">{google ? 'Google account' : 'Microsoft account'} *</p>
+                <p className="email-source-form__label">{google ? 'Google Account' : 'Microsoft Account'} *</p>
                 <div className="email-source-form__row">
                   <ButtonComponent type="button" cssClass="button primary" disabled={!providerReady || Boolean(signingIn)} aria-describedby={describedBy('account')}
                     onClick={() => { void popupSignIn(); }}>
                     {signingIn ? 'Waiting for sign-in…' : signInLabel}
                   </ButtonComponent>
-                  {signingIn ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => signingIn.abort()}>Cancel sign-in</ButtonComponent> : null}
+                  {signingIn ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => signingIn.abort()}>Cancel Sign-in</ButtonComponent> : null}
                 </div>
                 {signingIn ? <p className="muted" role="status">Finish signing in in the window that opened.</p> : null}
                 {!providerReady ? <p className="muted">{google ? 'Google' : 'Microsoft'} sign-in is not configured on the server yet.</p> : null}
@@ -300,7 +300,7 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
             ) : (
               <div className="email-source-form__signin">
                 <p className="schema-editor__banner schema-editor__banner--warning">Simulated sign-in: type any account. No real mailbox is contacted.</p>
-                <label htmlFor="es-signin">{google ? 'Google account' : 'Microsoft account'} *</label>
+                <label htmlFor="es-signin">{google ? 'Google Account' : 'Microsoft Account'} *</label>
                 <div className="email-source-form__row">
                   <SfInput id="es-signin" type="email" className="email-source-form__input" value={signInAccount} placeholder={google ? 'ap@example.com' : 'ap@contoso.com'}
                     aria-invalid={Boolean(errors.account)} aria-describedby={describedBy('account')} onChange={(e) => setSignInAccount(e.target.value)} />
@@ -325,14 +325,14 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
 
             {draft.type !== 'Microsoft365' ? null : (
               <>
-                <label htmlFor="es-mailbox">Mailbox address *</label>
+                <label htmlFor="es-mailbox">Mailbox Address *</label>
                 <SfInput id="es-mailbox" type="email" className="email-source-form__input" value={draft.mailboxAddress} placeholder="invoices@contoso.com"
                   readOnly={readOnly} aria-invalid={Boolean(errors.mailboxAddress)} aria-describedby={describedBy('mailboxAddress')} onChange={(e) => update({ mailboxAddress: e.target.value })} />
                 <FieldError id="es-mailboxAddress-error" message={errors.mailboxAddress} />
               </>
             )}
 
-            <label htmlFor="es-folder">{gmail ? 'Label to watch' : 'Folder to watch'}</label>
+            <label htmlFor="es-folder">{gmail ? 'Label to Watch' : 'Folder to Watch'}</label>
             {imap ? (
               <SfInput id="es-folder" className="email-source-form__input" value={draft.folder} aria-invalid={Boolean(errors.folder)}
                 aria-describedby={describedBy('folder')} onChange={(e) => update({ folder: e.target.value })} />
@@ -349,32 +349,32 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
 
           <div id="es-panel-1" role="tabpanel" aria-labelledby="es-step-1" className={stepClass(step === 1)}>
           <section className="email-source-form__section" aria-labelledby="es-import">
-            <h3 id="es-import">What to import</h3>
+            <h3 id="es-import">What to Import</h3>
             <p className="muted">Attachments: PDF, JPG and PNG. Other types are skipped and shown under Email activity.</p>
-            <label htmlFor="es-from">Only accept mail from</label>
+            <label htmlFor="es-from">Only Accept Mail From</label>
             <SfInput id="es-from" className="email-source-form__input" value={draft.allowedSenders} placeholder="*@northwind.com, ap@partner.com" onChange={(e) => update({ allowedSenders: e.target.value })} />
             <p className="muted">Separate with commas. Not case-sensitive. Empty accepts every sender.</p>
-            <label htmlFor="es-subject">Subject contains</label>
+            <label htmlFor="es-subject">Subject Contains</label>
             <SfInput id="es-subject" className="email-source-form__input" value={draft.subjectContains} placeholder="Invoice" onChange={(e) => update({ subjectContains: e.target.value })} />
-            <SfCheckBox className="email-source-form__check" label="Only unread messages" checked={draft.onlyUnread} onChange={(e) => update({ onlyUnread: e.target.checked })} />
-            <label className="email-source-form__check"><input type="checkbox" checked={draft.ignoreInlineImages} onChange={(e) => update({ ignoreInlineImages: e.target.checked })} /> Ignore signature logos and inline images <Proposed /></label>
+            <SfCheckBox className="email-source-form__check" label="Only Unread Messages" checked={draft.onlyUnread} onChange={(e) => update({ onlyUnread: e.target.checked })} />
+            <label className="email-source-form__check"><input type="checkbox" checked={draft.ignoreInlineImages} onChange={(e) => update({ ignoreInlineImages: e.target.checked })} /> Ignore Signature Logos and Inline Images <Proposed /></label>
           </section>
 
           <section className="email-source-form__section" aria-labelledby="es-schedule">
             <h3 id="es-schedule">Schedule</h3>
-            <label htmlFor="es-poll">Check for new items every</label>
+            <label htmlFor="es-poll">Check for New Items Every</label>
             <SfSelect id="es-poll" className="review-dialog__select" value={draft.pollIntervalMinutes} onChange={(e) => update({ pollIntervalMinutes: Number(e.target.value) })}>
               {pollOptions(draft.type).map((n) => <option key={n} value={n}>{pollLabel(n)}</option>)}
             </SfSelect>
             {editing ? null : (
-              <SfCheckBox className="email-source-form__check" label="Start importing after saving" checked={draft.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
+              <SfCheckBox className="email-source-form__check" label="Start Importing After Saving" checked={draft.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
             )}
           </section>
           </div>
 
           <div id="es-panel-2" role="tabpanel" aria-labelledby="es-step-2" className={stepClass(step === 2)}>
           <section className="email-source-form__section" aria-labelledby="es-after">
-            <h3 id="es-after">After import</h3>
+            <h3 id="es-after">After Import</h3>
             <label htmlFor="es-action">Then</label>
             <SfSelect id="es-action" className="review-dialog__select" value={draft.afterImport} onChange={(e) => update({ afterImport: e.target.value as EmailSourceDraft['afterImport'] })}>
               {actions.map((a) => <option key={a} value={a}>{actionLabel(a, draft.type)}</option>)}
@@ -385,7 +385,7 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
             </p>
             {requiresImportedFolder(draft.afterImport) ? (
               <>
-                <label htmlFor="es-imported">Folder for imported emails *</label>
+                <label htmlFor="es-imported">Folder for Imported Emails *</label>
                 <SfInput id="es-imported" className="email-source-form__input" value={draft.importedFolder} aria-invalid={Boolean(errors.importedFolder)}
                   aria-describedby={describedBy('importedFolder')} onChange={(e) => update({ importedFolder: e.target.value })} />
                 <FieldError id="es-importedFolder-error" message={errors.importedFolder} />
@@ -393,14 +393,14 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
             ) : null}
             {leave ? null : (
               <>
-                <label htmlFor="es-failed">{gmail ? 'Label' : 'Folder'} for emails that fail * <Proposed /></label>
+                <label htmlFor="es-failed">{gmail ? 'Label' : 'Folder'} for Emails That Fail * <Proposed /></label>
                 <SfInput id="es-failed" className="email-source-form__input" value={draft.failedFolder} aria-invalid={Boolean(errors.failedFolder)}
                   aria-describedby={describedBy('failedFolder')} onChange={(e) => update({ failedFolder: e.target.value })} />
                 <FieldError id="es-failedFolder-error" message={errors.failedFolder} />
                 <p className="muted">Always required, so failed emails are not retried forever.</p>
               </>
             )}
-            <label htmlFor="es-retry">Retry a failed email <Proposed /></label>
+            <label htmlFor="es-retry">Retry a Failed Email <Proposed /></label>
             <SfSelect id="es-retry" className="review-dialog__select" value={draft.maxRetries} onChange={(e) => update({ maxRetries: Number(e.target.value) })}>
               {RETRY_OPTIONS.map((n) => <option key={n} value={n}>{n} time{n > 1 ? 's' : ''}</option>)}
             </SfSelect>
@@ -422,7 +422,7 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
           </div>
         </div>
 
-        <div aria-live="polite" style={{ padding: '0 20px' }}>
+        <div aria-live="polite">
           {test ? (
             <div className={`schema-editor__banner ${test.succeeded ? 'schema-editor__banner--success' : 'schema-editor__banner--error'}`} role="status">
               <b>{test.succeeded ? (test.mode === 'Fake' ? 'Simulated connection works. No real mailbox was contacted.' : 'Connection works.') : 'Connection test found problems.'}</b>
@@ -437,11 +437,11 @@ export function EmailSourceDialog({ open, source, onClose }: { open: boolean; so
 
         <div className="review-dialog__actions">
           <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose}>Cancel</ButtonComponent>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void runTest(); }} disabled={testing}>{testing ? 'Testing…' : 'Test connection'}</ButtonComponent>
+          <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void runTest(); }} disabled={testing}>{testing ? 'Testing…' : 'Test Connection'}</ButtonComponent>
           <span className="email-source-steps__spacer" />
           {step > 0 ? <ButtonComponent type="button" cssClass="e-btn email-source-steps__nav" onClick={() => setStep((n) => n - 1)}>Back</ButtonComponent> : null}
           {step < STEPS.length - 1 ? <ButtonComponent type="button" cssClass="e-btn email-source-steps__nav" onClick={() => setStep((n) => n + 1)}>Next</ButtonComponent> : null}
-          <ButtonComponent type="button" cssClass="button primary" onClick={() => { void submit(); }} disabled={save.isPending}>{editing ? 'Save changes' : 'Save and start'}</ButtonComponent>
+          <ButtonComponent type="button" cssClass="button primary" onClick={() => { void submit(); }} disabled={save.isPending}>{editing ? 'Save Changes' : 'Save and Start'}</ButtonComponent>
         </div>
       </div>
     </div>,

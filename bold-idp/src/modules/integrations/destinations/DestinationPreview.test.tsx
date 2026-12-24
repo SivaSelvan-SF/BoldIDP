@@ -36,14 +36,14 @@ describe('wizard preview', () => {
     vi.spyOn(api, 'fetchPreviewDocument').mockImplementation(async (id) => ({ documentId: id, fields: { invoiceNumber: id === 'd1' ? 'REAL-1' : 'REAL-2' } }));
     renderWizard();
     await userEvent.click(screen.getByRole('tab', { name: '3. Payload Preview' }));
-    expect(await screen.findByText(/REAL-1/)).toBeInTheDocument();
+    expect(await screen.findByText(/REAL-1/i)).toBeInTheDocument();
   });
 
   it('falls back to sample data when nothing is approved', async () => {
     vi.spyOn(api, 'fetchPreviewDocuments').mockResolvedValue([]);
     renderWizard();
     await userEvent.click(screen.getByRole('tab', { name: '3. Payload Preview' }));
-    expect(await screen.findByText(/INV-1001/)).toBeInTheDocument();
+    expect(await screen.findByText(/INV-1001/i)).toBeInTheDocument();
   });
 });
 

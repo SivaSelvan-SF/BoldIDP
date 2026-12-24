@@ -10,7 +10,7 @@ export function describeExtractionError(error: unknown, deniedText = 'You do not
   const normalized = message.toLowerCase();
 
   if (normalized.includes('timed out')) {
-    return { title: 'Extraction request timed out', description: message };
+    return { title: 'Extraction Request Timed Out', description: message };
   }
 
   // A known status decides on its own; text matching is only for errors that carry none.
@@ -18,16 +18,16 @@ export function describeExtractionError(error: unknown, deniedText = 'You do not
     ? status === 401 || status === 403
     : normalized.includes('401') || normalized.includes('403') || normalized.includes('unauthor') || normalized.includes('forbidden');
   if (denied) {
-    return { title: 'Access denied', description: deniedText };
+    return { title: 'Access Denied', description: deniedText };
   }
 
   if (status === 404) {
-    return { title: 'Extraction not found', description: message };
+    return { title: 'Extraction Not Found', description: message };
   }
 
   if (normalized.includes('network') || normalized.includes('fetch')) {
-    return { title: 'Network error', description: message };
+    return { title: 'Network Error', description: message };
   }
 
-  return { title: 'Extraction unavailable', description: message };
+  return { title: 'Extraction Unavailable', description: message };
 }

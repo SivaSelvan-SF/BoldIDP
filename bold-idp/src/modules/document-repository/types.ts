@@ -132,8 +132,19 @@ export type RepositoryFilterOptions = {
   sources: string[];
 };
 
+/** How a completed document was approved. The server decides autoApproved (S-012); every other completed document was approved by a reviewer. */
+export type ApprovalFilter = 'all' | 'auto' | 'reviewed';
+export function approvalOf(row: Pick<RepositoryInboxDocument, 'repositoryStatus' | 'autoApproved'>): Exclude<ApprovalFilter, 'all'> | null {
+  if (row.repositoryStatus !== 'Completed') return null;
+  return row.autoApproved ? 'auto' : 'reviewed';
+}
+
 export type RepositoryInboxViewModel = {
   items: RepositoryInboxDocument[];
+  /** Every document that matches the filters, on all pages (Export list). */
+  matchingItems?: RepositoryInboxDocument[];
+  /** Completed documents by how they were approved, over all pages and before the Approved by filter itself. */
+  approvalCounts?: Record<ApprovalFilter, number>;
   totalItems: number;
   page: number;
   pageSize: number;

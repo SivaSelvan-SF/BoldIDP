@@ -36,6 +36,7 @@ export type ExtractionFieldViewModel = {
   rowIndex: number | null;
   required: boolean;
   sourceLabel: string | null;
+  filledByAi: boolean;
 };
 
 /** Bands per client spec §8.8: >=90 high, >=75 medium, else low; missing -> none. */
@@ -73,6 +74,7 @@ export function toExtractionFieldViewModel(
     rowIndex: field.rowIndex ?? null,
     required: field.required ?? false,
     sourceLabel: field.sourceLabel ?? null,
+    filledByAi: field.filledByAi ?? false,
   };
 }
 

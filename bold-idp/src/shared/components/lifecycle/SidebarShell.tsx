@@ -22,6 +22,19 @@ export function SidebarShell({ id, label, title, onClose, toolbar, children }: {
     return () => document.removeEventListener('keydown', onKey);
   }, [hide]);
 
+  // Move focus into the drawer on open and give it back to the opener when it closes (once, even under StrictMode).
+  const refocusTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    window.clearTimeout(refocusTimer.current);
+    const opener = document.activeElement as HTMLElement | null;
+    const timer = window.setTimeout(() => document.querySelector<HTMLElement>(`#${CSS.escape(id)} button`)?.focus(), 50);
+    return () => {
+      window.clearTimeout(timer);
+      opener?.focus?.();
+      refocusTimer.current = window.setTimeout(() => opener?.focus?.(), 150);
+    };
+  }, [id]);
+
   return (
     <SidebarComponent
       ref={ref}

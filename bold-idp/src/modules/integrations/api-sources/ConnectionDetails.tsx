@@ -43,10 +43,10 @@ export function ConnectionDetails({ source, settings, previewSigning, revealed, 
   if (!source) {
     return (
       <section className="card" aria-labelledby="api-source-details">
-        <h2 id="api-source-details">2. Connection details</h2>
+        <h2 id="api-source-details">2. Connection Details</h2>
         <p className="muted">Generated after you save.</p>
         <div className="api-source-placeholder">
-          <b>Connection details appear after you save.</b>
+          <b>Connection Details Appear After You Save.</b>
           <p className="muted">You'll get an endpoint{previewSigning ? ', an API key and an HMAC secret' : ' and an API key'}. Secrets are shown once.</p>
         </div>
       </section>
@@ -83,7 +83,7 @@ export function ConnectionDetails({ source, settings, previewSigning, revealed, 
         {previousUntil ? (
           <div className="api-source-rotation">
             <span>The previous {label} still works until {when(previousUntil)}.</span>
-            {canManage ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => onRevoke(kind)}>Revoke now</ButtonComponent> : null}
+            {canManage ? <ButtonComponent type="button" cssClass="secondary-button" onClick={() => onRevoke(kind)}>Revoke Now</ButtonComponent> : null}
           </div>
         ) : null}
       </div>
@@ -112,7 +112,7 @@ export function ConnectionDetails({ source, settings, previewSigning, revealed, 
         {source.signingEnabled ? credential('hmacSecret', 'bdi_hs_', source.hmacSecretLast4, source.previousHmacSecretExpiresOn) : null}
 
         <div>
-          <b>Connection summary</b>
+          <b>Connection Summary</b>
           <div className="tw">
             <table className="api-source-summary" aria-label="Connection summary">
               <tbody>
@@ -130,7 +130,7 @@ export function ConnectionDetails({ source, settings, previewSigning, revealed, 
 
         <div>
           <div className="api-source-cred__head">
-            <b>Example request</b><span className="spacer" />
+            <b>Example Request</b><span className="spacer" />
             <div className="api-source-langs" role="group" aria-label="Language">
               {SNIPPET_LANGUAGES.map((l) => (
                 <ButtonComponent key={l.value} type="button" aria-pressed={language === l.value} onClick={() => setLanguage(l.value)}>{l.label}</ButtonComponent>
@@ -139,7 +139,7 @@ export function ConnectionDetails({ source, settings, previewSigning, revealed, 
           </div>
           <pre className="api-source-code" data-testid="api-source-snippet">{buildSnippet(language, endpoint, source.signingEnabled)}</pre>
           <ButtonComponent type="button" cssClass="secondary-button"
-            onClick={() => { void copyText(buildSnippet(language, endpoint, source.signingEnabled)); onNotice('Example copied.'); }}>Copy example</ButtonComponent>
+            onClick={() => { void copyText(buildSnippet(language, endpoint, source.signingEnabled)); onNotice('Example copied.'); }}>Copy Example</ButtonComponent>
           <small className="muted"> Credentials are read from environment variables, never pasted into code.</small>
         </div>
 
@@ -155,7 +155,7 @@ function Wrapper({ embedded, children }: { embedded: boolean; children: ReactNod
   if (embedded) return <div>{children}</div>;
   return (
     <section className="card" aria-labelledby="api-source-details">
-      <h2 id="api-source-details">2. Connection details</h2>
+      <h2 id="api-source-details">2. Connection Details</h2>
       <p className="muted">Share these with the integration team.</p>
       {children}
     </section>

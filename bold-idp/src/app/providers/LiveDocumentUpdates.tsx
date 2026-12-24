@@ -7,11 +7,13 @@ import { emitLiveDocumentRefresh, markDocumentActivity, nextLivePollDelay } from
  * The status lists and counters refreshed by the heartbeat. Review workspaces and document detail pages are left
  * alone, so an open draft is never reloaded under the reviewer; they poll their own status already.
  */
-export function refreshDocumentStatusViews(queryClient: QueryClient, { emit = true }: { emit?: boolean } = {}) {
-  void queryClient.invalidateQueries({ queryKey: ['documents', 'repository'] });
+export function refreshDocumentStatusViews(queryClient: QueryClient, { emit = true, monitoringOnly = false }: { emit?: boolean; monitoringOnly?: boolean } = {}) {
   void queryClient.invalidateQueries({ queryKey: ['monitoring', 'pipeline'] });
   void queryClient.invalidateQueries({ queryKey: ['monitoring', 'overview'] });
   void queryClient.invalidateQueries({ queryKey: ['monitoring', 'summary'] });
+  void queryClient.invalidateQueries({ queryKey: ['monitoring', 'schemaHealth'] });
+  if (monitoringOnly) return;
+  void queryClient.invalidateQueries({ queryKey: ['documents', 'repository'] });
   void queryClient.invalidateQueries({ queryKey: ['reviewQueue'] });
   void queryClient.invalidateQueries({ queryKey: ['reviews'], exact: true });
   void queryClient.invalidateQueries({ queryKey: ['reviews', 'stats'], exact: true });
@@ -23,10 +25,10 @@ export function LiveDocumentUpdates() {
   const queryClient = useQueryClient();
 
   // A user action changed documents (upload, review completed, import): refresh now and poll quickly for a while.
-  useEffect(() => subscribeToDocumentRepositoryChanges(() => {
+  useEffect(() => subscribeToDocumentRepositoryChanges(({ reviewDataRefreshed }) => {
     markDocumentActivity();
     // Screens outside React Query already reload on this same change event.
-    refreshDocumentStatusViews(queryClient, { emit: false });
+    refreshDocumentStatusViews(queryClient, { emit: false, monitoringOnly: reviewDataRefreshed });
   }), [queryClient]);
 
   useEffect(() => {

@@ -157,7 +157,11 @@ Python 3, Node.js and npm, Docker Engine for the outer lane, and git.
 
 ### Environment notes
 
+**Known issue (0001, December 2026).** On Windows the harness check reports every locked file as removed, although none changed: `harness.py` compares names with `\` to names with `/`, and hashes files with CRLF line endings. It passes on Linux. Judge this gate on CI; do not renew the lock from a Windows computer. Reported to the harness owner.
+
 The cloud sandbox has `python3` but no `python` and no Docker. Use `python3` in commands. Outer-lane gates run in Jenkins or on a machine with Docker.
+
+Unit tests give the same result on Windows and Linux, in every time zone and on a slow machine (work item 0001): paths are compared with `/`, git is called without a shell, source text is compared with normalised line endings, and the first test of a file has time to load the page (`testTimeout` 20 s, `asyncUtilTimeout` 5 s).
 
 # Implementation Log
 
@@ -165,3 +169,5 @@ The cloud sandbox has `python3` but no `python` and no Docker. Use `python3` in 
 |---|---|---|
 | T-005 | 2026-12-11 | Created the spec with the harness implementation (ADO 273473) |
 | TASK-0001 | 2026-12-14 | INDEX.md three tables and SPEC-gate checks, ISOLATION/SCOPE test lines, done refuses no-test and out-of-spec changes, verify spec navigation and lock coverage, missing policies, PR templates, workflow frontmatter (ADO 273473). Sections 3, 7, 8 |
+| 0001 | 2026-12-23 | Ten unit tests failed only on Windows, in time zones ahead of UTC or on a slow machine. Fixed at the cause; no expected result was changed |
+| 0001 | 2026-12-23 | Known issue recorded: the harness check fails on Windows although no locked file changed. `harness.py` and its lock are not changed |

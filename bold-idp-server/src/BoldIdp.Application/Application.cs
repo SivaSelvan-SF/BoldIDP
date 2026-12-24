@@ -47,9 +47,9 @@ public static class DependencyInjection
             if (config is not null)
             {
                 Microsoft.Extensions.Configuration.ConfigurationBinder.Bind(config.GetSection("Review:Lock"), options);
-                if (config.GetSection("Review:Lock:DurationMinutes").Value is not null && sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is not null)
+                if (config.GetSection("Review:Lock:DurationMinutes").Value is not null && sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers)
                 {
-                    Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?.CreateLogger("ReviewLockOptions"),
+                    Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(loggers.CreateLogger("ReviewLockOptions"),
                         "Review:Lock:DurationMinutes is retired and ignored. Use Review:Lock:LeaseSeconds (default 90) and the heartbeat settings instead.");
                 }
             }
@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddOptions<BoldIdp.Application.Reviews.Audit.AuditRetentionOptions>().BindConfiguration(BoldIdp.Application.Reviews.Audit.AuditRetentionOptions.SectionName).ValidateOnStart();
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<BoldIdp.Application.Reviews.Audit.AuditRetentionOptions>, BoldIdp.Application.Reviews.Audit.AuditRetentionOptionsValidator>();
         services.AddOptions<BoldIdp.Application.Reviews.Audit.AuditIntegrityOptions>().BindConfiguration(BoldIdp.Application.Reviews.Audit.AuditIntegrityOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<Microsoft.Extensions.Options.IPostConfigureOptions<BoldIdp.Application.Reviews.Audit.AuditIntegrityOptions>, BoldIdp.Application.Reviews.Audit.AuditIntegrityDerivedKey>();
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<BoldIdp.Application.Reviews.Audit.AuditIntegrityOptions>, BoldIdp.Application.Reviews.Audit.AuditIntegrityOptionsValidator>();
         services.AddOptions<BoldIdp.Application.MetadataBackfillOptions>().BindConfiguration(BoldIdp.Application.MetadataBackfillOptions.SectionName).ValidateOnStart();
         services.AddSingleton<BoldIdp.Application.Reviews.Audit.IAuditRetentionPolicy, BoldIdp.Application.Reviews.Audit.AuditRetentionPolicy>();
@@ -85,6 +86,9 @@ public static class DependencyInjection
         services.AddScoped<BoldIdp.Application.Exports.ExportScheduler>();
         services.AddScoped<BoldIdp.Application.Exports.ManualRetryService>();
         services.AddScoped<BoldIdp.Application.Exports.ExportQueryService>();
+        services.AddScoped<BoldIdp.Application.Exports.DestinationRemovalService>();
+        services.AddScoped<BoldIdp.Application.Exports.DocumentExportStatuses>();
+        services.AddScoped<BoldIdp.Application.Exports.ApprovedDocuments>();
         services.AddScoped<BoldIdp.Application.Exports.ExportMonitor>();
         services.AddHostedService<BoldIdp.Application.Exports.ExportSchedulerHostedService>();
         services.AddScoped<BoldIdp.Application.Reviews.Audit.ReviewEventProcessor>();

@@ -34,9 +34,9 @@ describe('Assign dialog', () => {
     expect(within(dialog).getByRole('option', { name: /Lena Fischer/ })).toBeDisabled();
   });
 
-  it('"Assign to me" picks you, and the comment goes with the assignment', async () => {
+  it('"Assign to Me" picks you, and the comment goes with the assignment', async () => {
     const { dialog, onSubmit, user } = renderDialog();
-    await user.click(within(dialog).getByRole('button', { name: 'Assign to me' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign to Me' }));
     await user.type(within(dialog).getByLabelText('Assignment comments'), 'Check the PO number');
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     expect(onSubmit).toHaveBeenCalledWith('me', 'Check the PO number');

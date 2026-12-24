@@ -46,9 +46,9 @@ describe('PackageImportShell', () => {
     expect(warnings).not.toHaveTextContent('mapping-001.json');
 
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Imported Invoice Package was imported and is active.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Imported Invoice Package was imported. It is inactive; activate it from the catalog when you are ready to use it.');
     expect(server.callsTo('POST', /schema-packages\/import$/)).toHaveLength(1);
-    expect(onImported).toHaveBeenCalledWith(expect.objectContaining({ packageId: 'imported-invoice-001', status: 'Enabled' }));
+    expect(onImported).toHaveBeenCalledWith(expect.objectContaining({ packageId: 'imported-invoice-001', status: 'Disabled' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Schema' }));
     expect(onOpenPackage).toHaveBeenCalledWith('/admin/schemas/imported-invoice-001');
   });

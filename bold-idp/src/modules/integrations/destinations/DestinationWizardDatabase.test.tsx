@@ -41,7 +41,7 @@ describe('database destination wizard', () => {
     const { inspect, onSave } = renderWizard(legacy, { main: { table: 'Invoices', exists: true, managed: false, columns: [col('INV_NO'), col('vendorName')] }, children: {} });
     await userEvent.click(screen.getByRole('tab', { name: '2. Field Mapping' }));
 
-    expect(await screen.findByRole('switch', { name: /Let Bold IDP manage this table/ }, { timeout: 3000 })).toBeChecked();
+    expect(await screen.findByRole('switch', { name: /Let Bold IDP manage this table/i }, { timeout: 3000 })).toBeChecked();
     expect(inspect.mock.calls[0][1]).toBe('Invoice');
     expect(screen.getByText('Managed by Bold IDP')).toBeInTheDocument();
     expect((screen.getByLabelText('Column for invoiceNumber') as HTMLInputElement).value).toBe('INV_NO');
@@ -64,7 +64,7 @@ describe('database destination wizard', () => {
     expect(await screen.findByText('Existing table', {}, { timeout: 3000 })).toBeInTheDocument();
 
     expect(screen.queryByRole('button', { name: 'Test write' })).toBeNull();
-    expect(screen.queryByLabelText('Preview with')).toBeNull();
+    expect(screen.queryByLabelText('Preview With')).toBeNull();
     expect(screen.queryByText(/sample data/i)).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -92,7 +92,7 @@ describe('database destination wizard', () => {
     await userEvent.click(button);
     await screen.findByRole('status', { name: 'Connection test result' });
     // Changing the connection makes the result stale.
-    await userEvent.type(screen.getByLabelText(/Server/), 'x');
+    await userEvent.type(screen.getByLabelText(/^Server \/ Host/), 'x');
     expect(screen.queryByRole('status', { name: 'Connection test result' })).toBeNull();
   });
 
@@ -104,7 +104,7 @@ describe('database destination wizard', () => {
     await userEvent.click(screen.getByRole('tab', { name: '2. Field Mapping' }));
     expect(await screen.findByText('Managed by Bold IDP', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.getByText(/Invoice, invoiceNumber: vendorName is already the column of vendorName/)).toBeInTheDocument();
+    expect(screen.getByText(/Invoice, invoiceNumber: vendorName is already the column of vendorName/i)).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
 

@@ -168,4 +168,27 @@ describe('Reject -> Rejected -> Review Queue', () => {
     expect(rejected).toBe(false);
     expect(screen.queryByTestId('queue-url')).toBeNull();
   });
+
+  it('Approve with text in a number field says why at the top of the page and does not approve', async () => {
+    let approved = false;
+    const message = 'Total Amount must be a number. "abc" is not a number.';
+    server.use(
+      ownedLock(),
+      http.post(reviewApiUrl.draft(':reviewId'), () => HttpResponse.json(
+        { type: 'x', title: 'Unprocessable Entity', status: 422, detail: message, errors: [{ field: 'fields[TotalAmount]', message, code: 'NotANumber' }] },
+        { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
+      )),
+      http.post(reviewApiUrl.approve(':reviewId'), () => { approved = true; return HttpResponse.json({}); }),
+    );
+    await renderWorkspace();
+    const user = userEvent.setup();
+    const total = await screen.findByLabelText('TotalAmount value');
+    await user.clear(total);
+    await user.type(total, 'abc');
+    await user.type(await screen.findByLabelText('DueDate value'), '2026-01-31');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(`Not approved. Draft not saved: ${message}`)).toBeInTheDocument();
+    expect(approved).toBe(false);
+  });
 });

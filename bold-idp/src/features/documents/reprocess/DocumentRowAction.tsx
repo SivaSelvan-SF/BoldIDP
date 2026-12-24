@@ -66,7 +66,7 @@ export function DocumentRowAction({ documentId, status, exportStatus, reprocessi
   return (
     // The label and style stay the same while retrying (a quick request), so the buttons beside it do not jump or flash;
     // aria-busy tells assistive technology, and a second click is ignored until the first finishes.
-    <ButtonComponent type="button" cssClass={className} aria-busy={busy} style={busy ? { cursor: 'progress' } : undefined} onClick={() => { void retry(); }}>
+    <ButtonComponent type="button" cssClass={className} aria-busy={busy} onClick={() => { void retry(); }}>
       Retry Export
     </ButtonComponent>
   );

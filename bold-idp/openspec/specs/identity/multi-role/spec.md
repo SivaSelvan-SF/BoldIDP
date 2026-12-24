@@ -24,12 +24,17 @@ Behaviour notes (273473):
 
 - Offline mock users have no permission list. They use a mock role-to-permission map that mirrors the server. Server sessions use only `user.permissions`.
 - `/documents/:id/classification` needs `Documents.Classify`; every `/processing/*` page (including the processing classification viewer) needs `Documents.Upload`.
-- Integrations create/edit/delete buttons are hidden without `Integrations.Manage`. The schema editor is read-only without `Schema.Manage`. The classification override is disabled without `Documents.Classify`.
+- Integrations create/edit/delete buttons are hidden without `Integrations.Manage`. Sync, Start, Pause and Resume are not checked. The classification override is disabled without `Documents.Classify`.
+- C-3 is only partly met for schemas: without `Schema.Manage` the JSON view and the classifier are read-only, but the field grid, Add Field, Delete and Save changes stay active, and so do New Schema and Import Package (CG-05 in `openspec/architecture/Client-Known-Gaps.md`). The server refuses the save.
+- Exceptions to C-1: the Home blocks KPIs, Upload and Documents per day test role names (S-011).
+- Section to permission table and guards: C-FOUNDATION section 3.
 - Session reads run one at a time. A 403 from `/auth/*` does not trigger a re-read.
-- The Users list shows such a role as "<Role> (No schemas)".
+- The Users list shows such a role as "<Role> (No schemas)". The edit dialog has no schema selection and saves every role with all schemas (CG-04), so a scope is lost when the user is edited.
+- `permissionScopes` is stored but no screen filters by it; the server applies the scope.
 
 # Implementation Log
 
 | Task | Scope | Notes |
 |---|---|---|
 | 273473 | C-1, C-2, C-3, C-4, C-6 | Permission-only `canAccess`; route guards for upload, document review, classification and processing; Manage button checks; session re-read on focus, every 5 minutes, after 403 and after saving own user; `permissionScopes` stored; "No schemas" flag. C-5 and C-7 not done. |
+| SPEC-REVIEW | docs only, 2026-12-22 | Behaviour notes checked against the code at 6f0fd84: partial C-3 for schemas, scope loss in the user dialog, exceptions to C-1. Tests NOT RUN. |

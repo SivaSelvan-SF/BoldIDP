@@ -134,7 +134,12 @@ public sealed class MailboxOAuthService
         var origin = (clientOrigin ?? string.Empty).Trim().TrimEnd('/');
         if (!allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
         {
-            throw new OAuthSignInException("This client origin is not allowed. Add it to Cors:AllowedOrigins.");
+            throw new OAuthSignInException("This client origin is not allowed. Set App:PublicUrl to the address of the web app, or add it to Cors:AllowedOrigins.");
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.OAuth.RedirectBaseUrl))
+        {
+            throw new OAuthSignInException("Set App:PublicUrl to the address of the web app. Microsoft and Google return to it after the sign-in.");
         }
 
         var state = RandomToken();

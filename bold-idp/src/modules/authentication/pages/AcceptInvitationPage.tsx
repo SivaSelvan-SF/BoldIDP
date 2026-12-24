@@ -35,15 +35,15 @@ export function AcceptInvitationPage() {
   }
 
   const card = (children: React.ReactNode) => (
-    <div className="panel card" style={{ maxWidth: 480, margin: '64px auto' }}>{children}</div>
+    <div className="panel card login-card">{children}</div>
   );
 
   if (accept.isSuccess) {
     return card(
       <>
-        <h1>Password set</h1>
+        <h1>Password Set</h1>
         <p className="muted">Your account is ready. Sign in with {accept.data.email} and your new password.</p>
-        <Link className="primary-button" to={AppRoutes.login}>Go to sign in</Link>
+        <Link className="primary-button" to={AppRoutes.login}>Go to Sign In</Link>
       </>,
     );
   }
@@ -52,14 +52,14 @@ export function AcceptInvitationPage() {
     const expired = info.data?.status === 'Expired';
     return card(
       <>
-        <h1>{expired ? 'Invitation expired' : 'Invitation link not valid'}</h1>
+        <h1>{expired ? 'Invitation Expired' : 'Invitation Link Not Valid'}</h1>
         <p className="muted">
           {expired
             ? 'This invitation link has expired.'
             : 'This invitation link is invalid or has already been used.'}{' '}
           Ask your administrator to send you a new invitation.
         </p>
-        <Link to={AppRoutes.login}>Go to sign in</Link>
+        <Link to={AppRoutes.login}>Go to Sign In</Link>
       </>,
     );
   }
@@ -69,16 +69,16 @@ export function AcceptInvitationPage() {
   if (info.isError) {
     return card(
       <>
-        <h1>Something went wrong</h1>
+        <h1>Something Went Wrong</h1>
         <p className="error-text" role="alert">{info.error instanceof Error ? info.error.message : 'The invitation could not be checked.'}</p>
-        <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void info.refetch(); }}>Try again</ButtonComponent>
+        <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void info.refetch(); }}>Try Again</ButtonComponent>
       </>,
     );
   }
 
   return card(
     <>
-      <h1>Set your password</h1>
+      <h1>Set Your Password</h1>
       <p className="muted">
         Welcome{info.data?.name ? `, ${info.data.name}` : ''}. Choose a password for <b>{info.data?.email}</b>.
       </p>
@@ -89,17 +89,17 @@ export function AcceptInvitationPage() {
       >
         <div className="field">
           <label htmlFor="invite-password">Password</label>
-          <SfInput id="invite-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby="invite-password-hint" autoFocus />
+          <SfInput id="invite-password" aria-label="Password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby="invite-password-hint" autoFocus />
           <span id="invite-password-hint" className={fieldErrors.password ? 'error-text' : 'note'}>{fieldErrors.password ?? PASSWORD_RULE}</span>
         </div>
         <div className="field">
-          <label htmlFor="invite-confirm">Confirm password</label>
-          <SfInput id="invite-confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? 'invite-confirm-error' : undefined} />
+          <label htmlFor="invite-confirm">Confirm Password</label>
+          <SfInput id="invite-confirm" aria-label="Confirm Password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? 'invite-confirm-error' : undefined} />
           {fieldErrors.confirmPassword ? <span id="invite-confirm-error" className="error-text">{fieldErrors.confirmPassword}</span> : null}
         </div>
         {generalError ? <div className="error-text" role="alert">{generalError}</div> : null}
         <ButtonComponent type="submit" cssClass="primary-button" disabled={accept.isPending}>
-          {accept.isPending ? 'Saving...' : 'Set password'}
+          {accept.isPending ? 'Saving...' : 'Set Password'}
         </ButtonComponent>
       </form>
     </>,

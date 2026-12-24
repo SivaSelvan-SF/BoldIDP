@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { installFakeSchemaServer } from '../../test/fakeSchemaServer';
@@ -60,10 +60,10 @@ describe('SchemaPackageEditor', () => {
     expect(screen.getByRole('heading', { name: 'Invoice Processing' })).toBeInTheDocument();
     expect(screen.getByText('Prebuilt')).toBeInTheDocument();
     expect(screen.queryByText('v1.0')).toBeNull();
-    for (const name of ['← Schemas', 'Reset to default', 'Cancel', 'Save changes']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of ['← Schemas', 'Reset to Default', 'Cancel', 'Save Changes']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     // The designer tab bar is removed; files are opened from the package file list.
     expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Fields and rules' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Fields and Rules' })).toBeInTheDocument();
     // The package file tree shows the pack's files; internal manifest and validation files are not listed.
     const files = within(screen.getByRole('navigation', { name: 'Package files' }));
     expect(files.getByRole('button', { name: 'schema.json' })).toHaveAttribute('aria-current', 'true');
@@ -71,21 +71,35 @@ describe('SchemaPackageEditor', () => {
     // Export mapping, tests and README are not edited in Administration; destinations carry their own field mapping.
     for (const name of ['mappings/destination.json', 'README.md', /^tests\//]) expect(files.queryByRole('button', { name })).toBeNull();
     expect(screen.getByRole('region', { name: 'Schema editor' }).textContent).not.toMatch(/manifest\.json|validation\.json|mapping\.json|packages\//);
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Field Name', 'Display Name', 'Field Type', 'Required', 'Sensitive', 'Confidence %', 'Field Aliases', 'Actions']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Field Name', 'Display Name', 'Field Type', 'Required', 'Confidence %', 'Field Aliases', 'Actions']);
+  });
+
+  it('gives every name the room to be read in full and lets the table scroll sideways', async () => {
+    await open();
+    const boxes = screen.getAllByLabelText(/^(Display )?Name of /) as HTMLInputElement[];
+    expect(boxes.length).toBeGreaterThan(4);
+    for (const box of boxes) {
+      const room = box.closest<HTMLElement>('[data-name-box]')?.style.minWidth ?? '';
+      expect(Number(/([\d.]+)ch/.exec(room)?.[1] ?? 0), box.value).toBeGreaterThanOrEqual(box.value.length);
+    }
+    // The room for the names is not taken from the type and the aliases.
+    expect(parseInt(screen.getAllByLabelText(/^Type of /)[0].closest('td')!.style.minWidth, 10)).toBeGreaterThanOrEqual(150);
+    expect(parseInt(screen.getAllByLabelText(/^Field alias for /)[0].closest('td')!.style.minWidth, 10)).toBeGreaterThanOrEqual(220);
+    expect(screen.getByRole('grid').parentElement).toHaveStyle({ overflowX: 'auto' });
   });
 
   it('resets a built-in schema after confirmation and keeps Reset off for custom schemas', async () => {
     await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Reset to default dialog' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to default' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to Default' }));
     expect(await screen.findByText(/Schema reset to its default/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog', { name: 'Reset to default dialog' })).toBeNull();
   });
 
   it('does not offer Reset for a custom schema', async () => {
     await open(vi.fn(), 'receipt-processing');
-    expect(screen.getByRole('button', { name: 'Reset to default' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reset to Default' })).toBeDisabled();
   });
 
   it('loads schema content from package details endpoint only', async () => {
@@ -98,7 +112,7 @@ describe('SchemaPackageEditor', () => {
     await open();
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Unique invoice reference' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     const put = server.callsTo('PUT', /\/schema$/)[0];
     expect(put.headers['If-Match'] ?? put.headers['if-match']).toBe('"1"');
@@ -114,11 +128,11 @@ describe('SchemaPackageEditor', () => {
     server.requireBreakingConfirmation('invoice-processing', ['Removed: InvoiceNumber']);
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Confirm schema changes dialog' });
     expect(within(dialog).getByText('Removed: InvoiceNumber')).toBeInTheDocument();
     expect(server.callsTo('PUT', /\/schema$/)).toHaveLength(1);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save anyway' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Anyway' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/schema$/)).toHaveLength(2));
     const second = server.callsTo('PUT', /\/schema$/)[1];
     expect(second.headers['X-Confirm-Breaking-Changes'] ?? second.headers['x-confirm-breaking-changes']).toBe('true');
@@ -139,7 +153,7 @@ describe('SchemaPackageEditor', () => {
     server.setReprocessing([{ documentId: 'doc-1', fileName: 'inv-1.pdf', schemaName: 'Invoice Processing', status: 'Processing', stage: 'OCRProcessing', progress: 25, queuedAt: '2026-12-04T10:00:00Z' }]);
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
 
     const dialog = await screen.findByRole('alertdialog', { name: 'Schema change dialog' });
     expect(within(dialog).getByText('Renamed: invoiceNumber to invoiceNo')).toBeInTheDocument();
@@ -158,10 +172,31 @@ describe('SchemaPackageEditor', () => {
     const put = server.callsTo('PUT', /\/schema$/)[0];
     expect(put.query.getAll('notRenamed')).toEqual([]);
     expect(put.headers['X-Confirm-Breaking-Changes'] ?? put.headers['x-confirm-breaking-changes']).toBe('true');
-    expect(await screen.findByText(/1 destination updated; 3 documents are being processed again\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Fields saved\. 1 destination updated\. Reprocessing 3 documents/)).toBeInTheDocument();
     expect(await screen.findByText(/Reprocessing 3 documents/)).toBeInTheDocument();
     expect(screen.getByText(/inv-1\.pdf/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog', { name: 'Schema change dialog' })).toBeNull();
+  });
+
+  it('renames database columns only for the destinations the person ticks', async () => {
+    await open();
+    server.previewSchemaChanges('invoice-processing', () => ({
+      schemaName: 'Invoice Processing', changes: [{ kind: 'Renamed', path: 'invoiceNumber', newPath: 'invoiceNo', text: 'Renamed: invoiceNumber to invoiceNo' }],
+      destinations: ['a', 'b'].map((id) => ({ id, name: `DB ${id}`, type: 'SqlDatabase', enabled: true, notes: ['still written to column invoiceNumber of inv.'], columnRenames: [{ table: 'inv', from: 'invoiceNumber', to: 'invoiceNo', field: 'invoiceNumber' }] })),
+      documents: { underReview: 0, withSavedEdits: 0, openNow: 0 }, reprocesses: false, rules: [],
+    }), { destinations: 2, documents: 0, columnsNotRenamed: 1 });
+    fireEvent.change(screen.getByLabelText('Name of invoiceNumber'), { target: { value: 'invoiceNo' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+
+    const dialog = await screen.findByRole('alertdialog', { name: 'Schema change dialog' });
+    const box = within(dialog).getByRole('checkbox', { name: 'Also rename the column in the database of DB b' });
+    expect(within(dialog).getAllByRole('checkbox').every((c) => !(c as HTMLInputElement).checked)).toBe(true);
+    expect(within(dialog).getAllByText(/invoiceNumber to invoiceNo in table inv/)).toHaveLength(2);
+    fireEvent.click(box);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save and apply' }));
+    await waitFor(() => expect(server.callsTo('PUT', /\/schema$/)).toHaveLength(1));
+    expect(server.callsTo('PUT', /\/schema$/)[0].query.getAll('renameColumns')).toEqual(['b']);
+    expect(await screen.findByText(/The columns of 1 destination could not be renamed and keep their old names\./)).toBeInTheDocument();
   });
 
   it('keeps each field\'s permanent id when the field is renamed, so the server sees a rename', async () => {
@@ -171,7 +206,7 @@ describe('SchemaPackageEditor', () => {
       destinations: [], documents: { underReview: 0, withSavedEdits: 0, openNow: 0 }, reprocesses: false, rules: [],
     }));
     fireEvent.change(screen.getByLabelText('Name of invoiceNumber'), { target: { value: 'invoiceNo' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     const preview = server.callsTo('POST', /\/schema\/impact$/).at(-1)!;
     const fields = (preview.body as { fields: Array<{ id?: string; name: string }> }).fields;
     expect(fields[0]).toMatchObject({ id: 'invoice-processing-f0', name: 'invoiceNo' });
@@ -189,15 +224,121 @@ describe('SchemaPackageEditor', () => {
     }), { destinations: 0, documents: 2 });
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Inv No' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
 
     const dialog = await screen.findByRole('alertdialog', { name: 'Schema change dialog' });
-    expect(within(dialog).getByRole('list', { name: 'Schema changes' })).toHaveTextContent('Settings changed: invoiceNumber (aliases)');
+    expect(within(dialog).getByRole('list', { name: 'Schema Changes' })).toHaveTextContent('Settings changed: invoiceNumber (aliases)');
     expect(within(dialog).getByText(/2 documents/)).toBeInTheDocument();
     expect(within(dialog).getByText('No destination field mapping needs to change.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save and apply' }));
-    expect(await screen.findByText(/2 documents are being processed again\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Fields saved\. Reprocessing 2 documents/)).toBeInTheDocument();
+  });
+
+  describe('save that sends documents back for processing', () => {
+    const doc = { documentId: 'doc-1', fileName: 'inv-1.pdf', schemaName: 'Invoice Processing', status: 'Processing', stage: 'OCRProcessing', progress: 25, queuedAt: '2026-12-04T10:00:00Z' };
+
+    function planSave(documents: number, destinations = 0) {
+      server.previewSchemaChanges('invoice-processing', () => ({
+        schemaName: 'Invoice Processing', changes: [], destinations: [], documents: { underReview: documents, withSavedEdits: 0, openNow: 0 }, reprocesses: documents > 0,
+      }), { destinations, documents });
+    }
+    async function editAndSave(alias = 'Mine') {
+      fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: alias } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
+    }
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('shows one status message, with the saved text and destinations, and no separate save banner', async () => {
+      await open();
+      planSave(3, 1);
+      server.setReprocessing([doc]);
+      await editAndSave();
+      const status = await screen.findByRole('status');   // throws if two status elements exist
+      expect(status).toHaveTextContent(/Fields saved\. 1 destination updated\. Reprocessing 3 documents/);
+      expect(status).toHaveClass('schema-editor__banner--success');
+      expect(screen.queryByText(/being processed again/)).toBeNull();
+      expect(screen.queryByText(/were processed again/)).toBeNull();
+    });
+
+    it('does not say the documents are done on the first empty poll, and finishes after consecutive empty polls', async () => {
+      await open();
+      planSave(1);
+      server.setReprocessing([]);
+      await editAndSave();
+      expect(await screen.findByRole('status')).toHaveTextContent(/Fields saved\. Reprocessing 1 document /);
+      expect(screen.queryByText(/processed again with the new schema/)).toBeNull();
+      await advance(4100);
+      expect(await screen.findByText('All 1 document was processed again with the new schema and are back in review.')).toBeInTheDocument();
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+    });
+
+    it('finishes on the first empty poll once documents were seen in the list, then hides the completion message', async () => {
+      await open();
+      planSave(2);
+      server.setReprocessing([doc, { ...doc, documentId: 'doc-2', fileName: 'inv-2.pdf' }]);
+      await editAndSave();
+      expect(await screen.findByText(/Reprocessing 2 documents/)).toBeInTheDocument();
+      expect(screen.getByText(/inv-2\.pdf/)).toBeInTheDocument();
+      server.setReprocessing([]);
+      await advance(4100);
+      expect(await screen.findByText('All 2 documents were processed again with the new schema and are back in review.')).toBeInTheDocument();
+      await advance(6000);
+      expect(screen.queryByText(/processed again with the new schema/)).toBeNull();
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('keeps the normal saved banner when no document is sent back', async () => {
+      await open();
+      planSave(0, 1);
+      await editAndSave();
+      expect(await screen.findByRole('status')).toHaveTextContent(/^Fields saved\. 1 destination updated\.$/);
+      expect(screen.queryByText(/Reprocessing/)).toBeNull();
+    });
+
+    it('clears the earlier reprocessing status when the next schema save starts', async () => {
+      await open();
+      planSave(2);
+      server.setReprocessing([doc]);
+      await editAndSave('First');
+      expect(await screen.findByText(/Reprocessing 2 documents/)).toBeInTheDocument();
+      planSave(0);
+      await editAndSave('Second');
+      // waitFor, not findBy: the old status is still on screen until the second save request starts.
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Fields saved\.$/));
+      expect(screen.queryByText(/Reprocessing 2 documents/)).toBeNull();
+    });
+
+    it('keeps the reprocessing status when a Classification file is saved', async () => {
+      await open();
+      planSave(2);
+      server.setReprocessing([doc]);
+      await editAndSave();
+      expect(await screen.findByText(/Reprocessing 2 documents/)).toBeInTheDocument();
+      fireEvent.click(fileButton('classifier.json'));
+      await screen.findByRole('region', { name: 'Minimum Match Score' });
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Never Send Documents of This Type to AI' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(await screen.findByText('Classification saved.')).toBeInTheDocument();
+      expect(screen.getByText(/Reprocessing 2 documents/)).toBeInTheDocument();
+    });
+
+    it('clears the reprocessing status when the schema is reset', async () => {
+      await open();
+      planSave(2);
+      server.setReprocessing([doc]);
+      await editAndSave();
+      expect(await screen.findByText(/Reprocessing 2 documents/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' }));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Reset to default dialog' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to Default' }));
+      expect(await screen.findByText(/Schema reset to its default/)).toBeInTheDocument();
+      expect(screen.queryByText(/Reprocessing 2 documents/)).toBeNull();
+    });
   });
 
   it('keeps the edit and sends nothing more when the confirmation is cancelled', async () => {
@@ -205,12 +346,12 @@ describe('SchemaPackageEditor', () => {
     server.requireBreakingConfirmation('invoice-processing', ['Type changed: Total (String to Number)']);
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Confirm schema changes dialog' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog', { name: 'Confirm schema changes dialog' })).toBeNull();
     expect(server.callsTo('PUT', /\/schema$/)).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
   });
 
   it('never shows the field-in-use dialog: a server refusal is a plain error message', async () => {
@@ -218,7 +359,7 @@ describe('SchemaPackageEditor', () => {
     server.rejectFieldInUse('invoice-processing', ["Rule 'r1' expression is invalid: Unexpected ')'."]);
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("Rule 'r1' expression is invalid");
     expect(screen.queryByRole('alertdialog', { name: 'Field in use dialog' })).toBeNull();
   });
@@ -245,7 +386,7 @@ describe('SchemaPackageEditor', () => {
     server.bumpVersion('invoice-processing');
     fireEvent.change(screen.getByLabelText('Field alias for invoiceNumber'), { target: { value: 'Mine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('was changed by someone else');
     expect(within(screen.getByLabelText('Field Aliases for invoiceNumber')).getByText('Mine')).toBeInTheDocument();
   });
@@ -301,7 +442,7 @@ describe('SchemaPackageEditor', () => {
   it('blocks unsupported field names before save', async () => {
     await open();
     fireEvent.change(screen.getAllByLabelText(/^Name of /)[0], { target: { value: 'bad field' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Field names must start with a letter or underscore');
     expect(server.callsTo('PUT', /schema$/)).toHaveLength(0);
   });
@@ -310,7 +451,7 @@ describe('SchemaPackageEditor', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
     fireEvent.change(screen.getByLabelText('JSON editor'), { target: { value: '{ not json' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The JSON is not valid');
     expect(server.callsTo('PUT', /schema$/)).toHaveLength(0);
   });
@@ -341,7 +482,7 @@ describe('SchemaPackageEditor', () => {
     fireEvent.change(screen.getByLabelText('Field Name'), { target: { value: 'accountNumber' } });
     fireEvent.click(screen.getByLabelText('Sensitive'));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     const saved = server.callsTo('PUT', /\/schema$/)[0].body as { fields: Array<{ name: string; sensitive?: boolean }> };
     expect(saved.fields.filter((f) => f.sensitive === true).map((f) => f.name)).toEqual(['invoiceNumber', 'accountNumber']);
@@ -360,7 +501,7 @@ describe('SchemaPackageEditor', () => {
   it('saves a per-field confidence threshold (50–100%)', async () => {
     await open();
     fireEvent.change(screen.getByLabelText('invoiceNumber confidence threshold'), { target: { value: '80' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     const saved = server.callsTo('PUT', /\/schema$/)[0].body as { fields: Array<{ confidenceThreshold?: number }> };
     expect(saved.fields[0].confidenceThreshold).toBe(80);
@@ -368,11 +509,10 @@ describe('SchemaPackageEditor', () => {
 
   it('never adds a confidence threshold the user did not set, so the change popup does not report one', async () => {
     await open();
-    expect(screen.getByLabelText('invoiceNumber confidence threshold')).toHaveValue(null);
-    expect(screen.getByLabelText('invoiceNumber confidence threshold')).toHaveAttribute('placeholder', THRESHOLD_DEFAULT_LABEL);
-    // Type a threshold, clear it again, and save: no field gains a threshold.
+    expect(screen.getByLabelText('invoiceNumber confidence threshold')).toHaveValue(Number(THRESHOLD_DEFAULT_LABEL));
+    // Type a threshold, step back to the default, and save: no field gains a threshold.
     fireEvent.change(screen.getByLabelText('invoiceNumber confidence threshold'), { target: { value: '80' } });
-    fireEvent.change(screen.getByLabelText('invoiceNumber confidence threshold'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('invoiceNumber confidence threshold'), { target: { value: THRESHOLD_DEFAULT_LABEL } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     const saved = server.callsTo('PUT', /\/schema$/)[0].body as { fields: Array<{ confidenceThreshold?: number; children?: Array<{ confidenceThreshold?: number }> }> };
@@ -390,10 +530,10 @@ describe('SchemaPackageEditor', () => {
 
     it('saves Never send documents of this type to AI, off by default', async () => {
       await openClassifier();
-      const box = screen.getByRole('checkbox', { name: 'Never send documents of this type to AI' });
+      const box = screen.getByRole('checkbox', { name: 'Never Send Documents of This Type to AI' });
       expect(box).not.toBeChecked();
       fireEvent.click(box);
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/classifier$/)).toHaveLength(1));
       expect(server.callsTo('PUT', /\/classifier$/)[0].body).toMatchObject({ neverSendToAi: true });
     });
@@ -410,11 +550,11 @@ describe('SchemaPackageEditor', () => {
 
     it('enables a field, sets the score, tracks dirty state and saves the classifier artifact', async () => {
       await openClassifier();
-      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
       fireEvent.click(screen.getByLabelText('Use dueDate for classification'));
       fireEvent.change(screen.getByRole('slider', { name: 'Minimum Match Score' }), { target: { value: '85' } });
-      expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/classifier$/)).toHaveLength(1));
       const put = server.callsTo('PUT', /\/classifier$/)[0];
       expect(put.headers['If-Match'] ?? put.headers['if-match']).toBe('"1"');
@@ -435,7 +575,7 @@ describe('SchemaPackageEditor', () => {
         fireEvent.click(advanced.getByRole('button', { name: 'Add' }));
       }
       fireEvent.click(advanced.getByRole('button', { name: 'Remove cash' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/classifier$/)).toHaveLength(1));
       const body = server.callsTo('PUT', /classifier$/)[0].body as Record<string, unknown>;
       expect(body).toMatchObject({
@@ -457,7 +597,7 @@ describe('SchemaPackageEditor', () => {
       await openClassifier();
       fireEvent.click(screen.getByLabelText('Use dueDate for classification'));
       server.failNext('PUT', /classifier$/, 400, 'Classifier is not allowed.');
-      fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
       expect(await screen.findByRole('alert')).toHaveTextContent('Classifier is not allowed.');
       expect(screen.getByLabelText('Use dueDate for classification')).not.toBeChecked();
     });
@@ -471,10 +611,10 @@ describe('SchemaPackageEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add alias to invoiceNumber' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('alertdialog', { name: 'Discard changes dialog' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Editing' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes' }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 

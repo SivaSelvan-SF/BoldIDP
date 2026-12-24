@@ -51,15 +51,20 @@ builder.Services.AddControllers()
         };
     });
 builder.Services.AddEndpointsApiExplorer();
+// Simulated mailboxes are for development only. Added last, so it wins over every other setting source.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["EmailIntake:ConnectorMode"] = BoldIdp.Application.EmailIntake.EmailIntakeOptions.LiveMode
+    });
+}
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IViewerContextResolver, ViewerContextResolver>();
 
-var corsOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
-    .Select(o => o.Trim().TrimEnd('/'))
-    .Where(o => o.Length > 0)
-    .Distinct(StringComparer.OrdinalIgnoreCase)
-    .ToArray();
+var corsOrigins = PublicUrl.AllowedOrigins(builder.Configuration);
 if (corsOrigins.Any(o => o.Contains('*')))
 {
     throw new InvalidOperationException("Cors:AllowedOrigins must list explicit origins; wildcards are not permitted.");
@@ -73,7 +78,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(corsOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .WithExposedHeaders("Content-Disposition", "Content-Length", "Content-Range", "Accept-Ranges", "X-Correlation-Id", "ETag", "X-Destinations-Updated", "X-Documents-Reprocessing");
+            .WithExposedHeaders("Content-Disposition", "Content-Length", "Content-Range", "Accept-Ranges", "X-Correlation-Id", "ETag", "X-Destinations-Updated", "X-Documents-Reprocessing", "X-Columns-Not-Renamed");
     });
 });
 
@@ -137,9 +142,11 @@ builder.Services.AddAuthentication(options =>
                 return SessionAuthenticationDefaults.Scheme;
             }
 
-            var allowPlaceholder = context.RequestServices
-                .GetRequiredService<Microsoft.Extensions.Options.IOptions<BoldIdp.Application.Identity.IdentitySettings>>()
-                .Value.AllowPlaceholderAuthentication;
+            // Development only: outside Development the setting is ignored, so it cannot be switched on in production.
+            var allowPlaceholder = builder.Environment.IsDevelopment()
+                && context.RequestServices
+                    .GetRequiredService<Microsoft.Extensions.Options.IOptions<BoldIdp.Application.Identity.IdentitySettings>>()
+                    .Value.AllowPlaceholderAuthentication;
             return allowPlaceholder ? SessionAuthenticationDefaults.PlaceholderScheme : SessionAuthenticationDefaults.Scheme;
         };
     })
@@ -155,14 +162,18 @@ builder.Services.AddHealthChecks()
     .AddCheck<BoldIdp.Api.Configuration.SyncfusionConfigurationHealthCheck>("syncfusion", tags: ["ready"])
     .AddCheck<BoldIdp.Application.Processing.ProcessingWorkerHealthCheck>("processing-worker", tags: ["ready"]);
 
-builder.Services.AddOptions<BoldIdp.Api.Configuration.ApiOptions>()
-    .BindConfiguration("Api")
-    ;
+// A random in-process audit key is for Development only; outside Development the setting is ignored, so it cannot be switched on in production.
+builder.Services.PostConfigure<BoldIdp.Application.Reviews.Audit.AuditIntegrityOptions>(options =>
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        options.AllowEphemeralKey = false;
+    }
+});
 
 // Sign-in, invitation and password-reset endpoints are open to anyone, so each client address may call them at most
-// Security:AuthRequestsPerMinute times a minute (default 20) to slow password guessing. In-process test hosts have no
-// client address and are not limited.
-var authRequestsPerMinute = builder.Configuration.GetValue("Security:AuthRequestsPerMinute", 20);
+// 20 times a minute to slow password guessing. In-process test hosts have no client address and are not limited.
+const int authRequestsPerMinute = 20;
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -195,15 +206,10 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+// Created now and not when the first secret is saved: outside development it throws without an encryption key, so the server does not start.
+app.Services.GetRequiredService<BoldIdp.Application.Abstractions.ISecretProtector>();
 
-if (app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BoldIdp.Application.Identity.IdentitySettings>>().Value.AllowPlaceholderAuthentication
-    && !app.Environment.IsDevelopment())
-{
-    // X-User-* headers let any caller act as any user. Never turn this on outside local development.
-    app.Logger.LogCritical("Identity:AllowPlaceholderAuthentication is on in the {Environment} environment: any caller can act as any user. Turn it off.",
-        app.Environment.EnvironmentName);
-}
+app.UseForwardedHeaders();
 
 SyncfusionLicenseBootstrapper.Register(
     app.Configuration["Syncfusion:LicenseKey"],
@@ -226,13 +232,21 @@ var emailSettings = app.Services.GetRequiredService<Microsoft.Extensions.Options
 var emailLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("EmailStartup");
 if (emailSettings.IsConfigured)
 {
-    emailLogger.LogInformation("Email sending is on: {Host}:{Port}, TLS {EnableSsl}, from {FromAddress}, sign-in {HasUser}.",
-        emailSettings.Host, emailSettings.Port, emailSettings.EnableSsl, emailSettings.FromAddress, string.IsNullOrWhiteSpace(emailSettings.Username) ? "none" : "user name set");
+    emailLogger.LogInformation("Email sending is on: {Host}:{Port}, from {Username}, sign-in {SignIn}.",
+        emailSettings.Host, emailSettings.Port, emailSettings.Username, string.IsNullOrWhiteSpace(emailSettings.Password) ? "none" : "password set");
 }
 else
 {
-    emailLogger.LogWarning("Email sending is off: Email:Host and Email:FromAddress must both be set (environment {Environment}). Invitation and reset links are only written to this log.",
+    emailLogger.LogWarning("Email sending is off: set Email:Host, and Email:Username to an email address, which is also the sender (environment {Environment}). Invitation and reset links are only written to this log.",
         app.Environment.EnvironmentName);
+}
+
+// Only a warning: uploads and processing work without it.
+if (PublicUrl.Get(app.Configuration) is null)
+{
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PublicUrlStartup").LogWarning(
+        "App:PublicUrl is missing or is not a full address such as https://idp.company.com. Invitation and password reset links point to {Fallback}, and Microsoft or Google mailbox sign-in may be refused.",
+        BoldIdp.Application.Identity.IdentitySettings.DefaultInvitationBaseUrl);
 }
 
 app.UseSerilogRequestLogging();
@@ -271,6 +285,7 @@ app.MapHealthChecks("/health/details", new HealthCheckOptions
     Predicate = healthCheck => healthCheck.Tags.Contains("ready"),
     ResponseWriter = BoldIdp.Api.Configuration.HealthResponseWriter.WriteAsync
 }).AllowAnonymous();
+
 
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 

@@ -103,21 +103,21 @@ export function validateDestinationMapping(content: unknown, schemaFields: Desti
 }
 
 
-const line = '#e1e8f0';
+const line = 'var(--bds-border-secondary)';
 const S = {
-  note: { color: '#5a6b7f', fontSize: 13, margin: '0 0 12px' },
-  ok: { color: '#12805c', fontSize: 13, margin: '12px 0 0' },
-  warn: { color: '#a15c00', fontSize: 13, margin: '12px 0 0' },
-  bad: { color: '#b91c1c', fontSize: 13, margin: '12px 0 0' },
-  control: { border: `1px solid ${line}`, borderRadius: 8, padding: '6px 10px', background: '#f4f7fb', color: 'inherit', font: 'inherit', fontSize: 14 },
+  note: { color: 'var(--bds-text-tertiary)', fontSize: 13, margin: '0 0 12px' },
+  ok: { color: 'var(--bds-text-success)', fontSize: 13, margin: '12px 0 0' },
+  warn: { color: 'var(--bds-text-warning)', fontSize: 13, margin: '12px 0 0' },
+  bad: { color: 'var(--bds-text-error)', fontSize: 13, margin: '12px 0 0' },
+  control: { border: `1px solid ${line}`, borderRadius: 8, padding: '6px 10px', background: 'var(--bds-bg-secondary)', color: 'inherit', font: 'inherit', fontSize: 14 },
   wide: { width: '100%', boxSizing: 'border-box' },
   tableWrap: { overflowX: 'auto', border: `1px solid ${line}`, borderRadius: 12 },
   table: { width: '100%', borderCollapse: 'collapse' },
-  th: { textAlign: 'left', padding: '10px 16px', background: '#eef3f9', color: '#5a6b7f', fontWeight: 600, fontSize: 13, borderBottom: `1px solid ${line}` },
+  th: { textAlign: 'left', padding: '10px 16px', background: 'var(--bds-bg-secondary)', color: 'var(--bds-text-tertiary)', fontWeight: 600, fontSize: 13, borderBottom: `1px solid ${line}` },
   td: { textAlign: 'left', padding: '8px 16px', borderBottom: `1px solid ${line}`, verticalAlign: 'middle' },
   actionsCell: { textAlign: 'center', width: 56 },
   actions: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 12 },
-  danger: { color: '#c62828' },
+  danger: { color: 'var(--bds-text-error)' },
 } as const;
 
 export function DestinationMappingPanel({ content, schemaFields, documentType = '', editable, onChange }: {
@@ -159,7 +159,7 @@ export function DestinationMappingPanel({ content, schemaFields, documentType = 
             {entries.length === 0 && (
               <tr><td colSpan={4} style={{ ...S.td, ...S.note, margin: 0 }}>
                 No mappings yet. Start from an example and change the target names to the ones in your system.{' '}
-                <button type="button" className="e-btn e-outline" disabled={!editable || schemaFields.length === 0} onClick={useExample}>Use example mapping</button>
+                <button type="button" className="e-btn e-outline" disabled={!editable || schemaFields.length === 0} onClick={useExample}>Use Example Mapping</button>
               </td></tr>
             )}
             {entries.map((entry, index) => {
@@ -192,7 +192,7 @@ export function DestinationMappingPanel({ content, schemaFields, documentType = 
         </table>
       </div>
       <div style={S.actions}>
-        <button type="button" className="e-btn e-outline" disabled={!editable || schemaFields.length === 0} onClick={add}>Add mapping</button>
+        <button type="button" className="e-btn e-primary" disabled={!editable || schemaFields.length === 0} onClick={add}>Add Mapping</button>
       </div>
       {unmapped.length > 0
         ? <p style={S.warn} role="status">Required fields not mapped: <b>{unmapped.join(', ')}</b></p>

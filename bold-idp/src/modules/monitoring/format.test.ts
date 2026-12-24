@@ -18,9 +18,9 @@ describe('S-011 display rules', () => {
   });
 
   it('uses the correction colour thresholds (R10.2)', () => {
-    expect(correctionColor(25)).toBe('var(--bad)');
-    expect(correctionColor(24.9)).toBe('var(--warn)');
-    expect(correctionColor(10)).toBe('var(--warn)');
+    expect(correctionColor(25)).toBe('var(--bds-text-error)');
+    expect(correctionColor(24.9)).toBe('var(--bds-text-warning)');
+    expect(correctionColor(10)).toBe('var(--bds-text-warning)');
     expect(correctionColor(9.9)).toBeUndefined();
   });
 

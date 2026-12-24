@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { AppCard } from '@/shared/components/Shell';
 import { ProgressBarComponent, Badge } from '@/shared/components/SyncfusionWrappers';
 import { StatusBadge } from './StatusBadge';
+import { humanizeStatus } from '../humanize';
 import type { ProcessingStatusPageModel } from '../types';
 
 export function LifecycleSummaryCard({
@@ -18,14 +19,14 @@ export function LifecycleSummaryCard({
       <div className="processing-summary">
         <div className="processing-summary__header">
           <div>
-            <p className="eyebrow">Processing status</p>
+            <p className="eyebrow">Processing Status</p>
             <h2>{page.documentName}</h2>
-            <p className="muted">Document {page.documentId} · Current stage {page.currentStage} · {page.documentStatus}</p>
+            <p className="muted">Document {page.documentId} · Current Stage {humanizeStatus(page.currentStage)} · {humanizeStatus(page.documentStatus)}</p>
           </div>
           <div className="processing-summary__actions">
             <StatusBadge status={page.documentStatus} />
             <button className="button secondary" type="button" onClick={onRefresh} disabled={refreshing}>
-              {refreshing ? 'Refreshing…' : 'Refresh status'}
+              {refreshing ? 'Refreshing…' : 'Refresh Status'}
             </button>
           </div>
         </div>
@@ -44,16 +45,16 @@ export function LifecycleSummaryCard({
             <dd>{page.startedAtLabel}</dd>
           </div>
           <div>
-            <dt>Last updated</dt>
+            <dt>Last Updated</dt>
             <dd>{page.lastUpdatedLabel}</dd>
           </div>
           <div>
             <dt>Duration</dt>
-            <dd>{page.durationLabel}</dd>
+            <dd>{page.durationLabel || 'Unavailable'}</dd>
           </div>
           <div>
-            <dt>Current stage</dt>
-            <dd>{page.currentStage}</dd>
+            <dt>Current Stage</dt>
+            <dd>{humanizeStatus(page.currentStage)}</dd>
           </div>
         </dl>
 

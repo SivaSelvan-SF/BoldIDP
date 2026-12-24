@@ -22,15 +22,6 @@ using Syncfusion.SmartDataExtractor;
 
 namespace BoldIdp.Infrastructure;
 
-public sealed class StorageOptions
-{
-    public bool UseBlobStorage { get; init; }
-
-    public string BlobContainerName { get; init; } = "boldidp-documents";
-
-    public string RootPath { get; init; } = Path.Combine("storage", "documents");
-}
-
 /// <summary>
 /// Where Bold IDP keeps its own data. Bound to the <c>Database</c> section.
 /// Docker example: <c>Database__Provider=PostgreSql</c>, <c>Database__ConnectionString=Host=db;Database=boldidp;...</c>.
@@ -39,9 +30,6 @@ public sealed class DatabaseOptions
 {
     /// <summary>InMemory (default, nothing survives a restart), PostgreSql or SqlServer. Case-insensitive.</summary>
     public string Provider { get; init; } = string.Empty;
-
-    /// <summary>Legacy switch: true means PostgreSql when <see cref="Provider"/> is empty.</summary>
-    public bool UsePostgreSql { get; init; }
 
     public string ConnectionString { get; init; } = string.Empty;
 
@@ -60,21 +48,15 @@ public sealed class DatabaseOptions
     public bool ApplyMigrationsOnStartup { get; init; } = true;
 }
 
-public sealed class QueueOptions
-{
-    public bool UseQueue { get; init; }
-
-    public string QueueName { get; init; } = "boldidp-processing";
-}
-
 public static class DependencyInjection
 {
+    /// <summary>REST destinations stay at the configured address: a redirect is reported as an error (0001).</summary>
+    private static HttpMessageHandler RestHandler(IServiceProvider services) => RestHttpHandler.Create(services.GetRequiredService<BoldIdp.Application.Integrations.RestHostPolicy>(), services.GetService<RestDial>()?.ConnectAsync);
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<StorageOptions>(configuration.GetSection("Storage"));
         services.Configure<Bold.IDP.Infrastructure.Options.StorageOptions>(configuration.GetSection("Storage"));
         services.Configure<DatabaseOptions>(configuration.GetSection("Database"));
-        services.Configure<QueueOptions>(configuration.GetSection("Queue"));
 
         // Repositories stay the in-process working set; when Database:Provider is PostgreSql or SqlServer each one is
         // restored from the database at first use and changes are written back (see Persistence/).
@@ -120,7 +102,8 @@ public static class DependencyInjection
         services.AddSingleton<BoldIdp.Application.Abstractions.Repositories.IExportExecutionLock, BoldIdp.Infrastructure.Repositories.InMemory.InMemoryExportExecutionLock>();
         services.AddSingleton<BoldIdp.Infrastructure.Connectors.InMemoryConnectorCredentialProvider>();
         services.AddSingleton<BoldIdp.Application.Exports.Connectors.IConnectorCredentialProvider>(sp => sp.GetRequiredService<BoldIdp.Infrastructure.Connectors.InMemoryConnectorCredentialProvider>());
-        services.AddHttpClient<BoldIdp.Application.Exports.Connectors.IDestinationConnector, BoldIdp.Infrastructure.Connectors.RestDestinationConnector>(c => c.Timeout = System.Threading.Timeout.InfiniteTimeSpan);
+        services.AddHttpClient<BoldIdp.Application.Exports.Connectors.IDestinationConnector, BoldIdp.Infrastructure.Connectors.RestDestinationConnector>(c => c.Timeout = System.Threading.Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(RestHandler);
         services.AddSingleton<BoldIdp.Application.Abstractions.Repositories.IExportJobRepository, BoldIdp.Infrastructure.Repositories.InMemory.InMemoryExportJobRepository>();
         services.AddSingleton<BoldIdp.Application.Reviews.Creation.IExtractionSchemaService, BoldIdp.Infrastructure.Repositories.InMemory.PlaceholderExtractionSchemaService>();
         services.AddSingleton<BoldIdp.Application.Reviews.Creation.ITenantReviewConfigurationProvider, BoldIdp.Infrastructure.Repositories.InMemory.DefaultTenantReviewConfigurationProvider>();
@@ -159,7 +142,11 @@ public static class DependencyInjection
         services.AddScoped<BoldIdp.Application.Integrations.EnvironmentVariableService>();
         services.AddScoped<ISecretResolver, SecretResolver>();
         BoldIdp.Infrastructure.Ai.AiInfrastructureRegistration.AddAiInfrastructure(services);
-        services.AddHttpClient(nameof(RestDestinationDispatcher));
+        services.AddOptions<BoldIdp.Application.Integrations.RestHostOptions>().BindConfiguration(BoldIdp.Application.Integrations.RestHostOptions.SectionName)
+            .Validate(BoldIdp.Application.Integrations.RestHostPolicy.IsValid, "Rest:AllowedPrivateServers must list servers as name:port, for example erp.company.local:443.")
+            .ValidateOnStart();
+        services.AddSingleton<BoldIdp.Application.Integrations.RestHostPolicy>();
+        services.AddHttpClient(nameof(RestDestinationDispatcher)).ConfigurePrimaryHttpMessageHandler(RestHandler);
         services.AddScoped<IRestDestinationDispatcher, RestDestinationDispatcher>();
         services.AddScoped<IDatabaseDestinationDispatcher, DatabaseDestinationDispatcher>();
         services.AddScoped<ISftpDestinationDispatcher, SftpDestinationDispatcher>();
@@ -223,6 +210,7 @@ public static class DependencyInjection
             services.AddSingleton<BoldIdp.Application.Reviews.Audit.IReviewDeadLetterStore, BoldIdp.Infrastructure.Repositories.Database.DatabaseReviewDeadLetterStore>();
             services.AddSingleton<BoldIdp.Application.EmailIntake.IEmailIntakeRunStore, BoldIdp.Infrastructure.Repositories.Database.DatabaseEmailIntakeRunStore>();
             BoldIdp.Infrastructure.ApiIntake.ApiIntakeInfrastructureRegistration.UseApiIntakeDatabase(services);
+            BoldIdp.Infrastructure.EmailIntake.EmailIntakeInfrastructureRegistration.UseEmailIntakeDatabase(services);
             services.AddSingleton<IIntegrationDestinationRepository, BoldIdp.Infrastructure.Repositories.Database.DatabaseIntegrationDestinationRepository>();
             services.AddSingleton<IEnvironmentVariableRepository, BoldIdp.Infrastructure.Repositories.Database.DatabaseEnvironmentVariableRepository>();
             // AI settings and usage, on the generic entity table (no migration).
@@ -365,21 +353,26 @@ public sealed class SyncfusionDocumentExtractionProvider : IExtractionProvider, 
         }
     }
 
-    private static DataExtractor CreateExtractor()
+    /// <summary>
+    /// Runs the data extractor on one file. The OCR engine is created here for every file, so it is disposed here too (OCRProcessor holds
+    /// native resources; DataExtractor itself is not disposable).
+    /// </summary>
+    private static string ExtractJson(Stream input)
     {
+        using var call = SyncfusionStreamCleanup.Track(); // first, so it ends after the engine is disposed
+        using var ocrProcessor = new OCRProcessor
+        {
+            ImageEnhancementMode = OcrImageEnhancementMode.None
+        };
         var extractor = new DataExtractor
         {
             EnableFormDetection = false,
             EnableTableDetection = true
         };
 
-        var ocrProcessor = new OCRProcessor
-        {
-            ImageEnhancementMode = OcrImageEnhancementMode.None
-        };
         extractor.OCRProcessor = ocrProcessor;
         extractor.ConfidenceThreshold = 0.2f;
-        return extractor;
+        return extractor.ExtractDataAsJson(input);
     }
 
     /// <summary>
@@ -409,7 +402,7 @@ public sealed class SyncfusionDocumentExtractionProvider : IExtractionProvider, 
                 document.ContentBytes,
                 blankPages,
                 ScannedPdfPages.PageSizes(rawJson),
-                image => CreateExtractor().ExtractDataAsJson(image),
+                ExtractJson,
                 (page, ex) => _logger.LogWarning(ex, "Could not read page {Page} of DocumentId={DocumentId} as an image", page, document.Id));
 
             var merged = ScannedPdfPages.Merge(rawJson, reads, out var replaced);
@@ -466,9 +459,7 @@ public sealed class SyncfusionDocumentExtractionProvider : IExtractionProvider, 
         {
             using var input = new MemoryStream(document.ContentBytes, writable: false);
 
-            var extractor = CreateExtractor();
-
-            var rawJson = extractor.ExtractDataAsJson(input);
+            var rawJson = ExtractJson(input);
             if (!string.IsNullOrWhiteSpace(rawJson))
             {
                 rawJson = ReadScannedPdfPages(document, rawJson);
@@ -542,7 +533,10 @@ public sealed class SyncfusionDocumentExtractionProvider : IExtractionProvider, 
     private static ExtractionResult BuildFallbackExtraction(DocumentContext document, string? ocrText)
     {
         var fields = new List<ExtractedField>();
-        var text = ocrText ?? TryReadText(document.ContentBytes);
+        var isPdfOrImage = string.Equals(document.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase)
+            || (document.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ?? false)
+            || document.ContentBytes.AsSpan().StartsWith("%PDF"u8);
+        var text = ocrText ?? (isPdfOrImage ? null : TryReadText(document.ContentBytes));
 
         if (!string.IsNullOrWhiteSpace(text))
         {
@@ -563,7 +557,7 @@ public sealed class SyncfusionDocumentExtractionProvider : IExtractionProvider, 
             fields.Add(new ExtractedField
             {
                 Name = "Document Type",
-                Value = string.IsNullOrWhiteSpace(document.SourceDocumentType) ? document.ContentType : document.SourceDocumentType,
+                Value = (string.IsNullOrWhiteSpace(document.SourceDocumentType) ? document.ContentType : document.SourceDocumentType) ?? string.Empty,
                 Confidence = 1m,
                 PageNumber = 1,
                 Source = SmartExtractionEngineName

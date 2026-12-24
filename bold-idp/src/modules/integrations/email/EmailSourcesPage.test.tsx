@@ -81,17 +81,17 @@ const open = () => render(
 describe('Email sources page (S-009C)', () => {
   it('lists sources with status pills and the attention banner (AC-UI-01, AC-UI-02)', async () => {
     open();
-    const table = await screen.findByRole('table', { name: 'Email sources' });
+    const table = await screen.findByRole('table', { name: 'Email Sources' });
     expect(within(table).getByText('Supplier invoices')).toBeInTheDocument();
     expect(within(table).getByText('Active')).toBeInTheDocument();
-    expect(within(table).getByText('Needs attention')).toBeInTheDocument();
+    expect(within(table).getByText('Needs Attention')).toBeInTheDocument();
     expect(within(table).getAllByText('Mark as read and move to a folder')).toHaveLength(2);
     expect(screen.getByText('1 email source stopped importing.')).toBeInTheDocument();
   });
 
   it('signs a source in again (AC-UI-02)', async () => {
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign in again' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign In Again' }));
     expect(await screen.findByText('Finance shared mailbox is signed in again.')).toBeInTheDocument();
     expect(calls).toContainEqual({ method: 'POST', path: 's2/reconnect', body: { account: 'ap@contoso.example', connectionId: null } });
   });
@@ -141,7 +141,7 @@ describe('Email sources page (S-009C)', () => {
 
   it('shows activity with result pills (AC-UI-08)', async () => {
     open();
-    const table = await screen.findByRole('table', { name: 'Email activity' });
+    const table = await screen.findByRole('table', { name: 'Email Activity' });
     expect(within(table).getByText('Imported')).toBeInTheDocument();
     expect(within(table).getByText('Sender is not on the allowed list.')).toBeInTheDocument();
   });
@@ -149,15 +149,15 @@ describe('Email sources page (S-009C)', () => {
   it('shows an error with Try again when sources fail to load (AC-UI-09)', async () => {
     listFails = true;
     open();
-    expect(await screen.findByText('Email sources unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(await screen.findByText('Email Sources Unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
   });
 
   it('blocks saving without a name or account (AC-UI-05)', async () => {
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
     expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
     expect(within(dialog).getByText('Sign in first.')).toBeInTheDocument();
     expect(calls.filter((c) => c.path === 'create')).toHaveLength(0);
@@ -165,21 +165,21 @@ describe('Email sources page (S-009C)', () => {
 
   it('groups the dialog into Connect, What to import, After import and Review, and Save opens the step with the error', async () => {
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
     const tabs = within(dialog).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['1. Connect', '2. What to import', '3. After import', '4. Review']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['1. Connect', '2. What to Import', '3. After Import', '4. Review']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).queryByRole('button', { name: 'Back' })).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
-    expect(within(dialog).getByRole('tab', { name: '3. After import' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(dialog).getByRole('tabpanel', { name: '3. After import' })).toContainElement(within(dialog).getByLabelText('Then'));
+    expect(within(dialog).getByRole('tab', { name: '3. After Import' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tabpanel', { name: '3. After Import' })).toContainElement(within(dialog).getByLabelText('Then'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
     expect(within(dialog).queryByRole('button', { name: 'Next' })).toBeNull();
     for (const term of ['Source', 'Mailbox', 'Imports', 'Checks', 'Then']) expect(within(dialog).getByText(term, { selector: 'dt' })).toBeInTheDocument();
     // Save stays available on every step; an error on Connect brings that step back.
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
     expect(within(dialog).getByRole('tab', { name: '1. Connect' })).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
     expect(calls.filter((c) => c.path === 'create')).toHaveLength(0);
@@ -187,24 +187,24 @@ describe('Email sources page (S-009C)', () => {
 
   it('adds a Gmail source with only valid actions and posts it (AC-UI-03, AC-UI-06)', async () => {
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
-    await userEvent.click(within(dialog).getByRole('radio', { name: /Gmail \/ Google Workspace/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Gmail \/ Google Workspace/i }));
     await userEvent.type(within(dialog).getByLabelText('Name *'), 'Purchase orders');
-    await userEvent.type(within(dialog).getByLabelText('Google account *'), 'orders@example.com');
+    await userEvent.type(within(dialog).getByLabelText('Google Account *'), 'orders@example.com');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in with Google' }));
     expect(within(dialog).getByText('orders@example.com')).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText('Mailbox address *')).toBeNull();
-    await waitFor(() => expect(within(within(dialog).getByLabelText('Label to watch')).getAllByRole('option').map((o) => o.textContent))
+    expect(within(dialog).queryByLabelText('Mailbox Address *')).toBeNull();
+    await waitFor(() => expect(within(within(dialog).getByLabelText('Label to Watch')).getAllByRole('option').map((o) => o.textContent))
       .toEqual(['Inbox', 'Invoices', 'Purchase Orders', 'Archive', 'Trash']));
 
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Only unread messages' }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Only Unread Messages' }));
     const action = within(dialog).getByLabelText('Then');
     expect(within(action).getAllByRole('option').map((o) => o.textContent)).toEqual(['Archive', 'Move to Trash']);
     expect(within(dialog).queryByText(/should not be selected/i)).toBeNull();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add email source' })).toBeNull());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Email Source' })).toBeNull());
     const created = calls.find((c) => c.path === 'create');
     expect(created?.body).toMatchObject({ name: 'Purchase orders', type: 'Gmail', account: 'orders@example.com', onlyUnread: false, afterImport: 'Archive', failedFolder: 'Bold IDP - Failed', mailboxAddress: null });
   });
@@ -213,14 +213,14 @@ describe('Email sources page (S-009C)', () => {
     open();
     await chooseRowAction('Supplier invoices', 'Edit');
     const dialog = await screen.findByRole('dialog', { name: 'Edit email source' });
-    expect(within(dialog).getByLabelText('Folder for imported emails *')).toHaveValue('Processed');
+    expect(within(dialog).getByLabelText('Folder for Imported Emails *')).toHaveValue('Processed');
     await userEvent.selectOptions(within(dialog).getByLabelText('Then'), 'MarkRead');
-    expect(within(dialog).queryByLabelText('Folder for imported emails *')).toBeNull();
+    expect(within(dialog).queryByLabelText('Folder for Imported Emails *')).toBeNull();
   });
 
   it('shows the simulated-mode notice in Fake mode', async () => {
     open();
-    expect(await screen.findByText(/Simulated mode: sign-in and mailboxes are simulated on the server/)).toBeInTheDocument();
+    expect(await screen.findByText(/Simulated mode: sign-in and mailboxes are simulated on the server/i)).toBeInTheDocument();
   });
 
   it('signs in through the popup in Live mode and saves the connection', async () => {
@@ -228,11 +228,11 @@ describe('Email sources page (S-009C)', () => {
     const popup = { location: { href: '' }, closed: false, close: vi.fn() };
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
-    await userEvent.click(within(dialog).getByRole('radio', { name: /Gmail \/ Google Workspace/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Gmail \/ Google Workspace/i }));
     await userEvent.type(within(dialog).getByLabelText('Name *'), 'Purchase orders');
-    expect(within(dialog).queryByText(/Simulated sign-in/)).toBeNull();
+    expect(within(dialog).queryByText(/Simulated sign-in/i)).toBeNull();
 
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Sign in with Google' }));
     expect(openSpy).toHaveBeenCalledWith('about:blank', 'bold-idp-email-sign-in', expect.any(String));
@@ -241,7 +241,7 @@ describe('Email sources page (S-009C)', () => {
 
     expect(await within(dialog).findByText('po@example.com', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(calls.find((c) => c.path === 'start')?.body).toEqual({ clientOrigin: window.location.origin });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'create')?.body).toMatchObject({ type: 'Gmail', account: 'po@example.com', connectionId: 'c1' }));
   });
 
@@ -249,24 +249,24 @@ describe('Email sources page (S-009C)', () => {
     mode = 'Live';
     vi.spyOn(window, 'open').mockReturnValue(null);
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Sign in with Microsoft' }));
     expect(await within(dialog).findByText(POPUP_BLOCKED_MESSAGE)).toBeInTheDocument();
   });
 
   it('adds a generic IMAP source with server, port, username and a masked password', async () => {
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
-    await userEvent.click(within(dialog).getByRole('radio', { name: /^IMAP/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: /^IMAP/i }));
 
     expect(within(dialog).getByLabelText('Port *')).toHaveValue('993');
-    expect(within(dialog).queryByRole('button', { name: /Sign in with/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Sign in with/i })).toBeNull();
     expect(within(dialog).getByLabelText('Password *')).toHaveAttribute('type', 'password');
     expect(within(dialog).getByLabelText('Then')).toHaveValue('MarkReadAndMove');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
     expect(await within(dialog).findByText('Enter the IMAP server.')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter the username.')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter the password.')).toBeInTheDocument();
@@ -278,8 +278,8 @@ describe('Email sources page (S-009C)', () => {
     const action = within(dialog).getByLabelText('Then');
     expect(within(action).getAllByRole('option').map((o) => o.textContent)).toEqual(['Mark as read and move to a folder', 'Mark as read', 'Move to a folder', 'Delete email']);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add email source' })).toBeNull());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Email Source' })).toBeNull());
     expect(calls.find((c) => c.path === 'create')?.body).toMatchObject({
       type: 'Imap', account: 'ap@example.com', imapHost: 'imap.example.com', imapPort: 993, password: 's3cret', connectionId: null,
       onlyUnread: true, afterImport: 'MarkReadAndMove', importedFolder: 'Processed', failedFolder: 'Failed', folder: 'INBOX',
@@ -289,19 +289,19 @@ describe('Email sources page (S-009C)', () => {
   it('offers only Leave in mailbox when Microsoft 365 is read-only on the server', async () => {
     readOnly = true;
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Add email source' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add email source' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Email Source' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Email Source' });
     await userEvent.type(within(dialog).getByLabelText('Name *'), 'My invoices');
-    await userEvent.type(within(dialog).getByLabelText('Microsoft account *'), 'me@contoso.example');
+    await userEvent.type(within(dialog).getByLabelText('Microsoft Account *'), 'me@contoso.example');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in with Microsoft' }));
 
-    expect(await within(dialog).findByText(/Read-only access \(testing\)/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Mailbox address *')).toHaveValue('me@contoso.example');
+    expect(await within(dialog).findByText(/Read-only access \(testing\)/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Mailbox Address *')).toHaveValue('me@contoso.example');
     const action = within(dialog).getByLabelText('Then');
     expect(within(action).getAllByRole('option').map((o) => o.textContent)).toEqual(['Leave in mailbox (read-only access)']);
-    expect(within(dialog).queryByLabelText(/Folder for emails that fail/)).toBeNull();
+    expect(within(dialog).queryByLabelText(/Folder for emails that fail/i)).toBeNull();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and Start' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'create')?.body).toMatchObject({ type: 'Microsoft365', afterImport: 'LeaveInMailbox', mailboxAddress: 'me@contoso.example' }));
   });
 });

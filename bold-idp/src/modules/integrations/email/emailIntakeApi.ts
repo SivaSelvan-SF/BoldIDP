@@ -1,4 +1,5 @@
 import { API_VERSION_PREFIX, buildApiUrl } from '@/services/apiRoutes';
+import { authorizationHeader } from '@/services/httpBase';
 import {
   buildSourcePayload,
   trimConfig,
@@ -27,7 +28,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init,
       headers: {
         Accept: 'application/json',
+        ...authorizationHeader(),
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...authorizationHeader(),
         ...(init.headers ?? {}),
       },
     });

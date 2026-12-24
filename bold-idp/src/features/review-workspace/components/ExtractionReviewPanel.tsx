@@ -31,13 +31,16 @@ export type ReviewFieldCard = {
   required?: boolean;
   /** REQ-3: the document's own label for this field, shown when it differs from the field's label. */
   sourceLabel?: string | null;
+  /** The value was filled in by AI. */
+  filledByAi?: boolean;
 };
 
-type FilterKey = 'all' | 'needsReview' | 'lowConfidence' | 'modified' | 'validated';
+type FilterKey = 'all' | 'needsReview' | 'ai' | 'lowConfidence' | 'modified' | 'validated';
 
 const FILTERS: Array<{ key: FilterKey; label: string }> = [
   { key: 'all', label: 'All Fields' },
   { key: 'needsReview', label: 'Needs Review' },
+  { key: 'ai', label: 'Filled by AI' },
   { key: 'lowConfidence', label: 'Low Field Confidence' },
   { key: 'modified', label: 'Modified' },
   { key: 'validated', label: 'Validated' },
@@ -58,10 +61,16 @@ export function resolveFieldStatus(field: ReviewFieldCard): FieldReviewStatus {
   return field.reviewStatus ?? toFieldReviewStatus(field.validationStatusLabel);
 }
 
+/** A value from AI, confirmed or not. Once the reviewer changed it, it is the reviewer's value. */
+export const isAiValue = (field: ReviewFieldCard) => Boolean(field.filledByAi) && resolveFieldStatus(field) !== 'Corrected';
+
+const AI_BADGE = <span className="ai-badge" title="Filled by AI. Check it against the document.">AI</span>;
+
 function matches(field: ReviewFieldCard, filter: FilterKey) {
   const status = resolveFieldStatus(field);
   switch (filter) {
     case 'needsReview': return status === 'NeedsReview';
+    case 'ai': return isAiValue(field);
     case 'lowConfidence': return field.confidencePct < 70;
     case 'modified': return status === 'Corrected';
     case 'validated': return status === 'Validated' || status === 'AutoAccepted';
@@ -139,6 +148,9 @@ export function ExtractionReviewPanel({
   const structured = structure.length > 0 && (filter === 'all' || filter === 'needsReview') && !search.trim();
   // "Needs Review": status, rule or save error, or an empty required value.
   const needsReview = (f: ReviewFieldCard) => matches(f, 'needsReview') || hasError(f) || (Boolean(f.required) && !(f.fieldValue ?? '').trim());
+
+  const aiValues = shown.filter(isAiValue);
+  const aiToConfirm = aiValues.filter((f) => matches(f, 'needsReview')).length;
 
   // ABBYY navigation: format errors first, then rule errors, in data-form order.
   const goTo = (field: ReviewFieldCard) => {
@@ -221,6 +233,7 @@ export function ExtractionReviewPanel({
               <span aria-hidden="true">{badge.icon}</span> {label}
               {required ? <span className="review-form__required" aria-label="required"> *</span> : null}
             </span>
+            {isAiValue(field) ? AI_BADGE : null}
             {context ? <span className="muted extraction-card__context">{context}</span> : null}
             {field.sourceLabel && field.sourceLabel !== label
               ? <span className="muted extraction-card__context" title={`On the document this field is labelled "${field.sourceLabel}".`}>Document label: {field.sourceLabel}</span>
@@ -253,7 +266,7 @@ export function ExtractionReviewPanel({
               <span aria-hidden="true">{CONFIDENCE_ICON[level]}</span> Field Confidence: {field.confidencePct}%
             </span>
             <span className={`extraction-card__status-text extraction-card__status-text--${badge.tone}`}>Status: {badge.label}</span>
-            {field.pageNumber ? <span className="muted" title="Source page">Page {field.pageNumber}</span> : null}
+            {field.pageNumber ? <span className="muted" title="Source Page">Page {field.pageNumber}</span> : null}
           </footer>
           {field.reviewReason && status === 'NeedsReview' ? (
             <p className="extraction-card__reason">Reason: {field.reviewReason}</p>
@@ -359,7 +372,7 @@ export function ExtractionReviewPanel({
             disabled={sequence.length === 0}
             onClick={() => { const next = nextError(sequence, selectedFieldId); if (next) goTo(next); }}
           >
-            Next error
+            Next Error
           </ButtonComponent>
         </div>
         <div className="extraction-panel__filters" role="group" aria-label="Field filters">
@@ -375,11 +388,18 @@ export function ExtractionReviewPanel({
             </ButtonComponent>
           ))}
         </div>
+        {aiValues.length > 0 ? (
+          <p className="muted extraction-panel__ai-count" aria-live="polite">
+            {`${aiValues.length} value${aiValues.length === 1 ? '' : 's'} filled by AI, ${aiToConfirm} still to confirm.`}
+          </p>
+        ) : null}
       </div>
 
       <div className="extraction-panel__list" ref={listRef}>
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => <div key={i} className="extraction-card extraction-card--skeleton" aria-hidden="true" />)
+        ) : shown.length === 0 && structure.length === 0 && !search.trim() && filter === 'all' ? (
+          <p className="muted extraction-panel__empty">Extraction Unavailable</p>
         ) : visible.length === 0 && !structured ? (
           <p className="muted extraction-panel__empty">No fields match the current search or filter.</p>
         ) : structured ? (
@@ -398,7 +418,7 @@ export function ExtractionReviewPanel({
             table={{
               editable,
               saving,
-              cellInfo: (card) => ({ status: resolveFieldStatus(card), messages: ruleMessages(card), error: hasError(card) }),
+              cellInfo: (card) => ({ status: resolveFieldStatus(card), messages: ruleMessages(card), error: hasError(card), ai: isAiValue(card) }),
               renderCell: renderTableCell,
               onSelect,
               onAddRow,

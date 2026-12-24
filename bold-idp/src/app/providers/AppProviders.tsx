@@ -17,12 +17,16 @@ const queryClient = new QueryClient({
   },
 });
 
+// React Router asks every v6 app to choose. Splat paths: no relative links live under one, so the v7 rule changes nothing.
+// Transitions stay off: the Documents search box is driven by the URL and must update at once while typing.
+const ROUTER_FUTURE = { v7_startTransition: false, v7_relativeSplatPath: true };
+
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <LocalizationProvider>
-          <BrowserRouter>
+          <BrowserRouter future={ROUTER_FUTURE}>
             <SessionExpiryBridge />
             <LiveDocumentUpdates />
             {children}

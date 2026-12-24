@@ -89,12 +89,12 @@ const open = () => render(
 
 async function openAddDialog() {
   open();
-  await userEvent.click(await screen.findByRole('button', { name: 'Add SFTP source' }));
-  return screen.findByRole('dialog', { name: 'Add SFTP source' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Add SFTP Source' }));
+  return screen.findByRole('dialog', { name: 'Add SFTP Source' });
 }
 
 async function fillConnection(dialog: HTMLElement) {
-  await userEvent.type(within(dialog).getByLabelText('Connection name *'), 'Supplier feed');
+  await userEvent.type(within(dialog).getByLabelText('Connection Name *'), 'Supplier feed');
   await userEvent.type(within(dialog).getByLabelText('Host *'), 'sftp.supplier.example');
   await userEvent.type(within(dialog).getByLabelText('Username *'), 'feed');
   await userEvent.type(within(dialog).getByLabelText('Password *'), 'pw-123');
@@ -103,7 +103,7 @@ async function fillConnection(dialog: HTMLElement) {
 describe('SFTP sources page (S-009F)', () => {
   it('lists sources with status pills, target and the attention banner (AC-SFTP-UI-02)', async () => {
     open();
-    const table = await screen.findByRole('table', { name: 'SFTP sources' });
+    const table = await screen.findByRole('table', { name: 'SFTP Sources' });
     expect(within(table).getByText('Vendor invoices')).toBeInTheDocument();
     expect(within(table).getByText('vendor_user@sftp.company.com:22/incoming')).toBeInTheDocument();
     expect(within(table).getByText('Running')).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('SFTP sources page (S-009F)', () => {
 
   it('shows only SFTP rows in the activity table (AC-SFTP-UI-09)', async () => {
     open();
-    const table = await screen.findByRole('table', { name: 'SFTP activity' });
+    const table = await screen.findByRole('table', { name: 'SFTP Activity' });
     expect(within(table).getByText('/incoming/INV-001.pdf')).toBeInTheDocument();
     expect(within(table).queryByText('Folder row.')).toBeNull();
   });
@@ -132,8 +132,8 @@ describe('SFTP sources page (S-009F)', () => {
   it('shows an error with Try again when sources fail to load', async () => {
     listFails = true;
     open();
-    expect(await screen.findByText('SFTP sources unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(await screen.findByText('SFTP Sources Unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
   });
 
   it('deletes without requiring the name to be typed', async () => {
@@ -151,35 +151,35 @@ describe('SFTP sources page (S-009F)', () => {
   it('switches credential fields with the authentication method (AC-SFTP-UI-03)', async () => {
     const dialog = await openAddDialog();
     expect(within(dialog).getByLabelText('Password *')).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText('Private key file *')).toBeNull();
-    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication method *'), 'PrivateKey');
+    expect(within(dialog).queryByLabelText('Private Key File *')).toBeNull();
+    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication Method *'), 'PrivateKey');
     expect(within(dialog).queryByLabelText('Password *')).toBeNull();
-    expect(within(dialog).getByLabelText('Private key file *')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Key passphrase')).toBeInTheDocument();
-    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication method *'), 'PasswordAndKey');
+    expect(within(dialog).getByLabelText('Private Key File *')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Key Passphrase')).toBeInTheDocument();
+    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication Method *'), 'PasswordAndKey');
     expect(within(dialog).getByLabelText('Password *')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Private key file *')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Private Key File *')).toBeInTheDocument();
   });
 
   it('reads the private key file as text and sends it', async () => {
     const dialog = await openAddDialog();
-    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication method *'), 'PrivateKey');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Authentication Method *'), 'PrivateKey');
     const file = new File(['-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\n'], 'id_ed25519');
-    fireEvent.change(within(dialog).getByLabelText('Private key file *'), { target: { files: [file] } });
+    fireEvent.change(within(dialog).getByLabelText('Private Key File *'), { target: { files: [file] } });
     expect(await within(dialog).findByText('Selected: id_ed25519')).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText('Connection name *'), 'Key feed');
+    await userEvent.type(within(dialog).getByLabelText('Connection Name *'), 'Key feed');
     await userEvent.type(within(dialog).getByLabelText('Host *'), 'sftp.supplier.example');
     await userEvent.type(within(dialog).getByLabelText('Username *'), 'feed');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Test Connection' }));
     await within(dialog).findByText('Connection test passed.');
     expect((calls.find((c) => c.path === 'test')?.body as Record<string, unknown>).privateKey).toContain('BEGIN OPENSSH PRIVATE KEY');
   });
 
   it('shows the processed folder only for Move (AC-SFTP-UI-04)', async () => {
     const dialog = await openAddDialog();
-    expect(within(dialog).getByLabelText('Processed folder *')).toHaveValue('/processed');
+    expect(within(dialog).getByLabelText('Processed Folder *')).toHaveValue('/processed');
     await userEvent.selectOptions(within(dialog).getByLabelText('Action *'), 'Leave');
-    expect(within(dialog).queryByLabelText('Processed folder *')).toBeNull();
+    expect(within(dialog).queryByLabelText('Processed Folder *')).toBeNull();
     await userEvent.selectOptions(within(dialog).getByLabelText('Action *'), 'Delete');
     expect(within(dialog).getByText(/deleted from the SFTP server/)).toBeInTheDocument();
   });
@@ -189,8 +189,8 @@ describe('SFTP sources page (S-009F)', () => {
     await userEvent.type(within(dialog).getByLabelText('Host *'), 'sftp://x.example');
     await userEvent.clear(within(dialog).getByLabelText('Port *'));
     await userEvent.type(within(dialog).getByLabelText('Port *'), '70000');
-    await userEvent.clear(within(dialog).getByLabelText('Processed folder *'));
-    await userEvent.type(within(dialog).getByLabelText('Processed folder *'), '/incoming');
+    await userEvent.clear(within(dialog).getByLabelText('Processed Folder *'));
+    await userEvent.type(within(dialog).getByLabelText('Processed Folder *'), '/incoming');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(within(dialog).getByText('Enter the host name only, without sftp://.')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter a port number between 1 and 65535.')).toBeInTheDocument();
@@ -202,17 +202,17 @@ describe('SFTP sources page (S-009F)', () => {
     const dialog = await openAddDialog();
     await fillConnection(dialog);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await screen.findByRole('table', { name: 'SFTP sources' });
+    await screen.findByRole('table', { name: 'SFTP Sources' });
     expect(calls.find((c) => c.path === 'create')?.body).toMatchObject({ hostKeyFingerprint: null, enabled: false });
   });
 
   it('needs a new passing test after the host changes', async () => {
     const dialog = await openAddDialog();
     await fillConnection(dialog);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Test Connection' }));
     await within(dialog).findByText('Connection test passed.');
     await userEvent.type(within(dialog).getByLabelText('Host *'), 'x');
-    expect(within(dialog).getByRole('button', { name: 'Save & start' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Save and Start' })).toBeDisabled();
   });
 
   it('never shows saved secrets on edit and keeps them when untouched (AC-SFTP-UI-08)', async () => {
@@ -221,10 +221,10 @@ describe('SFTP sources page (S-009F)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit SFTP source' });
     expect(within(dialog).getByText('Saved')).toBeInTheDocument();
     expect(within(dialog).queryByLabelText('Password *')).not.toBeInstanceOf(HTMLInputElement);
-    await userEvent.clear(within(dialog).getByLabelText('Connection name *'));
-    await userEvent.type(within(dialog).getByLabelText('Connection name *'), 'Vendor invoices APAC');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    await screen.findByRole('table', { name: 'SFTP sources' });
+    await userEvent.clear(within(dialog).getByLabelText('Connection Name *'));
+    await userEvent.type(within(dialog).getByLabelText('Connection Name *'), 'Vendor invoices APAC');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+    await screen.findByRole('table', { name: 'SFTP Sources' });
     const put = calls.find((c) => c.method === 'PUT');
     expect(put?.path).toBe('s1');
     expect(put?.body).toMatchObject({ name: 'Vendor invoices APAC', password: null });

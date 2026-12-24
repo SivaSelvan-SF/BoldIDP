@@ -22,9 +22,9 @@ export function AuditPanel() {
 
   return (
     <>
-      <div className="bar" style={{ marginBottom: 8 }}>
-        <label>
-          Category{' '}
+      <div className="bar">
+        <label className="bar__field">
+          Category
           <DropDownListComponent width="180px" value={category} htmlAttributes={{ 'aria-label': 'Category' }}
             dataSource={[{ value: '', text: 'All' }, ...AUDIT_CATEGORIES.map((c) => ({ value: c, text: c }))]} fields={{ text: 'text', value: 'value' }}
             change={(args: { value?: unknown }) => { setCategory(String(args.value ?? '')); setPage(1); }} />

@@ -19,8 +19,8 @@ const CATEGORY_OPTIONS = ['Invoice', 'Purchase Order', 'Receipt', 'Identity Docu
 const EMPTY_REQUEST: CreateSchemaRequest = { name: '', category: '' };
 
 const labelStyle = { display: 'block', marginBottom: 6, fontWeight: 500 } as const;
-const helpStyle = { margin: '4px 0 0', fontSize: 12, color: '#6b7280' } as const;
-const fieldErrorStyle = { margin: '4px 0 0', fontSize: 12, color: '#b91c1c' } as const;
+const helpStyle = { margin: '4px 0 0', fontSize: 12, color: 'var(--bds-text-tertiary)' } as const;
+const fieldErrorStyle = { margin: '4px 0 0', fontSize: 12, color: 'var(--bds-text-error)' } as const;
 
 export function SchemaCreationDialog({ onLaunch, onCreated, open: controlledOpen, onClose }: { onLaunch: (workspaceRoute: string) => void; onCreated?: (schemaName: string) => void; open?: boolean; onClose?: () => void }) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -115,9 +115,9 @@ export function SchemaCreationDialog({ onLaunch, onCreated, open: controlledOpen
   return <>
     {!controlled && <ButtonComponent type="button" onClick={() => setOpen(true)}>New Schema</ButtonComponent>}
     {open && (
-      <ModalShell label="Create New Schema" width="640px">
+      <ModalShell label="Create New Schema" width="640px" onClose={creating ? undefined : handleCancel}>
         <form onSubmit={(e) => { e.preventDefault(); }} noValidate>
-          <h2>Create New Schema</h2>
+          <h2 style={{ margin: '0 0 20px' }}>Create New Schema</h2>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
             <div>
@@ -137,9 +137,9 @@ export function SchemaCreationDialog({ onLaunch, onCreated, open: controlledOpen
           </div>
 
           {serverErrors.length > 0 && (
-            <div role="alert" style={{ marginTop: 16, padding: 12, backgroundColor: '#fee2e2', borderRadius: 4, border: '1px solid #fecaca' }}>
+            <div role="alert" style={{ marginTop: 16, padding: 12, backgroundColor: 'var(--bds-bg-error-light)', borderRadius: 4, border: '1px solid var(--bds-border-error)' }}>
               {serverErrors.map((error, index) => (
-                <p key={`${error.fieldName ?? 'err'}-${index}`} style={{ margin: '0 0 4px 0', color: '#b91c1c' }}>{error.message}</p>
+                <p key={`${error.fieldName ?? 'err'}-${index}`} style={{ margin: '0 0 4px 0', color: 'var(--bds-text-error)' }}>{error.message}</p>
               ))}
             </div>
           )}

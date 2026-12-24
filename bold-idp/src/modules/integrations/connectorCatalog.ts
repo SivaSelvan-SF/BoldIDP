@@ -182,23 +182,6 @@ export const SOURCE_CONNECTORS: ConnectorDefinition[] = [
     ],
   },
   {
-    cardId: 'watched-folder',
-    title: 'Watched folder',
-    description: 'Path the API process can read',
-    icon: '📁',
-    side: 'source',
-    apiType: 'SharedFolder',
-    authMethod: 'None',
-    credentialPathField: '',
-    networkTeamRequest: 'Only if the path is a UNC share the API host cannot already see. Then SMB access is required.',
-    inputSummary: 'A folder path on the API host, plus optional file types.',
-    outputSummary: 'New files are imported as documents and can be moved to an archive subfolder.',
-    fields: [
-      { name: 'folderPath', label: 'Folder path', placeholder: '/var/idp/inbox', required: true, networkTeam: true, help: 'Path the API process can read. UNC paths need a network ticket.' },
-      { name: 'fileTypes', label: 'File types', placeholder: 'pdf,docx', required: false, networkTeam: false, help: 'Comma-separated.' },
-    ],
-  },
-  {
     cardId: 'network-drive',
     title: 'Network drive',
     description: 'UNC share',

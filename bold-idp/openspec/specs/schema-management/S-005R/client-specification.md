@@ -378,7 +378,7 @@ The tree is built from the server package manifest, so new artifact kinds appear
 
 Edits are held in the browser as a draft of the open artifact. **Save** sends the draft to the server. The server validates, versions and stores it, then returns the saved artifact and new versions. The client replaces its copy with the response. Validation errors and warnings from the server are listed in a panel under the editor and linked to the field or line they describe.
 
-Unsaved changes: leaving the artifact, switching package or closing the tab asks for confirmation.
+Unsaved changes: leaving the artifact, switching package or closing the tab asks for confirmation. So do a link in the side menu, the browser's Back and Forward buttons, and a reload. "Keep editing" keeps the page and every edit; "Discard changes" goes where the person was going.
 
 Concurrent edits: the Save request carries the version the editor loaded. A version conflict response shows "This package changed since you opened it" with **Reload**. Exact mechanism follows the server contract (Requested, section 14.3).
 

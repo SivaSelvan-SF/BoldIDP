@@ -31,7 +31,7 @@ export async function getDocumentClassification(documentId: string): Promise<Doc
   return documentClassificationSchema.parse(unwrapClassificationResponse(response));
 }
 
-export async function applyClassificationOverride(documentId: string, documentType: string): Promise<DocumentClassificationDto> {
+export async function applyClassificationOverride(documentId: string, documentType: string, reason: string): Promise<DocumentClassificationDto> {
   if (!documentId) {
     throw new Error('Document id is required');
   }
@@ -42,7 +42,7 @@ export async function applyClassificationOverride(documentId: string, documentTy
 
   const response = await requestJson<unknown>(API_ENDPOINTS.documents.classificationOverride(documentId), {
     method: 'POST',
-    body: JSON.stringify({ documentType }),
+    body: JSON.stringify({ documentType, reason: reason.trim() }),
   });
 
   return documentClassificationSchema.parse(unwrapClassificationResponse(response));

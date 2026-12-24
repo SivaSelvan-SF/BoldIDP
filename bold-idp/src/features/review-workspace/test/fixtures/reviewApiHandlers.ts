@@ -26,6 +26,7 @@ export const reviewApiUrl = {
   draft: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/draft`),
   approve: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/approve`),
   reject: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/reject`),
+  schema: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/schema`),
   assign: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/assign`),
   reassign: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/reassign`),
   audit: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/audit`),

@@ -6,9 +6,8 @@ import { getFieldAccentColor, getPageSize, toAnnotationBounds, type CoordinateUn
 import { navigateToPage } from '@/features/review-workspace/services/DocumentNavigationService';
 import { authorizationHeader } from '@/services/httpBase';
 import { useDocumentDownload } from './documentWorkspaceHelpers';
+import { PDF_VIEWER_RESOURCE_URL } from '@/shared/syncfusion/pdfViewerResourceUrl';
 
-const rawPdfViewerResourceUrl = import.meta.env.VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL as string | undefined;
-const pdfViewerResourceUrl = rawPdfViewerResourceUrl && rawPdfViewerResourceUrl.trim() !== '' ? rawPdfViewerResourceUrl : undefined;
 
 export type FieldLocation = { pageNumber: number; x: number; y: number; width: number; height: number };
 
@@ -178,7 +177,7 @@ export function PdfViewerSurface({ documentUrl, documentId, documentName, onText
   if (state.status === 'error') {
     return (
       <div className="document-viewer__pdf-shell document-viewer__pdf-error" role="alert">
-        <h3>Unable to load document.</h3>
+        <h3>Unable to Load Document.</h3>
         <p className="muted">The original file could not be retrieved.</p>
         <div className="document-viewer__command-bar">
           <ButtonComponent type="button" cssClass="button" onClick={retry}>Retry</ButtonComponent>
@@ -196,7 +195,7 @@ export function PdfViewerSurface({ documentUrl, documentId, documentName, onText
         documentPath={state.data}
         enableNavigationToolbar={false}
         toolbarSettings={{ showTooltip: true, toolbarItems: ['PageNavigationTool', 'MagnificationTool'] }}
-        resourceUrl={pdfViewerResourceUrl ?? 'https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib'}
+        resourceUrl={PDF_VIEWER_RESOURCE_URL}
         documentLoad={handleDocumentLoad}
         annotationSelect={handleAnnotationSelect}
         textSelectionEnd={(args: { textContent?: string }) => { if (args?.textContent) onTextSelected(args.textContent); }}

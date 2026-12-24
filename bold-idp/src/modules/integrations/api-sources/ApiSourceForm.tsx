@@ -23,7 +23,7 @@ export function ApiSourceForm({ draft, errors, readOnly, isNew, saving, maxPages
   const ipCount = ipLines(draft.allowedIpRanges).length;
   return (
     <section className="card" aria-labelledby="api-source-config">
-      <h2 id="api-source-config">1. Configure source</h2>
+      <h2 id="api-source-config">1. Configure Source</h2>
       <p className="muted">How Bold IDP receives documents from this system.</p>
       <div className="api-source-form">
         <div>
@@ -35,23 +35,23 @@ export function ApiSourceForm({ draft, errors, readOnly, isNew, saving, maxPages
 
         <div className="api-source-section">
           <b>Authentication</b>
-          <div className="api-source-fixed"><span><b>API key</b> in the <code>X-Api-Key</code> header</span></div>
+          <div className="api-source-fixed"><span><b>API Key</b> in the <code>X-Api-Key</code> header</span></div>
           <small className="muted">Generated after saving and scoped to this source only.</small>
-          <SfCheckBox label="Require HMAC signature" id="as-signing" checked={draft.signingEnabled} disabled={readOnly} onChange={(e) => onChange({ signingEnabled: e.target.checked })} />
+          <SfCheckBox label="Require HMAC Signature" id="as-signing" checked={draft.signingEnabled} disabled={readOnly} onChange={(e) => onChange({ signingEnabled: e.target.checked })} />
           <small className="muted">
             Callers also sign each request body with HMAC-SHA256 and send <code>X-Timestamp</code> and <code>X-Signature</code>. Requests older than 5 minutes are refused.
           </small>
         </div>
 
         <div>
-          <label htmlFor="as-size">Max file size (MB)</label>
+          <label htmlFor="as-size">Max File Size (MB)</label>
           <SfInput id="as-size" type="number" min={1} max={100} step={1} value={draft.maxFileSizeMb} disabled={readOnly}
             aria-invalid={!!errors.maxFileSizeMb} aria-describedby="as-size-help" onChange={(e) => onChange({ maxFileSizeMb: e.target.value })} />
           <Help id="as-size-help" error={errors.maxFileSizeMb} text="1 to 100 MB." />
         </div>
 
         <div className="api-source-section">
-          <b>Accepted files</b>
+          <b>Accepted Files</b>
           <div className="api-source-badges">{FILE_TYPES.map((t) => <span key={t} className="pill p-ok">{t}</span>)}</div>
           <small className="muted">
             Send one file per request as <code>multipart/form-data</code> in the field <code>file</code>. Up to {maxPages} pages per document.
@@ -62,7 +62,7 @@ export function ApiSourceForm({ draft, errors, readOnly, isNew, saving, maxPages
           <div className="review-dialog__actions">
             <ButtonComponent type="button" cssClass="secondary-button" onClick={onCancel}>Cancel</ButtonComponent>
             <ButtonComponent type="button" cssClass="button primary" disabled={saving || draft.name.trim().length < 3} onClick={onSave}>
-              {isNew ? 'Save & generate credentials' : 'Save changes'}
+              {isNew ? 'Save & Generate Credentials' : 'Save Changes'}
             </ButtonComponent>
           </div>
         ) : null}

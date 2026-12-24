@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { getDashboardDocuments, getProcessingStages, subscribeToDocumentRepositoryChanges } from '@/services/document.service';
 import type { MockDocument } from '@/services/mockData';
 import { subscribeToLiveDocumentRefresh } from '@/services/liveDocumentActivity';
-import { LoadingState } from '@/shared/components/StateViews';
+import { EmptyState, LoadingState } from '@/shared/components/StateViews';
+import { humanizeStatus } from '@/modules/processing-status/humanize';
 
 export function ProcessingStatusPage() {
   const [stages, setStages] = useState<string[] | null>(null);
@@ -39,37 +40,45 @@ export function ProcessingStatusPage() {
   }, []);
 
   if (!stages || !documents) {
-    return <LoadingState title="Loading processing status" description="Fetching mock lifecycle data." />;
+    return <LoadingState title="Loading Processing Status" description="Fetching mock lifecycle data." />;
   }
 
-  const queuedCount = documents.filter((document) => document.status === 'Queued').length;
-  const processingCount = documents.filter((document) => document.status === 'Processing').length;
-  const completedCount = documents.filter((document) => document.status === 'Completed').length;
-  const reviewCount = documents.filter((document) => document.status !== 'Completed').length;
+  // The server list can arrive as `{ items: [...] }` and with `documentStatus` / `extractionConfidence`; read both shapes so the page never crashes or shows empty values.
+  const stageNames: string[] = Array.isArray(stages) ? stages : ((stages as unknown as { items?: string[] }).items ?? []);
+  const statusOf = (document: MockDocument) => document.status ?? document.documentStatus ?? 'Queued';
+  const confidenceOf = (document: MockDocument) => {
+    const value = document.confidence ?? (document as unknown as { extractionConfidence?: number }).extractionConfidence;
+    return typeof value === 'number' ? `${value}%` : '—';
+  };
+  const queuedCount = documents.filter((document) => statusOf(document) === 'Queued').length;
+  const processingCount = documents.filter((document) => statusOf(document) === 'Processing').length;
+  const completedCount = documents.filter((document) => statusOf(document) === 'Completed').length;
+  const reviewCount = documents.filter((document) => statusOf(document) !== 'Completed').length;
 
   return (
     <div className="panel card">
-      <div className="badge">Processing lifecycle</div>
-      <h1>Review queue</h1>
+      <div className="badge">Processing Lifecycle</div>
+      <h1>Review Queue</h1>
       <p className="muted">Live health of every document stage in the prototype reference.</p>
+      {documents.length === 0 ? <EmptyState title="No Documents" description="There are no documents in the queue yet." /> : null}
       <div className="queue-monitor">
         {documents.map((document) => (
           <div key={document.documentId} className="queue-monitor__row">
             <strong>{document.fileName}</strong>
-            <span>{document.status}</span>
-            <span>{document.confidence}%</span>
+            <span>{humanizeStatus(statusOf(document))}</span>
+            <span>{confidenceOf(document)}</span>
           </div>
         ))}
       </div>
-      <div className="grid k4" style={{ margin: '12px 0 16px' }}>
-        <div className="card kpi"><div className="l">Queued</div><div className="v" style={{ fontSize: 22 }}>{queuedCount}</div></div>
-        <div className="card kpi"><div className="l">Processing</div><div className="v" style={{ fontSize: 22 }}>{processingCount}</div></div>
-        <div className="card kpi"><div className="l">Completed</div><div className="v" style={{ fontSize: 22 }}>{completedCount}</div></div>
-        <div className="card kpi"><div className="l">Review pending</div><div className="v" style={{ fontSize: 22 }}>{reviewCount}</div></div>
+      <div className="grid k4 processing-kpis">
+        <div className="card kpi"><div className="l">Queued</div><div className="v">{queuedCount}</div></div>
+        <div className="card kpi"><div className="l">Processing</div><div className="v">{processingCount}</div></div>
+        <div className="card kpi"><div className="l">Completed</div><div className="v">{completedCount}</div></div>
+        <div className="card kpi"><div className="l">Review Pending</div><div className="v">{reviewCount}</div></div>
       </div>
       <div className="stage-list">
-        {stages.map((stage, index) => (
-          <div key={stage} className={`stage-item ${index === stages.length - 1 ? 'active' : ''}`}>
+        {stageNames.map((stage, index) => (
+          <div key={stage} className={`stage-item ${index === stageNames.length - 1 ? 'active' : ''}`}>
             {stage}
           </div>
         ))}

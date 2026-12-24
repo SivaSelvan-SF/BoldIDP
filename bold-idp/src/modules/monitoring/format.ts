@@ -47,8 +47,8 @@ export function formatSeconds(seconds: number | null | undefined): string {
 /** Bar colour for a field's correction share (R10.2). */
 export function correctionColor(share: number | null): string | undefined {
   if (share === null) return undefined;
-  if (share >= 25) return 'var(--bad)';
-  if (share >= 10) return 'var(--warn)';
+  if (share >= 25) return 'var(--bds-text-error)';
+  if (share >= 10) return 'var(--bds-text-warning)';
   return undefined;
 }
 

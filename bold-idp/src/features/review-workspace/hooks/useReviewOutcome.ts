@@ -2,17 +2,18 @@
 // Gated on Review.Work + lock ownership. Terminal success -> refetch queue + stats + workspace.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { approveReview, rejectReview } from '../api/reviewApi';
+import { approveReview, chooseReviewSchema, rejectReview } from '../api/reviewApi';
 import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
 import { refreshAfterReviewOutcome } from './reviewCompletion';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
 import { causeFromLockReason, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
-import type { ApproveReviewRequest, RejectReviewRequest } from '../types/review';
+import type { ApproveReviewRequest, ChooseReviewSchemaRequest, RejectReviewRequest } from '../types/review';
 
 export type OutcomeAction =
   | { kind: 'approved' }
   | { kind: 'rejected' }
+  | { kind: 'picked'; schemaName: string; reprocessing: boolean }
   | { kind: 'validation'; fieldErrors: Array<{ field: string; message: string; code: string }>; unmatched: Array<{ field: string; message: string; code: string }>; detail?: string; ruleIssues?: Array<{ fieldName: string; ruleId: string; code: string; severity: string; message: string }> } // §14.4 422
   | { kind: 'conflict'; currentStatus?: string } // §14.4 409
   | { kind: 'lock-lost'; reason?: string; lockedByName?: string } // §14.4 423
@@ -104,6 +105,28 @@ export function useReviewOutcome(reviewId: string | undefined) {
     },
   });
 
+  // 0001: another schema than the current one replaces this review, so it ends here like an approve or reject.
+  const pickSchema = useMutation({
+    mutationFn: async (request: ChooseReviewSchemaRequest) => {
+      if (!reviewId) throw new Error('reviewId is required');
+      return chooseReviewSchema(reviewId, { ...lockSessionFields(), ...request, correlationId: request.correlationId ?? newCorrelationId() });
+    },
+    onSuccess: async (res) => {
+      if (res.data.reprocessing) dispatch(reviewSessionActions.outcomeCompleted());
+      await invalidate();
+    },
+  });
+
+  const submitPickSchema = async (request: ChooseReviewSchemaRequest): Promise<OutcomeAction | null> => {
+    if (!canAct) return null;
+    try {
+      const { data } = await pickSchema.mutateAsync(request);
+      return { kind: 'picked', schemaName: data.schemaName, reprocessing: data.reprocessing };
+    } catch (error) {
+      return mapError(error);
+    }
+  };
+
   const submitApprove = async (request: ApproveReviewRequest): Promise<OutcomeAction | null> => {
     if (!canAct) return null;
     try {
@@ -126,7 +149,9 @@ export function useReviewOutcome(reviewId: string | undefined) {
 
   return {
     canAct,
-    submitting: approve.isPending || reject.isPending,
+    submitting: approve.isPending || reject.isPending || pickSchema.isPending,
+    pickingSchema: pickSchema.isPending,
+    submitPickSchema,
     submitApprove,
     submitReject,
   };

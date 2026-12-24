@@ -50,6 +50,12 @@ describe('review form model', () => {
     expect(shown).toEqual([['InvoiceNumber', true], ['DueDate', true], ['PaymentTerms', false], ['LineItems', true], ['Payment', true], ['Shipping', false]]);
   });
 
+  it('shows a table with no extracted rows only when it is required', () => {
+    const empty = (required: boolean) => buildFormModel([{ ...leaf('LineItems', 'Line Items', required, 'table'), children: [leaf('LineItems.Amount', 'Amount')] }], []).nodes[0];
+    expect(isNodeShown(empty(false))).toBe(false);
+    expect(isNodeShown(empty(true))).toBe(true);
+  });
+
   it('labels a table cell with its table and row', () => {
     expect(rowLabel('Line Items', 'Row', 2, 'Amount')).toBe('Line Items · Row 2 · Amount');
   });
@@ -66,14 +72,14 @@ describe('review form model', () => {
   });
 });
 
-function Harness({ fields = FIELDS, issues = ISSUES, onValidate, onAddRow, onDeleteRow }: { fields?: ReviewFieldCard[]; issues?: ReviewValidationIssue[]; onValidate?: (f: ReviewFieldCard) => void; onAddRow?: (t: string) => void; onDeleteRow?: (t: string, r: number, p: number) => void }) {
+function Harness({ fields = FIELDS, issues = ISSUES, structure = STRUCTURE, onValidate, onAddRow, onDeleteRow }: { fields?: ReviewFieldCard[]; issues?: ReviewValidationIssue[]; structure?: ReviewSchemaNode[]; onValidate?: (f: ReviewFieldCard) => void; onAddRow?: (t: string) => void; onDeleteRow?: (t: string, r: number, p: number) => void }) {
   const [state, setState] = useState(fields);
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <>
       <ExtractionReviewPanel
         fields={state}
-        structure={STRUCTURE}
+        structure={structure}
         issues={issues}
         selectedFieldId={selected}
         editable
@@ -159,7 +165,7 @@ describe('ExtractionReviewPanel review pane', () => {
   it('has a Validate all button that validates every cell still needing review', () => {
     const onValidate = vi.fn();
     render(<Harness onValidate={onValidate} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Validate all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Validate All' }));
     expect(onValidate).toHaveBeenCalled();
   });
 
@@ -167,17 +173,18 @@ describe('ExtractionReviewPanel review pane', () => {
     const onAddRow = vi.fn();
     const onDeleteRow = vi.fn();
     render(<Harness onAddRow={onAddRow} onDeleteRow={onDeleteRow} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Add row' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Row' }));
     expect(onAddRow).toHaveBeenCalledWith('LineItems');
     fireEvent.click(screen.getByRole('button', { name: 'Delete row 2' }));
     expect(onDeleteRow).toHaveBeenCalledWith('LineItems', 2, 2);
   });
 
-  it('shows a table with no rows so a row can be added', () => {
+  it('shows a required table with no rows so a row can be added', () => {
     const onAddRow = vi.fn();
-    render(<Harness fields={FIELDS.filter((f) => !f.schemaPath?.startsWith('LineItems'))} issues={[]} onAddRow={onAddRow} />);
+    const structure = STRUCTURE.map((n) => (n.path === 'LineItems' ? { ...n, required: true } : n));
+    render(<Harness fields={FIELDS.filter((f) => !f.schemaPath?.startsWith('LineItems'))} structure={structure} issues={[]} onAddRow={onAddRow} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '+ Add row' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Row' }));
     expect(onAddRow).toHaveBeenCalled();
   });
 
@@ -233,7 +240,7 @@ describe('ExtractionReviewPanel review pane', () => {
     render(<Harness issues={issues} />);
     const visited: (string | null)[] = [];
     for (let i = 0; i < 4; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next error' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Next Error' }));
       visited.push(screen.getByTestId('selected').textContent);
     }
     expect(new Set(visited).size).toBeGreaterThan(2);
@@ -243,7 +250,7 @@ describe('ExtractionReviewPanel review pane', () => {
     render(<Harness />);
     const visited: (string | null)[] = [];
     for (let i = 0; i < 3; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next error' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Next Error' }));
       visited.push(screen.getByTestId('selected').textContent);
     }
     expect(visited).toEqual(['f7', 'f1', 'f8']);

@@ -78,8 +78,8 @@ function tryRules(rules: AdvancedRules, sample: string): { keywords: string[]; p
   return { keywords, patterns, phrases };
 }
 
-const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid #e5e7eb' } as const;
-const input = { border: '1px solid #e1e8f0', borderRadius: 8, padding: '6px 8px', background: '#f4f7fb' } as const;
+const sectionStyle = { marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--bds-border-secondary)' } as const;
+const input = { border: '1px solid var(--bds-border-secondary)', borderRadius: 8, padding: '6px 8px', background: 'var(--bds-bg-secondary)' } as const;
 const removeStyle = { padding: '4px 8px' } as const;
 
 export function ClassifierAdvancedRules({ content, documentType, editable, onChange }: {
@@ -113,7 +113,7 @@ export function ClassifierAdvancedRules({ content, documentType, editable, onCha
       <div className="chips" aria-label="Keywords" role="list" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {rules.keywords.length === 0 && <span className="note">No keywords yet.</span>}
         {rules.keywords.map((item) => (
-          <span key={item} role="listitem" className="pill" style={{ background: '#eef3f9', color: '#5a6b7f', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span key={item} role="listitem" className="pill" style={{ background: 'var(--bds-bg-secondary)', color: 'var(--bds-text-tertiary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             {item}
             <button type="button" aria-label={`Remove ${item}`} disabled={!editable} style={{ border: 0, background: 'none', cursor: 'pointer', color: 'inherit' }}
               onClick={() => write({ keywords: rules.keywords.filter((value) => value !== item) })}>✕</button>

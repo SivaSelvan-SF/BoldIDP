@@ -1,0 +1,259 @@
+/*
+ * Bold IDP design tokens: BDS (BoldProducts Design System) only.
+ * Light values live in :root; dark values in :root[data-theme='dark'] and the prefers-color-scheme block.
+ * app-overrides.css and every page stylesheet read only --bds-* tokens.
+ */
+
+/*
+ * BDS (BoldProducts Design System) tokens.
+ * Chain: component token -> semantic token -> primitive token -> raw value.
+ * Components read --bds-* tokens only (bds-components.css and every page stylesheet).
+ * Source: bds-theme/knowledge/tokens/primitive.md, foundations/typography.md, components/buttons/buttons.md. Values the
+ * spec does not give (shadows, focus rings, brand solid fill) use the nearest conventional values.
+ */
+:root {
+  /* Primitive: spacing (primitive.md aliases) */
+  --bds-spacing-none: 0;
+  --bds-spacing-xxs: 2px;
+  --bds-spacing-xs: 4px;
+  --bds-spacing-sm: 6px;
+  --bds-spacing-md: 8px;
+  --bds-spacing-lg: 12px;
+  --bds-spacing-xl: 16px;
+  --bds-spacing-2xl: 20px;
+  --bds-spacing-3xl: 24px;
+  --bds-spacing-4xl: 32px;
+  --bds-spacing-5xl: 40px;
+  --bds-spacing-6xl: 48px;
+  --bds-spacing-7xl: 64px;
+  --bds-spacing-8xl: 80px;
+  --bds-spacing-9xl: 96px;
+  --bds-spacing-10xl: 128px;
+  --bds-spacing-11xl: 160px;
+
+  /* Primitive: radius */
+  --bds-radius-none: 0;
+  --bds-radius-xxs: 2px;
+  --bds-radius-xs: 4px;
+  --bds-radius-sm: 6px;
+  --bds-radius-md: 8px;
+  --bds-radius-lg: 10px;
+  --bds-radius-xl: 12px;
+  --bds-radius-2xl: 16px;
+  --bds-radius-3xl: 20px;
+  --bds-radius-4xl: 24px;
+  --bds-radius-full: 9999px;
+
+  /* Primitive: container and widths */
+  --bds-container-padding-mobile: var(--bds-spacing-xl);
+  --bds-container-padding-desktop: var(--bds-spacing-4xl);
+  --bds-container-max-width-desktop: 1280px;
+  --bds-paragraph-max-width: 720px;
+  --bds-width-xxs: 320px;
+  --bds-width-xs: 384px;
+  --bds-width-sm: 480px;
+  --bds-width-md: 560px;
+  --bds-width-lg: 640px;
+  --bds-width-xl: 768px;
+  --bds-width-2xl: 1024px;
+  --bds-width-3xl: 1280px;
+
+  /* Primitive: typography (Inter, text scale from typography.md) */
+  --bds-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bds-text-xs: 12px;
+  --bds-text-xs-lh: 18px;
+  --bds-text-sm: 14px;
+  --bds-text-sm-lh: 20px;
+  --bds-text-md: 16px;
+  --bds-text-md-lh: 24px;
+  --bds-text-lg: 18px;
+  --bds-text-lg-lh: 28px;
+  --bds-text-xl: 20px;
+  --bds-text-xl-lh: 30px;
+  --bds-display-xs: 24px;
+  --bds-display-xs-lh: 32px;
+  --bds-display-sm: 30px;
+  --bds-display-sm-lh: 38px;
+  --bds-display-md: 36px;
+  --bds-display-md-lh: 44px;
+  --bds-weight-regular: 400;
+  --bds-weight-medium: 500;
+  --bds-weight-semibold: 600;
+  --bds-weight-bold: 700;
+
+  /* Primitive: brand solid fill (see header note) */
+  --bds-brand-solid: #0450cc;
+  --bds-brand-solid-hover: #033da0;
+
+  /* Semantic: text */
+  --bds-text-primary: #101828;
+  --bds-text-secondary: #344054;
+  --bds-text-tertiary: #475467;
+  --bds-text-disabled: #667085;
+  --bds-text-on-brand: #ffffff;
+  --bds-text-on-accent: #ffffff;
+  --bds-text-brand: #0450cc;
+  --bds-text-brand-strong: #033da0;
+  --bds-fg-brand: #0565ff;
+  --bds-text-error: #d92c20;
+  --bds-text-warning: #b54708;
+  --bds-text-success: #067647;
+
+  /* Semantic: background */
+  --bds-bg-primary: #ffffff;
+  --bds-bg-secondary: #f9fafb;
+  --bds-bg-tertiary: #f2f4f7;
+  --bds-bg-disabled: #f2f4f7;
+  --bds-bg-brand-solid: var(--bds-brand-solid);
+  --bds-bg-brand-solid-hover: var(--bds-brand-solid-hover);
+  --bds-bg-brand-light: #eef4ff;
+  --bds-bg-brand-secondary: #dbe8ff;
+  --bds-bg-error-light: #fef2f1;
+  --bds-bg-error-solid: #d92c20;
+  --bds-bg-warning-light: #fff9eb;
+  --bds-bg-success-light: #ecfcf2;
+  --bds-bg-overlay: rgba(14, 26, 43, 0.45);
+
+  /* Semantic: border and focus */
+  --bds-border-primary: #d0d5dd;
+  --bds-border-secondary: #eaecf0;
+  --bds-border-disabled: #eaecf0;
+  --bds-border-brand: #0565ff;
+  --bds-border-error: #d92c20;
+  --bds-border-success: #abefc6;
+  --bds-border-warning: #fec84b;
+  --bds-focus-ring: 0 0 0 2px var(--bds-bg-primary), 0 0 0 4px var(--bds-border-brand);
+  --bds-focus-ring-error: 0 0 0 3px rgba(217, 44, 32, 0.24);
+
+  /* Grid (BoldDesk reference): header 32px, row 44px, cell padding 12px, 1px border, 8px radius */
+  --bds-grid-header-height: 32px;
+  --bds-grid-row-height: 44px;
+  --bds-grid-cell-padding-x: var(--bds-spacing-lg);
+  --bds-grid-radius: var(--bds-radius-md);
+
+  /* Semantic: elevation */
+  --bds-shadow-xs: 0 1px 2px rgba(14, 26, 43, 0.05);
+  --bds-shadow-sm: 0 1px 2px rgba(14, 26, 43, 0.06), 0 2px 8px rgba(14, 26, 43, 0.04);
+  --bds-shadow-md: 0 2px 4px rgba(14, 26, 43, 0.05), 0 8px 24px rgba(14, 26, 43, 0.07);
+  --bds-shadow-lg: 0 4px 8px rgba(14, 26, 43, 0.05), 0 20px 48px rgba(14, 26, 43, 0.12);
+
+  /* Size scale (buttons.md): S 24, M 32, L 36, XL 40. Icon sizes follow init-ds guidance (buttons.md lists 10px by mistake). */
+  --bds-control-height-s: 24px;
+  --bds-control-height-m: 32px;
+  --bds-control-height-l: 36px;
+  --bds-control-height-xl: 40px;
+  --bds-control-padding-x-s: 14px;
+  --bds-control-padding-x-m: var(--bds-spacing-xl);
+  --bds-control-padding-x-l: 14px;
+  --bds-control-padding-x-xl: var(--bds-spacing-xl);
+  --bds-control-radius-s: var(--bds-radius-sm);
+  --bds-control-radius-m: var(--bds-radius-sm);
+  --bds-control-radius-l: var(--bds-radius-md);
+  --bds-control-radius-xl: var(--bds-radius-md);
+  --bds-control-icon-s: 16px;
+  --bds-control-icon-m: 16px;
+  --bds-control-icon-l: 20px;
+  --bds-control-icon-xl: 20px;
+  --bds-control-gap: var(--bds-spacing-md);
+  --bds-transition: 150ms ease;
+  --bds-z-dropdown: 20;
+  --bds-z-overlay: 1000;
+  --bds-drawer-width: 560px;
+  --bds-font-mono: 'Roboto Mono', ui-monospace, Menlo, monospace;
+
+  /* Active size: the .bds-size-* classes override these */
+  --bds-control-height: var(--bds-control-height-m);
+  --bds-control-padding-x: var(--bds-control-padding-x-m);
+  --bds-control-radius: var(--bds-control-radius-m);
+  --bds-control-icon: var(--bds-control-icon-m);
+  --bds-control-font-size: var(--bds-text-sm);
+  --bds-control-line-height: var(--bds-text-sm-lh);
+}
+
+/* Dark theme: tokens with their own dark value. */
+:root[data-theme='dark'] {
+  --bds-focus-ring-error: 0 0 0 3px rgba(255, 138, 128, 0.3);
+  --bds-text-on-accent: #06142e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bds-focus-ring-error: 0 0 0 3px rgba(255, 138, 128, 0.3);
+    --bds-text-on-accent: #06142e;
+  }
+}
+
+/* BDS dark values. */
+:root[data-theme='dark'] {
+  --bds-text-primary: #e8eef6;
+  --bds-text-secondary: #b6c4d4;
+  --bds-text-tertiary: #93a4b8;
+  --bds-text-disabled: #93a4b8;
+  --bds-text-brand: #3b7af0;
+  --bds-text-brand-strong: #8ab4ff;
+  --bds-fg-brand: #4d8dff;
+  --bds-text-error: #ff8a80;
+  --bds-text-warning: #f0b85a;
+  --bds-text-success: #4fd1a0;
+  --bds-bg-primary: #121b28;
+  --bds-bg-secondary: #0b121c;
+  --bds-bg-tertiary: #182333;
+  --bds-bg-disabled: #182333;
+  --bds-bg-brand-light: #132a4f;
+  --bds-bg-brand-secondary: #1b3a6b;
+  --bds-bg-error-light: #4a1d1b;
+  --bds-bg-error-solid: #b42318;
+  --bds-bg-warning-light: #3b2d10;
+  --bds-bg-success-light: #10392d;
+  --bds-bg-overlay: rgba(0, 0, 0, 0.65);
+  --bds-border-primary: #33465f;
+  --bds-border-secondary: #243245;
+  --bds-border-disabled: #243245;
+  --bds-border-brand: #4d8dff;
+  --bds-border-error: #ff8a80;
+  --bds-border-success: #2a6b52;
+  --bds-border-warning: #7a5a1f;
+  --bds-focus-ring: 0 0 0 2px var(--bds-bg-primary), 0 0 0 4px var(--bds-border-brand);
+  --bds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --bds-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --bds-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.5), 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bds-text-primary: #e8eef6;
+    --bds-text-secondary: #b6c4d4;
+    --bds-text-tertiary: #93a4b8;
+    --bds-text-disabled: #93a4b8;
+    --bds-text-brand: #3b7af0;
+    --bds-text-brand-strong: #8ab4ff;
+    --bds-fg-brand: #4d8dff;
+    --bds-text-error: #ff8a80;
+    --bds-text-warning: #f0b85a;
+    --bds-text-success: #4fd1a0;
+    --bds-bg-primary: #121b28;
+    --bds-bg-secondary: #0b121c;
+    --bds-bg-tertiary: #182333;
+    --bds-bg-disabled: #182333;
+    --bds-bg-brand-light: #132a4f;
+    --bds-bg-brand-secondary: #1b3a6b;
+    --bds-bg-error-light: #4a1d1b;
+    --bds-bg-error-solid: #b42318;
+    --bds-bg-warning-light: #3b2d10;
+    --bds-bg-success-light: #10392d;
+    --bds-bg-overlay: rgba(0, 0, 0, 0.65);
+    --bds-border-primary: #33465f;
+    --bds-border-secondary: #243245;
+    --bds-border-disabled: #243245;
+    --bds-border-brand: #4d8dff;
+    --bds-border-error: #ff8a80;
+  --bds-border-success: #2a6b52;
+  --bds-border-warning: #7a5a1f;
+    --bds-focus-ring: 0 0 0 2px var(--bds-bg-primary), 0 0 0 4px var(--bds-border-brand);
+    --bds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --bds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --bds-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --bds-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.5), 0 20px 48px rgba(0, 0, 0, 0.45);
+  }
+}

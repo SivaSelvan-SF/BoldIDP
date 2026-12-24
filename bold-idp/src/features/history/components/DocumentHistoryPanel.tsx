@@ -29,6 +29,9 @@ export function DocumentHistoryPanel({ documentId, open, onClose, lifecycleStage
   const [filters, setFilters] = useState<HistoryFilterState>(DEFAULT_HISTORY_FILTERS);
   const history = useDocumentHistory(documentId, filters, open);
   const opener = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const refocusTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => { setFilters(DEFAULT_HISTORY_FILTERS); }, [documentId]);
   const lastLocation = useRef({ pathname, documentId });
@@ -60,13 +63,21 @@ export function DocumentHistoryPanel({ documentId, open, onClose, lifecycleStage
 
   useEffect(() => {
     if (!open) return undefined;
+    window.clearTimeout(refocusTimer.current);
     opener.current = document.activeElement;
     const root = () => document.getElementById('shared-history-sidebar');
-    root()?.querySelector<HTMLElement>('button')?.focus();
+    // The Syncfusion sidebar renders its content a moment after opening on the first load, so retry for a short while.
+    let tries = 0;
+    const focusTimer = window.setInterval(() => {
+      const first = root()?.querySelector<HTMLElement>('button');
+      if (first) first.focus();
+      if (root()?.contains(document.activeElement)) window.clearInterval(focusTimer);
+      else if (++tries > 100) window.clearInterval(focusTimer);
+    }, 50);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (document.querySelector('.e-popup-open')) return; // close the open dropdown / menu first
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -81,10 +92,14 @@ export function DocumentHistoryPanel({ documentId, open, onClose, lifecycleStage
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      window.clearInterval(focusTimer);
       document.removeEventListener('keydown', onKey);
-      (opener.current as HTMLElement | null)?.focus?.();
+      const target = opener.current as HTMLElement | null;
+      target?.focus?.();
+      // The PDF viewer can take focus back right after the drawer closes, so focus the opener again once it settles.
+      refocusTimer.current = window.setTimeout(() => target?.focus?.(), 150);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const usingFallback = history.isError && Boolean(fallbackEvents?.length);
   const baseline = usingFallback ? (fallbackEvents as DocumentHistoryEvent[]) : history.allEvents;

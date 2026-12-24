@@ -9,7 +9,7 @@ describe('IntegrationsPage (All sources)', () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><IntegrationsPage /></MemoryRouter></QueryClientProvider>);
     expect(screen.getByRole('heading', { level: 1, name: 'Integrations' })).toBeInTheDocument();
     expect(screen.getByText('Manage document sources and export destinations.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Source health' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Source Health' })).toBeInTheDocument();
 
     // Links to the source types, Destinations, Deliveries and Environment variables now live in the side navigation.
     expect(screen.queryByRole('tablist')).toBeNull();

@@ -1,11 +1,14 @@
 // What happens after a review is completed (approved) or rejected: refresh everything that shows the document,
 // tell the reviewer, and return them to the Review Queue so they can continue with the next item.
 
-import type { QueryClient } from '@tanstack/react-query';
+import { hashKey, type QueryClient } from '@tanstack/react-query';
 import { notifyDocumentRepositoryChanged } from '@/services/document.service';
 import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 
 export type ReviewOutcomeKind = 'approved' | 'rejected';
+
+/** Shown in the queue after another schema was picked. */
+export const schemaPickedMessage = (schemaName: string) => `${schemaName} was picked. The document is being matched again and gets a new review.`;
 
 export const COMPLETION_MESSAGES: Record<ReviewOutcomeKind, string> = {
   approved: 'Document completed successfully.',
@@ -27,10 +30,14 @@ const REFRESH_KEYS: ReadonlyArray<readonly string[]> = [
 ];
 
 export async function refreshAfterReviewOutcome(queryClient: QueryClient, reviewId?: string) {
-  if (reviewId) await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
-  await Promise.all(REFRESH_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey: [...queryKey] })));
-  // The Dashboard and the sidebar keep their own copy of the documents; this reloads them without a page refresh.
-  notifyDocumentRepositoryChanged();
+  // Each query once: the ['reviews'] prefix also matches this review's workspace, which is reloaded on its own.
+  const workspaceKey = reviewId ? hashKey(reviewQueryKeys.workspace(reviewId)) : null;
+  await Promise.all([
+    ...(reviewId ? [queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) })] : []),
+    ...REFRESH_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey: [...queryKey], predicate: (query) => query.queryHash !== workspaceKey })),
+  ]);
+  // The Dashboard keeps its own copy of the documents; this reloads it, and the pipeline figures, without a page refresh.
+  notifyDocumentRepositoryChanged({ reviewDataRefreshed: true });
 }
 
 /** Queue URL, keeping the filter/search/page the reviewer came from when it is known. */
@@ -75,10 +82,10 @@ export function saveDraftNotice(outcome: { kind: string; reason?: string; locked
  */
 export function outcomeErrorMessage(
   result: { kind: string; [key: string]: unknown } | null,
-  action: ReviewOutcomeKind,
+  action: ReviewOutcomeKind | 'picked',
 ): string | null {
   if (!result || result.kind === action) return null;
-  const verb = action === 'approved' ? 'approve' : 'reject';
+  const verb = action === 'approved' ? 'approve' : action === 'rejected' ? 'reject' : 'pick a schema for';
   switch (result.kind) {
     case 'validation': {
       const unmatched = (result.unmatched as Array<{ message?: string }> | undefined) ?? [];

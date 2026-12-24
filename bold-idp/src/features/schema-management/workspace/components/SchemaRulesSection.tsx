@@ -74,7 +74,7 @@ export function validateSchemaRules(content: unknown): string[] {
 }
 
 // Same header and row look as the schema fields table above it.
-const headerCell = { textAlign: 'left' as const, padding: '8px 16px', borderBottom: '1px solid #e5e7eb' };
+const headerCell = { textAlign: 'left' as const, padding: '8px 16px', borderBottom: '1px solid var(--bds-border-secondary)' };
 
 export function SchemaRulesSection({ content, onChange }: { content: unknown; onChange: (next: Record<string, unknown>) => void }) {
   const rules = rawRules(content);
@@ -104,14 +104,14 @@ export function SchemaRulesSection({ content, onChange }: { content: unknown; on
   }
 
   return (
-    <section aria-label="Rules" className="schema-editor__rules" style={{ marginTop: 32, paddingTop: 24, borderTop: '2px solid #e5e7eb' }}>
+    <section aria-label="Rules" className="schema-editor__rules" style={{ marginTop: 32, paddingTop: 24, borderTop: '2px solid var(--bds-border-secondary)' }}>
       <h3 style={{ margin: 0 }}>{rows.length > 0 ? `Rules (${rows.length})` : 'Rules'}</h3>
       <p className="note">Write each expression as the condition that must be true, for example <code>invoiceDate &lt; dueDate</code>; the rule fails when it is false. A rule runs after extraction and again in review. A failed Error rule stops approval unless a reviewer with permission overrides it; a Warning is shown but never blocks.</p>
       {rows.length === 0 ? (
         <section className="schema-editor__empty" aria-label="Rules empty state">
           <p>No Rules Defined</p>
           <p className="note">Add a rule to check extracted values, for example Net + Tax must equal Total.</p>
-          <ButtonComponent type="button" cssClass="e-primary" onClick={addRule}>Add rule</ButtonComponent>
+          <ButtonComponent type="button" cssClass="e-primary" onClick={addRule}>Add Rule</ButtonComponent>
         </section>
       ) : (
         <>
@@ -124,12 +124,12 @@ export function SchemaRulesSection({ content, onChange }: { content: unknown; on
                 // Format problems show while typing; a missing value is reported when saving.
                 const idError = row.id.trim() ? ruleRowProblems(row).id : undefined;
                 return (
-                <tr key={rowIds.current[index]} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                <tr key={rowIds.current[index]} style={{ borderBottom: '1px solid var(--bds-border-secondary)' }}>
                   <td className="e-rowcell">
                     <TextBoxComponent value={row.id} placeholder="rule-id" cssClass="mono w-full font-medium"
                       htmlAttributes={{ 'aria-label': `Rule ID ${index + 1}`, 'aria-invalid': idError ? 'true' : 'false', ...(idError ? { 'aria-describedby': `rule-id-error-${index}` } : {}) }}
                       change={(args: { value?: string }) => updateRule(index, { id: args.value ?? '' })} />
-                    {idError && <p id={`rule-id-error-${index}`} className="schema-editor__field-error" style={{ color: '#b91c1c', fontSize: 12, margin: '4px 0 0' }}>{idError}</p>}
+                    {idError && <p id={`rule-id-error-${index}`} className="schema-editor__field-error" style={{ color: 'var(--bds-text-error)', fontSize: 12, margin: '4px 0 0' }}>{idError}</p>}
                   </td>
                   <td className="e-rowcell">
                     <TextBoxComponent value={row.expression} placeholder="netAmount + taxAmount == totalAmount" cssClass="mono w-full"
@@ -155,7 +155,7 @@ export function SchemaRulesSection({ content, onChange }: { content: unknown; on
             </tbody>
           </table>
           <div className="schema-editor__panel-actions" style={{ marginTop: 12 }}>
-            <ButtonComponent type="button" cssClass="e-primary" onClick={addRule}>Add rule</ButtonComponent>
+            <ButtonComponent type="button" cssClass="e-primary" onClick={addRule}>Add Rule</ButtonComponent>
           </div>
         </>
       )}

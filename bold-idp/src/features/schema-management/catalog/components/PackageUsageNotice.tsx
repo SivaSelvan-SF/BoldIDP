@@ -13,7 +13,7 @@ export function PackageUsageNotice({ usage, action }: { usage: PackageUsage; act
   }
   if (usage.processing > 0) parts.push(`${plural(usage.processing, 'document is', 'documents are')} still processing`);
   return (
-    <div role="note" aria-label="Documents using this schema" className="schema-usage-notice" style={{ background: '#fff8e6', border: '1px solid #f3d27a', borderRadius: 6, padding: '10px 12px', margin: '12px 0' }}>
+    <div role="note" aria-label="Documents using this schema" className="schema-usage-notice" style={{ background: 'var(--bds-bg-warning-light)', border: '1px solid var(--bds-border-warning)', borderRadius: 6, padding: '10px 12px', margin: '12px 0' }}>
       <p style={{ margin: 0, fontWeight: 600 }}>{parts.join(' and ')} with the {usage.schemaName} schema.</p>
       <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
         <li>

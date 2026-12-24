@@ -83,7 +83,7 @@ function nextSampleName(tests: TestCase[]): string {
   return name(index);
 }
 
-const box = { border: '1px solid #e1e8f0', borderRadius: 8, padding: 8, background: '#ffffff' } as const;
+const box = { border: '1px solid var(--bds-border-secondary)', borderRadius: 8, padding: 8, background: 'var(--bds-bg-primary)' } as const;
 
 export function TestsPanel({ content, schemaFields, documentType, editable, onChange }: {
   content: unknown; schemaFields: TestSchemaField[]; documentType: string; editable: boolean; onChange: (next: Rec[]) => void;
@@ -112,17 +112,17 @@ export function TestsPanel({ content, schemaFields, documentType, editable, onCh
         const row = index + 1;
         const result = results?.[index];
         return (
-          <div key={`test-${index}`} className="card" role="group" aria-label={`Test ${row}`} style={{ marginBottom: 10, padding: 12, background: '#f4f7fb', border: '1px solid #e1e8f0', borderRadius: 12 }}>
+          <div key={`test-${index}`} className="card" role="group" aria-label={`Test ${row}`} style={{ marginBottom: 16, padding: 12, background: 'var(--bds-bg-secondary)', border: '1px solid var(--bds-border-secondary)', borderRadius: 12 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
               <input aria-label={`Sample file ${row}`} className="mono" value={test.sampleFile} disabled={!editable} maxLength={MAX_SAMPLE_FILE_LENGTH}
                 aria-invalid={!test.sampleFile.trim() || undefined} style={{ ...box, flex: 1, minWidth: 160 }} onChange={(event) => patch(index, { sampleFile: event.target.value })} />
               {result && (
                 <span role="status" aria-label={`Result for test ${row}`}>
-                  <span className="pill" style={{ background: result.ok ? '#dff5ec' : '#fde4e2', color: result.ok ? '#12805c' : '#c62828' }}>{result.ok ? 'Pass' : 'Fail'}</span>{' '}
+                  <span className="pill" style={{ background: result.ok ? 'var(--bds-bg-success-light)' : 'var(--bds-bg-error-light)', color: result.ok ? 'var(--bds-text-success)' : 'var(--bds-text-error)' }}>{result.ok ? 'Pass' : 'Fail'}</span>{' '}
                   <span className="note">{result.message}</span>
                 </span>
               )}
-              <button type="button" className="e-btn e-outline" disabled={!editable} style={{ color: '#c62828' }} aria-label={`Delete test ${row}`} onClick={() => remove(index)}>Delete</button>
+              <button type="button" className="e-btn e-outline" disabled={!editable} style={{ color: 'var(--bds-text-error)' }} aria-label={`Delete test ${row}`} onClick={() => remove(index)}>Delete</button>
             </div>
             <textarea aria-label={`Expected JSON ${row}`} className="mono" rows={6} spellCheck={false} value={test.expectedJson} disabled={!editable}
               style={{ ...box, width: '100%' }} onChange={(event) => patch(index, { expectedJson: event.target.value })} />
@@ -130,8 +130,8 @@ export function TestsPanel({ content, schemaFields, documentType, editable, onCh
         );
       })}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className="e-btn e-outline" disabled={!editable} onClick={add}>Add test</button>
-        <button type="button" className="e-btn e-primary" disabled={tests.length === 0} onClick={() => setResults(tests.map((test) => runTest(test, schemaFields)))}>Run tests</button>
+        <button type="button" className="e-btn e-outline" disabled={!editable} onClick={add}>Add Test</button>
+        <button type="button" className="e-btn e-primary" disabled={tests.length === 0} onClick={() => setResults(tests.map((test) => runTest(test, schemaFields)))}>Run Tests</button>
       </div>
       <p className="note">In this model, a test checks that the expected JSON is valid, uses real field names, and includes every required field. A real build would run extraction on the sample file and compare.</p>
     </section>

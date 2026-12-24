@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 
 import { API_BASE_URL, API_VERSION_PREFIX } from '@/services/apiRoutes';
+import { authorizationHeader } from '@/services/httpBase';
 
 const API_BASE = `${API_BASE_URL}${API_VERSION_PREFIX}`;
 
@@ -54,7 +55,7 @@ export function useIntegrationSources(): UseIntegrationSourcesReturn {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE}/integrations/sources`);
+      const response = await fetch(`${API_BASE}/integrations/sources`, { headers: authorizationHeader() });
       if (!response.ok) {
         throw new Error(`Failed to fetch sources: ${response.statusText}`);
       }
@@ -80,7 +81,7 @@ export function useIntegrationSources(): UseIntegrationSourcesReturn {
     try {
       const response = await fetch(`${API_BASE}/integrations/sources`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
         body: JSON.stringify(data),
       });
       if (!response.ok) {
@@ -103,7 +104,7 @@ export function useIntegrationSources(): UseIntegrationSourcesReturn {
       try {
         const response = await fetch(`${API_BASE}/integrations/sources/${id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
           body: JSON.stringify(data),
         });
         if (!response.ok) {
@@ -127,6 +128,7 @@ export function useIntegrationSources(): UseIntegrationSourcesReturn {
     try {
       const response = await fetch(`${API_BASE}/integrations/sources/${id}`, {
         method: 'DELETE',
+        headers: authorizationHeader(),
       });
       if (!response.ok) {
         throw new Error(`Failed to delete source: ${response.statusText}`);
@@ -145,7 +147,7 @@ export function useIntegrationSources(): UseIntegrationSourcesReturn {
       try {
         const response = await fetch(`${API_BASE}/integrations/sources/${id}/test-connection`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
         });
         if (!response.ok) {
           throw new Error(`Test failed: ${response.statusText}`);

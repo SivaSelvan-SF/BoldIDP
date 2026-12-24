@@ -22,7 +22,7 @@ afterAll(() => server.close());
 
 const snap = (fieldValue: string | null, validationStatus: FieldValidationStatus) => ({ fieldValue, validationStatus, locationMetadata: null });
 const entry = (o: Partial<ReviewAuditEntry> & { auditId: string }): ReviewAuditEntry => ({
-  reviewId: 'R1', tenantId: 't', eventType: 'FieldModified', occurredAt: '2026-11-13T19:30:00Z',
+  reviewId: 'R1', tenantId: 't', eventType: 'FieldModified', occurredAt: '2026-11-13T12:00:00Z', // noon UTC: 13 November from UTC-12 to UTC+11
   actor: { id: 'u1', name: 'John', role: 'Reviewer' }, ...o,
 } as ReviewAuditEntry);
 

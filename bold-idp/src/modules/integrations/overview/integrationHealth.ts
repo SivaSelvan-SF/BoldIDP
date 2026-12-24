@@ -1,10 +1,9 @@
 import { AppRoutes } from '@/app/routing/RouteConstants';
 import type { EmailSourceDto } from '@/modules/integrations/email/emailSourcesApi';
-import type { FolderSourceDto } from '@/modules/integrations/folders/watchedFoldersApi';
 import type { SftpSourceDto } from '@/modules/integrations/sftp/sftpSourcesApi';
 import type { ApiSourceDto } from '@/modules/integrations/api-sources/apiSourcesApi';
 
-export type SourceChannel = 'email' | 'folders' | 'sftp' | 'api';
+export type SourceChannel = 'email' | 'sftp' | 'api';
 
 /** ok = working, attention = needs a person, paused = switched off, draft = saved but never started. */
 export type SourceHealth = 'ok' | 'attention' | 'paused' | 'draft';
@@ -24,14 +23,12 @@ export type SourceHealthRow = {
 
 export const CHANNEL_LABELS: Record<SourceChannel, string> = {
   email: 'Email',
-  folders: 'Watched folder',
   sftp: 'SFTP',
   api: 'REST API',
 };
 
 export const CHANNEL_ROUTES: Record<SourceChannel, string> = {
   email: AppRoutes.integrationsEmailSources,
-  folders: AppRoutes.integrationsWatchedFolders,
   sftp: AppRoutes.integrationsSftpSources,
   api: AppRoutes.integrationsApiSources,
 };
@@ -44,11 +41,10 @@ const row = (channel: SourceChannel, base: Omit<SourceHealthRow, 'key' | 'channe
   to: base.to ?? CHANNEL_ROUTES[channel],
 });
 
-/** Email and watched folders share the Active / Paused / NeedsAttention statuses. */
-function mailOrFolder(channel: 'email' | 'folders', s: EmailSourceDto | FolderSourceDto): SourceHealthRow {
+function mail(s: EmailSourceDto): SourceHealthRow {
   const health: SourceHealth = s.status === 'NeedsAttention' ? 'attention' : s.status === 'Paused' ? 'paused' : 'ok';
   const statusLabel = s.status === 'NeedsAttention' ? 'Needs attention' : s.status;
-  return row(channel, {
+  return row('email', {
     id: s.id, name: s.name, health, statusLabel,
     detail: health === 'attention' ? s.connectionError ?? null : null,
     lastActivityOn: s.lastCheckedOn ?? null,
@@ -79,7 +75,6 @@ function api(s: ApiSourceDto): SourceHealthRow {
 
 export type SourceLists = {
   email?: EmailSourceDto[];
-  folders?: FolderSourceDto[];
   sftp?: SftpSourceDto[];
   api?: ApiSourceDto[];
 };
@@ -89,8 +84,7 @@ const ORDER: Record<SourceHealth, number> = { attention: 0, draft: 1, ok: 2, pau
 /** One list of every source, those that need a person first, then by name. */
 export function toHealthRows(lists: SourceLists): SourceHealthRow[] {
   const rows = [
-    ...(lists.email ?? []).map((s) => mailOrFolder('email', s)),
-    ...(lists.folders ?? []).map((s) => mailOrFolder('folders', s)),
+    ...(lists.email ?? []).map(mail),
     ...(lists.sftp ?? []).map(sftp),
     ...(lists.api ?? []).map(api),
   ];
@@ -107,7 +101,7 @@ export function healthTotals(rows: SourceHealthRow[]): HealthTotals {
 
 export function totalsByChannel(rows: SourceHealthRow[]): Record<SourceChannel, HealthTotals> {
   const empty = (): HealthTotals => ({ total: 0, ok: 0, attention: 0, paused: 0, draft: 0 });
-  const out: Record<SourceChannel, HealthTotals> = { email: empty(), folders: empty(), sftp: empty(), api: empty() };
+  const out: Record<SourceChannel, HealthTotals> = { email: empty(), sftp: empty(), api: empty() };
   for (const r of rows) {
     out[r.channel].total += 1;
     out[r.channel][r.health] += 1;

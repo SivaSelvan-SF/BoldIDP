@@ -77,12 +77,16 @@ export function toAnnotationBounds(
 }
 
 /** Needs Review fields are drawn red and Corrected fields blue; every other field keeps its accent colour. */
-export function getFieldAnnotationColor(field: Pick<AnnotatableField, 'fieldId' | 'reviewStatus' | 'schemaPath' | 'rowIndex'>) {
-  if (field.reviewStatus === 'NeedsReview') return '#d92d20';
-  if (field.reviewStatus === 'Corrected') return '#1570ef';
-  // The cells of one table share a colour, so the table reads as one grid on the page.
-  if (field.rowIndex != null && field.schemaPath) return getFieldAccentColor(field.schemaPath.split('.').slice(0, -1).join('.') || field.schemaPath);
-  return getFieldAccentColor(field.fieldId);
+/** Review viewer colours: every extracted field is outlined in green; the field selected for review is outlined in red. */
+export const EXTRACTED_FIELD_COLOR = '#12b76a';
+export const SELECTED_FIELD_COLOR = '#d92d20';
+
+/**
+ * The outline colour of an extracted field in the review viewer. It is the same green for every field, whatever its review
+ * status, so the colours on the page always mean the same thing; the selected field is drawn on top in SELECTED_FIELD_COLOR.
+ */
+export function getFieldAnnotationColor(_field?: Pick<AnnotatableField, 'fieldId' | 'reviewStatus' | 'schemaPath' | 'rowIndex'>) {
+  return EXTRACTED_FIELD_COLOR;
 }
 
 export function getFieldAccentColor(fieldId: string) {

@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { BarsChart, DonutChart, LineChart } from '@/shared/reference/ReferenceVisuals';
 import { useAnalyticsSummary, useCorrections, useMonitorOverview, useSources, useTimeseries } from '@/modules/monitoring/useMonitoringQueries';
 import { CardError, ChartCard, KpiCard, SkeletonKpi } from '@/modules/monitoring/components/MetricCards';
@@ -11,8 +12,8 @@ import { useAppSelector } from '@/store/hooks';
 import type { AnalyticsRange } from '@/services/analytics.service';
 
 const RANGES: Array<{ value: AnalyticsRange; label: string }> = [
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
+  { value: '7d', label: 'Last 7 Days' },
+  { value: '30d', label: 'Last 30 Days' },
 ];
 
 /**
@@ -22,7 +23,7 @@ const RANGES: Array<{ value: AnalyticsRange; label: string }> = [
 export type AnalyticsTab = 'insights' | 'health' | 'transactions' | 'errors';
 const TABS: Array<{ id: AnalyticsTab; label: string }> = [
   { id: 'insights', label: 'Insights' },
-  { id: 'health', label: 'Live health' },
+  { id: 'health', label: 'Live Health' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'errors', label: 'Errors' },
 ];
@@ -34,18 +35,18 @@ export function tabFromParam(value: string | null): AnalyticsTab {
 
 function Kpis({ range }: { range: AnalyticsRange }) {
   const summary = useAnalyticsSummary(range);
-  if (summary.isPending) return <div className="grid k4" style={{ marginBottom: 14 }}><SkeletonKpi /><SkeletonKpi /><SkeletonKpi /><SkeletonKpi /></div>;
-  if (summary.isError) return <div className="card" style={{ marginBottom: 14 }}><CardError error={summary.error} onRetry={() => summary.refetch()} label="The KPIs" /></div>;
+  if (summary.isPending) return <div className="grid k4"><SkeletonKpi /><SkeletonKpi /><SkeletonKpi /><SkeletonKpi /></div>;
+  if (summary.isError) return <div className="card"><CardError error={summary.error} onRetry={() => summary.refetch()} label="The KPIs" /></div>;
   const d = summary.data;
   const card = (label: string, rate: number | null, title?: string) => (
     <KpiCard label={label} value={formatRate(rate)} title={title} note={rate === null ? NO_DATA_NOTE : undefined} />
   );
   return (
-    <div className="grid k4" style={{ marginBottom: 14 }}>
-      {card('STP rate', d.stpRate, STP_TOOLTIP)}
-      {card('Classifier accuracy', d.classifierAccuracy, 'Documents whose verified document type matches the type the classifier assigned')}
-      {card('Field extraction accuracy', d.fieldAccuracy, 'Share of extracted fields accepted without correction')}
-      {card('Documents without corrections', d.documentsWithoutCorrections)}
+    <div className="grid k4">
+      {card('STP Rate', d.stpRate, STP_TOOLTIP)}
+      {card('Classifier Accuracy', d.classifierAccuracy, 'Documents whose verified document type matches the type the classifier assigned')}
+      {card('Field Extraction Accuracy', d.fieldAccuracy, 'Share of extracted fields accepted without correction')}
+      {card('Documents Without Corrections', d.documentsWithoutCorrections)}
     </div>
   );
 }
@@ -55,7 +56,7 @@ function StpChart({ range }: { range: AnalyticsRange }) {
   const points = series.data?.points ?? [];
   return (
     <ChartCard
-      title={<span title={STP_TOOLTIP}>STP rate over time (%)</span>}
+      title={<span title={STP_TOOLTIP}>STP Rate Over Time (%)</span>}
       loading={series.isPending}
       error={series.isError ? series.error : null}
       empty={points.every((p) => p.value === 0)}
@@ -71,7 +72,7 @@ function CorrectionsChart({ range }: { range: AnalyticsRange }) {
   const corrections = useCorrections(range);
   const rows = corrections.data ?? [];
   return (
-    <ChartCard title="Most corrected fields" loading={corrections.isPending} error={corrections.isError ? corrections.error : null} empty={rows.length === 0} emptyText="No corrections in this period." onRetry={() => corrections.refetch()}>
+    <ChartCard title="Most Corrected Fields" loading={corrections.isPending} error={corrections.isError ? corrections.error : null} empty={rows.length === 0} emptyText="No corrections in this period." onRetry={() => corrections.refetch()}>
       <BarsChart items={rows.map((r) => [r.displayName, r.correctedCount, correctionColor(r.share)] as [string, number, string?])} valueSuffix="" />
     </ChartCard>
   );
@@ -81,7 +82,7 @@ function SourcesChart({ range }: { range: AnalyticsRange }) {
   const sources = useSources(range);
   const rows = sources.data ?? [];
   return (
-    <ChartCard title="Documents by source" loading={sources.isPending} error={sources.isError ? sources.error : null} empty={rows.length === 0} emptyText="No documents received in this period." onRetry={() => sources.refetch()}>
+    <ChartCard title="Documents by Source" loading={sources.isPending} error={sources.isError ? sources.error : null} empty={rows.length === 0} emptyText="No documents received in this period." onRetry={() => sources.refetch()}>
       <DonutChart items={rows.map((r) => [r.source, r.share ?? 0] as [string, number])} />
     </ChartCard>
   );
@@ -165,11 +166,11 @@ export function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Analytics tabs">
+      <OverflowTabs className="tabs" aria-label="Analytics tabs">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => update({ tab: t.id })}>{t.label}</button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {tab === 'insights'
         ? <InsightsTab range={range} onRange={(next) => update({ range: next })} />

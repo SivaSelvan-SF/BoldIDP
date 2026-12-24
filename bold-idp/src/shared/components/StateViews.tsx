@@ -22,16 +22,16 @@ export function EmptyState({ title, description }: StateProps) {
 }
 
 type ErrorStateProps = StateProps & {
-  /** When given, a "Try again" button is shown that calls it. */
+  /** When given, a "Try Again" button is shown that calls it. */
   onRetry?: () => void;
 };
 
 export function ErrorState({ title, description, onRetry }: ErrorStateProps) {
   return (
-    <div className="panel card" style={{ borderColor: 'var(--danger)' }} role="alert">
+    <div className="panel card state-error" role="alert">
       <strong>{title}</strong>
       {description ? <p className="muted">{description}</p> : null}
-      {onRetry ? <button type="button" className="secondary-button" onClick={onRetry}>Try again</button> : null}
+      {onRetry ? <button type="button" className="secondary-button" onClick={onRetry}>Try Again</button> : null}
     </div>
   );
 }

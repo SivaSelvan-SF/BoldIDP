@@ -125,7 +125,7 @@ public sealed class ReviewLockingTests
         var r = await SeedAsync(repo);
         var u = Guid.NewGuid();
         r.AcquireLock(u, TimeSpan.FromMinutes(15), DateTime.UtcNow);
-        r.Reject(u, "reason", false, "notes", DateTime.UtcNow);
+        r.Reject(u, "reason", "notes", DateTime.UtcNow);
         var ex = await Assert.ThrowsAsync<ReviewDomainException>(() => svc.AcquireAsync(Tenant, r.Id, u, false, default));
         Assert.Equal(ReviewFailureKind.InvalidTransition, ex.Kind);
     }

@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getReviewWorkspace } from '../api/reviewApi';
 import { toExtractionFieldViewModel } from '../mappers/reviewMappers';
-import type { ReviewSchemaNode, ReviewValidationIssue, ReviewWorkspaceResponse } from '../types/review';
+import type { ReviewSchemaChoice, ReviewSchemaNode, ReviewValidationIssue, ReviewWorkspaceResponse } from '../types/review';
 
 export const reviewQueryKeys = {
   workspace: (reviewId: string) => ['reviews', reviewId, 'workspace'] as const,
@@ -27,6 +27,8 @@ export type ReviewWorkspaceViewData = {
   highlightFailedFields: boolean;
   /** REQ-2: the pinned package version, when the server sends it. */
   packageVersion: string | null;
+  /** 0001: set when a person should look at the chosen schema. */
+  schemaChoice: ReviewSchemaChoice | null;
 };
 
 export function useReviewWorkspaceViewQuery(reviewId?: string) {
@@ -45,6 +47,7 @@ export function useReviewWorkspaceViewQuery(reviewId?: string) {
         issues: res.data.validation?.issues ?? [],
         highlightFailedFields: res.data.validation?.highlightFailedFields ?? true,
         packageVersion: res.data.packageVersion ?? null,
+        schemaChoice: res.data.schemaChoice ?? null,
       };
     },
     enabled: Boolean(reviewId),

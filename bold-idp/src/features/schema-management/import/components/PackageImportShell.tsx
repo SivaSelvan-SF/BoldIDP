@@ -106,17 +106,18 @@ export function PackageImportShell({ onOpenPackage, onImported, open: controlled
             {STEPS.map((item) => {
               const current = activeStep === item.key;
               return (
-                <li key={item.key} aria-current={current ? 'step' : undefined} style={{ textAlign: 'center', padding: '8px 4px', borderBottom: `3px solid ${current ? '#2563eb' : '#e5e7eb'}`, color: current ? '#1d4ed8' : '#6b7280', fontWeight: current ? 700 : 500 }}>{item.label}</li>
+                <li key={item.key} aria-current={current ? 'step' : undefined} style={{ textAlign: 'center', padding: '8px 4px', borderBottom: `3px solid ${current ? 'var(--bds-border-brand)' : 'var(--bds-border-secondary)'}`, color: current ? 'var(--bds-text-brand-strong)' : 'var(--bds-text-tertiary)', fontWeight: current ? 700 : 500 }}>{item.label}</li>
               );
             })}
           </ol>
 
           {step !== 'imported' && (
             <section aria-label="Package File Selection" style={{ marginBottom: 16 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', gap: 8 }}>
                 <label htmlFor="package-file" style={{ fontWeight: 500 }}>Package File</label>
                 <input
                   id="package-file"
+                  className="package-file-input"
                   aria-label="Package File"
                   type="file"
                   accept=".zip"
@@ -124,37 +125,37 @@ export function PackageImportShell({ onOpenPackage, onImported, open: controlled
                   onChange={(event) => { void chooseFile(event.target.files?.[0] ?? null); }}
                 />
               </div>
-              <p aria-label="Selected File" style={{ margin: '6px 0 0 132px', fontSize: 13, color: selectedFile ? '#111827' : '#6b7280' }}>{selectedFile?.name || 'No file selected'}</p>
-              {selectedFile && clientErrors.length > 0 && <div role="alert" style={{ margin: '6px 0 0 132px', color: '#b91c1c', fontSize: 13 }}>{clientErrors.map((message) => <p key={message} style={{ margin: 0 }}>{message}</p>)}</div>}
-              {!selectedFile && <p className="note" style={{ margin: '4px 0 0 132px', fontSize: 13, color: '#6b7280' }}>{clientErrors[0]}</p>}
+              <p aria-label="Selected File" style={{ margin: '8px 0 0', fontSize: 13, color: selectedFile ? 'var(--bds-text-primary)' : 'var(--bds-text-tertiary)' }}>{selectedFile?.name || 'No file selected'}</p>
+              {selectedFile && clientErrors.length > 0 && <div role="alert" style={{ margin: '8px 0 0', color: 'var(--bds-text-error)', fontSize: 13 }}>{clientErrors.map((message, index) => <p key={`${index}-${message}`} style={{ margin: 0 }}>{message}</p>)}</div>}
+              {!selectedFile && <p className="note" style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--bds-text-tertiary)' }}>{clientErrors[0]}</p>}
             </section>
           )}
 
-          <section aria-label="Import Validation Summary" style={{ padding: 12, border: '1px solid #e5e7eb', borderRadius: 4, background: '#f9fafb' }}>
+          <section aria-label="Import Validation Summary" style={{ padding: 12, border: '1px solid var(--bds-border-secondary)', borderRadius: 4, background: 'var(--bds-bg-secondary)' }}>
             <h3 style={{ margin: '0 0 8px' }}>Validation Summary</h3>
             <dl style={{ display: 'grid', gridTemplateColumns: '160px 1fr', rowGap: 6, columnGap: 12, margin: 0 }}>
               {summaryRows.map(([label, value]) => (
                 <div key={label} style={{ display: 'contents' }}>
-                  <dt style={{ color: '#6b7280' }}>{label}</dt>
+                  <dt style={{ color: 'var(--bds-text-tertiary)' }}>{label}</dt>
                   <dd style={{ margin: 0, fontWeight: 500 }} aria-label={`${label}: ${value}`}>{value}</dd>
                 </div>
               ))}
             </dl>
-            {packageErrors.length > 0 && <div role="alert" style={{ marginTop: 8, color: '#b91c1c' }}>{packageErrors.map((item) => <p key={item.message} style={{ margin: '2px 0' }}>{item.message}</p>)}</div>}
-            {(preview?.conflicts?.length ?? 0) > 0 && <ul aria-label="Name conflicts" style={{ margin: '8px 0 0', paddingLeft: 18, color: '#92400e' }}>{preview!.conflicts!.map((item) => <li key={item.message}>{item.message}</li>)}</ul>}
-            {(preview?.warnings.length ?? 0) > 0 && <ul aria-label="Import warnings" style={{ margin: '8px 0 0', paddingLeft: 18, color: '#92400e' }}>{preview!.warnings.map((item) => <li key={item.message}>{item.message}</li>)}</ul>}
-            {serverErrors.length > 0 && <div role="alert" style={{ marginTop: 8, color: '#b91c1c' }}>{serverErrors.map((message) => <p key={message} style={{ margin: '2px 0' }}>{message}</p>)}</div>}
+            {packageErrors.length > 0 && <div role="alert" style={{ marginTop: 8, color: 'var(--bds-text-error)' }}>{packageErrors.map((item, index) => <p key={`${index}-${item.message}`} style={{ margin: '2px 0' }}>{item.message}</p>)}</div>}
+            {(preview?.conflicts?.length ?? 0) > 0 && <ul aria-label="Name conflicts" style={{ margin: '8px 0 0', paddingLeft: 18, color: 'var(--bds-text-warning)' }}>{preview!.conflicts!.map((item, index) => <li key={`${index}-${item.message}`}>{item.message}</li>)}</ul>}
+            {(preview?.warnings.length ?? 0) > 0 && <ul aria-label="Import warnings" style={{ margin: '8px 0 0', paddingLeft: 18, color: 'var(--bds-text-warning)' }}>{preview!.warnings.map((item, index) => <li key={`${index}-${item.message}`}>{item.message}</li>)}</ul>}
+            {serverErrors.length > 0 && <div role="alert" style={{ marginTop: 8, color: 'var(--bds-text-error)' }}>{serverErrors.map((message, index) => <p key={`${index}-${message}`} style={{ margin: '2px 0' }}>{message}</p>)}</div>}
           </section>
 
           {response && (
             <p role="status" style={{ marginTop: 12 }}>
-              {response.packageName} was imported{response.status === 'Enabled' ? ' and is active.' : '. It is inactive because another active schema already handles this document type; activate it from the catalog when you are ready.'}
+              {response.packageName} was imported{response.status === 'Enabled' ? ' and is active.' : '. It is inactive; activate it from the catalog when you are ready to use it.'}
             </p>
           )}
 
-          <p aria-live="polite" style={{ margin: '12px 0 0', fontSize: 13, color: '#374151', minHeight: 18 }}>{step === 'validating' ? 'Validating the package on the server.' : step === 'importing' ? 'Creating the schema from the package.' : step === 'validated' && canImport ? 'The package is valid and ready to import.' : ''}</p>
+          <p aria-live="polite" style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--bds-text-secondary)', minHeight: 18 }}>{step === 'validating' ? 'Validating the package on the server.' : step === 'importing' ? 'Creating the schema from the package.' : step === 'validated' && canImport ? 'The package is valid and ready to import.' : ''}</p>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16, paddingTop: 12, borderTop: '1px solid #e5e7eb' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--bds-border-secondary)' }}>
             {step === 'imported' && response ? (
               <>
                 <ButtonComponent key="done-close" type="button" cssClass="e-btn e-outline" onClick={() => setOpen(false)}>Close</ButtonComponent>

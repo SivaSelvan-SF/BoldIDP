@@ -51,15 +51,15 @@ describe('forgot password', () => {
   it('sends the request and shows the same confirmation for any email', async () => {
     open('/forgot-password');
     await userEvent.type(screen.getByLabelText('Email'), 'ravi@corp.com');
-    await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+    expect(await screen.findByRole('heading', { name: 'Check Your Email' })).toBeInTheDocument();
     expect(forgotBodies).toEqual([{ email: 'ravi@corp.com' }]);
   });
 
   it('checks the email format before sending', async () => {
     open('/forgot-password');
     await userEvent.type(screen.getByLabelText('Email'), 'not-an-email');
-    await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
     expect(screen.getByText('Enter a valid email address')).toBeInTheDocument();
     expect(forgotBodies).toEqual([]);
   });
@@ -69,31 +69,31 @@ describe('reset password', () => {
   it('sets the new password', async () => {
     open('/reset-password?token=good');
     expect(await screen.findByText('ravi@corp.com')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('New password'), 'Changed123');
-    await userEvent.type(screen.getByLabelText('Confirm new password'), 'Changed123');
-    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
-    expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Go to sign in' }));
+    await userEvent.type(screen.getByLabelText('New Password'), 'Changed123');
+    await userEvent.type(screen.getByLabelText('Confirm New Password'), 'Changed123');
+    await userEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+    expect(await screen.findByRole('heading', { name: 'Password Changed' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Go to Sign In' }));
     expect(screen.getByText('login page')).toBeInTheDocument();
   });
 
   it('shows field errors from the server', async () => {
     open('/reset-password?token=good');
     await screen.findByText('ravi@corp.com');
-    await userEvent.type(screen.getByLabelText('New password'), 'Changed123');
-    await userEvent.type(screen.getByLabelText('Confirm new password'), 'other');
-    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    await userEvent.type(screen.getByLabelText('New Password'), 'Changed123');
+    await userEvent.type(screen.getByLabelText('Confirm New Password'), 'other');
+    await userEvent.click(screen.getByRole('button', { name: 'Change Password' }));
     expect(await screen.findByText('Passwords do not match.')).toBeInTheDocument();
   });
 
   it('explains an expired link and offers a new one', async () => {
     open('/reset-password?token=old');
-    expect(await screen.findByRole('heading', { name: 'Reset link expired' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Request a new link' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reset Link Expired' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Request a New Link' })).toBeInTheDocument();
   });
 
   it('explains an invalid or missing link', async () => {
     open('/reset-password?token=nope');
-    expect(await screen.findByRole('heading', { name: 'Reset link not valid' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reset Link Not Valid' })).toBeInTheDocument();
   });
 });

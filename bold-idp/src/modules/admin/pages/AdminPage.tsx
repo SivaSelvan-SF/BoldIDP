@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { OverflowTabs } from '@/shared/components/OverflowTabs';
+import { AppRoutes } from '@/app/routing/RouteConstants';
 import { useAppSelector } from '@/store/hooks';
 import { canAccess } from '@/app/access/roleAccess';
 import { SchemaCatalogPage } from '@/features/schema-management';
@@ -23,6 +26,12 @@ export function AdminPage() {
   const usable = TABS.filter((item) => allowed[item]);
   const [selected, setSelected] = useState<Tab | null>(null);
   const tab = selected && allowed[selected] ? selected : usable[0] ?? null;
+  // Clicking Administration in the main navigation (even while on this page) gets a new location key: back to the default tab.
+  const { key } = useLocation();
+  useEffect(() => { setSelected(null); }, [key]);
+
+  // A user whose only administration section is Schemas (Schema Designer) gets the same page as "Open schemas" on the home page.
+  if (usable.length === 1 && usable[0] === 'Schemas') return <Navigate to={AppRoutes.adminSchemas} replace />;
 
   return (
     <>
@@ -33,13 +42,13 @@ export function AdminPage() {
         </div>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Administration sections">
+      <OverflowTabs className="tabs" aria-label="Administration sections">
         {usable.map((item) => (
           <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setSelected(item)}>
             {item}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
       {usable.length === 0 ? <p className="note">You do not have access to any administration section.</p> : null}
 
       {tab === 'Users' ? <UsersPanel /> : null}

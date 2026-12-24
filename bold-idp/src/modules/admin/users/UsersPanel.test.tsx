@@ -87,15 +87,15 @@ describe('Admin > Users', () => {
     const priyaRow = await row('Priya');
     expect(within(priyaRow).getByText('Processing Supervisor (1 schema)')).toBeInTheDocument();
     expect(within(priyaRow).getByText('Invited')).toBeInTheDocument();
-    expect(within(priyaRow).getByRole('button', { name: 'Copy invite link' })).toBeInTheDocument();
+    expect(within(priyaRow).getByRole('button', { name: 'Copy Invite Link' })).toBeInTheDocument();
     expect(within(priyaRow).queryByRole('button', { name: 'Disable' })).toBeNull();
   });
 
   it('invites a user with access to all current and future schemas', async () => {
     renderPanel();
     await screen.findByText('John');
-    await userEvent.click(screen.getByRole('button', { name: 'Invite user' }));
-    const dialog = screen.getByRole('dialog', { name: 'Invite user' });
+    await userEvent.click(screen.getByRole('button', { name: 'Invite User' }));
+    const dialog = screen.getByRole('dialog', { name: 'Invite User' });
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Marco');
     await userEvent.type(within(dialog).getByLabelText('Email'), 'marco@corp.com');
     await userEvent.click(within(dialog).getByLabelText('Manual Review Operator'));
@@ -111,15 +111,15 @@ describe('Admin > Users', () => {
   it('shows the server validation message in the dialog', async () => {
     renderPanel();
     await screen.findByText('John');
-    await userEvent.click(screen.getByRole('button', { name: 'Invite user' }));
-    const dialog = screen.getByRole('dialog', { name: 'Invite user' });
+    await userEvent.click(screen.getByRole('button', { name: 'Invite User' }));
+    const dialog = screen.getByRole('dialog', { name: 'Invite User' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Invite' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Enter name and email on General tab');
   });
 
   it('closes a notice by itself after 3 seconds', async () => {
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend invite' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend Invite' }));
     expect(await screen.findByText('A new invitation email was sent to priya@corp.com. Older links no longer work.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('A new invitation email was sent to priya@corp.com. Older links no longer work.')).toBeNull(), { timeout: NOTICE_TIMEOUT_MS + 1500 });
   });
@@ -127,7 +127,7 @@ describe('Admin > Users', () => {
   it('keeps a notice open while it holds a link to copy by hand', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy invite link' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy Invite Link' }));
     expect(await screen.findByLabelText('Link to send')).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, NOTICE_TIMEOUT_MS + 300));
     expect(screen.getByLabelText('Link to send')).toBeInTheDocument();
@@ -135,21 +135,21 @@ describe('Admin > Users', () => {
 
   it('resend says whether the email went out', async () => {
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend invite' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend Invite' }));
     expect(await screen.findByText('A new invitation email was sent to priya@corp.com. Older links no longer work.')).toBeInTheDocument();
   });
 
   it('resend explains a failed email and points to Copy invite link', async () => {
     resendDelivery = 'Failed';
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend invite' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend Invite' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('the email could not be sent. Use Copy invite link');
   });
 
   it('resend without a mail server points to Copy invite link', async () => {
     resendDelivery = 'NotConfigured';
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend invite' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Resend Invite' }));
     expect(await screen.findByText(/Email delivery is not set up, so use Copy invite link/)).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe('Admin > Users', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy invite link' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy Invite Link' }));
     expect(await screen.findByText(/Invitation link for priya@corp.com copied/)).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith('http://localhost:5173/accept-invitation?token=abc');
   });
@@ -165,28 +165,28 @@ describe('Admin > Users', () => {
   it('shows the link to copy by hand when the clipboard is blocked', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
     renderPanel();
-    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy invite link' }));
+    await userEvent.click(within(await row('Priya')).getByRole('button', { name: 'Copy Invite Link' }));
     expect(await screen.findByLabelText('Link to send')).toHaveValue('http://localhost:5173/accept-invitation?token=abc');
   });
 
   it('active users get Reset password and Copy reset link; invited users do not', async () => {
     renderPanel();
     const raviRow = await row('Ravi');
-    expect(within(raviRow).getByRole('button', { name: 'Reset password' })).toBeInTheDocument();
-    expect(within(raviRow).getByRole('button', { name: 'Copy reset link' })).toBeInTheDocument();
-    expect(within(await row('Priya')).queryByRole('button', { name: 'Reset password' })).toBeNull();
+    expect(within(raviRow).getByRole('button', { name: 'Reset Password' })).toBeInTheDocument();
+    expect(within(raviRow).getByRole('button', { name: 'Copy Reset Link' })).toBeInTheDocument();
+    expect(within(await row('Priya')).queryByRole('button', { name: 'Reset Password' })).toBeNull();
   });
 
   it('Reset password reports the email result', async () => {
     renderPanel();
-    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Reset password' }));
+    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Reset Password' }));
     expect(await screen.findByText(/A password reset email was sent to ravi@corp.com/)).toBeInTheDocument();
   });
 
   it('Reset password without a mail server points to Copy reset link', async () => {
     resetDelivery = 'NotConfigured';
     renderPanel();
-    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Reset password' }));
+    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Reset Password' }));
     expect(await screen.findByText(/email delivery is not set up. Use Copy reset link/)).toBeInTheDocument();
   });
 
@@ -194,7 +194,7 @@ describe('Admin > Users', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPanel();
-    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Copy reset link' }));
+    await userEvent.click(within(await row('Ravi')).getByRole('button', { name: 'Copy Reset Link' }));
     expect(await screen.findByText(/Password reset link for ravi@corp.com copied/)).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith('http://localhost:5173/reset-password?token=xyz');
   });

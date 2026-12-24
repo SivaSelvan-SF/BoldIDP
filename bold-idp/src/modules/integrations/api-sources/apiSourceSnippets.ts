@@ -19,7 +19,7 @@ export function buildSnippet(language: SnippetLanguage, endpoint: string, signin
 function curlPlain(endpoint: string) {
   return [
     `curl -X POST "${endpoint}" \\`,
-    '  -H "X-Api-Key: $BOLDIDP_API_KEY" \\',
+    '  -H "X-Api-Key: <your API key>" \\',
     '  -H "Idempotency-Key: INV-1001" \\',
     '  -F "file=@invoice.pdf" \\',
     '  -F "externalReference=INV-1001"',
@@ -36,10 +36,10 @@ function curlSigned(endpoint: string) {
     `  printf -- '\\r\\n--%s--\\r\\n' "$BOUNDARY"; } > body.bin`,
     '',
     'TS=$(date +%s)',
-    `SIG=$( { printf '%s.' "$TS"; cat body.bin; } | openssl dgst -sha256 -hmac "$BOLDIDP_HMAC_SECRET" -hex | sed 's/^.* //')`,
+    `SIG=$( { printf '%s.' "$TS"; cat body.bin; } | openssl dgst -sha256 -hmac "<your signing secret>" -hex | sed 's/^.* //')`,
     '',
     'curl -X POST "$ENDPOINT" \\',
-    '  -H "X-Api-Key: $BOLDIDP_API_KEY" \\',
+    '  -H "X-Api-Key: <your API key>" \\',
     '  -H "Idempotency-Key: INV-1001" \\',
     '  -H "X-Timestamp: $TS" \\',
     '  -H "X-Signature: sha256=$SIG" \\',
@@ -65,14 +65,14 @@ function csharp(endpoint: string, signing: boolean) {
     'var content = new ByteArrayContent(body);',
     'content.Headers.ContentType = form.Headers.ContentType;',
     'var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = content };',
-    'request.Headers.Add("X-Api-Key", Environment.GetEnvironmentVariable("BOLDIDP_API_KEY"));',
+    'request.Headers.Add("X-Api-Key", "<your API key>");',
     'request.Headers.Add("Idempotency-Key", "INV-1001");',
   ];
   if (signing) {
     lines.push(
       '',
       'var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();',
-      'using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("BOLDIDP_HMAC_SECRET")!));',
+      'using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes("<your signing secret>"));',
       'var signed = Encoding.UTF8.GetBytes(ts + ".").Concat(body).ToArray();',
       'request.Headers.Add("X-Timestamp", ts);',
       'request.Headers.Add("X-Signature", "sha256=" + Convert.ToHexString(hmac.ComputeHash(signed)).ToLowerInvariant());',
@@ -103,14 +103,14 @@ function node(endpoint: string, signing: boolean) {
     'const body = Buffer.from(await encoded.arrayBuffer());',
     'const headers = {',
     '  "Content-Type": encoded.headers.get("content-type"),',
-    '  "X-Api-Key": process.env.BOLDIDP_API_KEY,',
+    '  "X-Api-Key": "<your API key>",',
     '  "Idempotency-Key": "INV-1001",',
     '};',
   ];
   if (signing) {
     lines.push(
       'const ts = Math.floor(Date.now() / 1000).toString();',
-      'const sig = crypto.createHmac("sha256", process.env.BOLDIDP_HMAC_SECRET)',
+      'const sig = crypto.createHmac("sha256", "<your signing secret>")',
       '  .update(ts + ".").update(body).digest("hex");',
       'headers["X-Timestamp"] = ts;',
       'headers["X-Signature"] = "sha256=" + sig;',
@@ -131,13 +131,13 @@ function python(endpoint: string, signing: boolean) {
     '                           files={"file": ("invoice.pdf", f, "application/pdf")},',
     '                           data={"externalReference": "INV-1001"}).prepare()',
     '',
-    'req.headers["X-Api-Key"] = os.environ["BOLDIDP_API_KEY"]',
+    'req.headers["X-Api-Key"] = "<your API key>"',
     'req.headers["Idempotency-Key"] = "INV-1001"',
   ];
   if (signing) {
     lines.push(
       'ts = str(int(time.time()))',
-      'sig = hmac.new(os.environ["BOLDIDP_HMAC_SECRET"].encode(), ts.encode() + b"." + req.body, hashlib.sha256).hexdigest()',
+      'sig = hmac.new("<your signing secret>".encode(), ts.encode() + b"." + req.body, hashlib.sha256).hexdigest()',
       'req.headers["X-Timestamp"] = ts',
       'req.headers["X-Signature"] = "sha256=" + sig',
     );

@@ -13,8 +13,8 @@ export const PAGE_SIZE = 25;
 export const PERIODS = [
   { value: '1h', label: 'Last hour', hours: 1 },
   { value: '24h', label: 'Last 24 hours', hours: 24 },
-  { value: '7d', label: 'Last 7 days', hours: 24 * 7 },
-  { value: '30d', label: 'Last 30 days', hours: 24 * 30 },
+  { value: '7d', label: 'Last 7 Days', hours: 24 * 7 },
+  { value: '30d', label: 'Last 30 Days', hours: 24 * 30 },
 ] as const;
 export const STATUSES = ['Processing', 'ReviewRequired', 'Completed', 'Failed', 'Rejected'] as const;
 
@@ -51,7 +51,7 @@ function OpenForReview({ item }: { item: TransactionItem }) {
           else setState('missing');
         }}
       >
-        Open for review
+        Open for Review
       </ButtonComponent>
       {state === 'missing' ? <small className="dn" role="alert"> No review found.</small> : null}
     </>
@@ -66,6 +66,8 @@ export function TransactionsTab({ filters, schemas, canReview, onChange }: {
   onChange: (next: Partial<TxFilters>) => void;
 }) {
   const [log, setLog] = useState<TransactionItem | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = (filters.schema ? 1 : 0) + (filters.stage ? 1 : 0) + (filters.status ? 1 : 0) + (filters.period ? 1 : 0);
   // The period start is fixed when the filter changes, so the query key (and the request) stays stable between renders.
   const from = useMemo(() => {
     const period = PERIODS.find((p) => p.value === filters.period);
@@ -76,9 +78,9 @@ export function TransactionsTab({ filters, schemas, canReview, onChange }: {
   const hasNext = (query.data?.length ?? 0) > PAGE_SIZE;
 
   const select = (label: string, value: string, options: Array<{ value: string; label: string }>, key: keyof TxFilters) => (
-    <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-      {label}
-      <SfSelect aria-label={label} value={value} onChange={(event) => onChange({ [key]: event.target.value, page: 1 })}>
+    <label className="repository-inbox__filter">
+      <span>{label}</span>
+      <SfSelect className="repository-inbox__dropdown" style={{ width: "100%" }} aria-label={label} value={value} onChange={(event) => onChange({ [key]: event.target.value, page: 1 })}>
         <option value="">All</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </SfSelect>
@@ -87,12 +89,20 @@ export function TransactionsTab({ filters, schemas, canReview, onChange }: {
 
   return (
     <>
-      <div className="bar" style={{ gap: 12, flexWrap: 'wrap' }}>
-        {select('Schema', filters.schema, schemas.map((s) => ({ value: s, label: s })), 'schema')}
-        {select('Stage', filters.stage, PIPELINE_STAGES.filter((s) => s !== 'Export').map((s) => ({ value: s, label: s })), 'stage')}
-        {select('Status', filters.status, STATUSES.map((s) => ({ value: s, label: s.replace(/([a-z])([A-Z])/g, '$1 $2') })), 'status')}
-        {select('Period', filters.period, PERIODS.map((p) => ({ value: p.value, label: p.label })), 'period')}
+      <div className="repository-inbox__search-row analytics-filter-row analytics-filter-row--end">
+        <ButtonComponent type="button" cssClass={`e-secondary repository-inbox__filters-toggle${filtersOpen ? ' e-active' : ''}`} aria-expanded={filtersOpen} aria-controls="transactions-filters-panel" onClick={() => setFiltersOpen((open) => !open)}>
+          {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
+        </ButtonComponent>
       </div>
+      {filtersOpen ? (
+        <div id="transactions-filters-panel" className="repository-inbox__filters-panel analytics-filters-panel" role="group" aria-label="Transaction filters">
+          {select('Schema', filters.schema, schemas.map((s) => ({ value: s, label: s })), 'schema')}
+          {select('Stage', filters.stage, PIPELINE_STAGES.filter((s) => s !== 'Export').map((s) => ({ value: s, label: s })), 'stage')}
+          {select('Status', filters.status, STATUSES.map((s) => ({ value: s, label: s.replace(/([a-z])([A-Z])/g, '$1 $2') })), 'status')}
+          {select('Period', filters.period, PERIODS.map((p) => ({ value: p.value, label: p.label })), 'period')}
+          <ButtonComponent type="button" cssClass="e-flat repository-inbox__filters-clear" disabled={filterCount === 0} onClick={() => onChange({ schema: '', stage: '', status: '', period: '', page: 1 })}>Clear Filters</ButtonComponent>
+        </div>
+      ) : null}
 
       {query.isPending ? <div className="skel" style={{ height: 120 }} aria-busy="true" /> : query.isError ? (
         <div className="card"><CardError error={query.error} onRetry={() => query.refetch()} label="Transactions" /></div>
@@ -109,10 +119,10 @@ export function TransactionsTab({ filters, schemas, canReview, onChange }: {
                     <td><button type="button" className="link" onClick={() => setLog(item)}>{item.displayFileName ?? item.fileName}</button></td>
                     <td className="mono" title={item.documentId}>{shortId(item.documentId)}</td>
                     <td>{item.schemaName ?? item.schema ?? '—'}</td>
-                    <td>{stageOf(item)}</td>
+                    <td>{filters.stage === 'Export' ? 'Export' : stageOf(item)}</td>
                     <td><span className={`pill ${item.documentStatus === 'Failed' ? 'p-bad' : item.documentStatus === 'Completed' ? 'p-ok' : 'p-acc'}`}>{(item.documentStatus ?? '').replace(/([a-z])([A-Z])/g, '$1 $2')}</span></td>
                     <td>{item.uploadedAtUtc ? formatTime(item.uploadedAtUtc) : '—'}</td>
-                    <td>{needsReview(item) && canReview ? <OpenForReview item={item} /> : <span className="note">View only</span>}</td>
+                    <td>{needsReview(item) && canReview ? <OpenForReview item={item} /> : <span className="note">View Only</span>}</td>
                   </tr>
                 ))}
               </tbody>

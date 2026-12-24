@@ -184,6 +184,9 @@ namespace BoldIdp.Contracts.Documents
 
     public sealed record DocumentViewerMetadataDto
     {
+        /// <summary>Where the document's exports stand, for everyone who may open the document.</summary>
+        public DocumentExportDto? Export { get; init; }
+
         public Guid DocumentId { get; init; }
 
         public Guid TenantId { get; init; }
@@ -433,10 +436,40 @@ namespace BoldIdp.Contracts.Documents
         public int Rejected { get; init; }
     }
 
+    /// <summary>Where a document's exports stand. Not the exports themselves: those need Review.Read.</summary>
+    public sealed record DocumentExportDto
+    {
+        /// <summary>NotExported, Exporting, PartlyExported, Waiting (its destinations are paused), Exported or ExportFailed.</summary>
+        public string Status { get; init; } = string.Empty;
+
+        public int Delivered { get; init; }
+
+        public int Failed { get; init; }
+
+        /// <summary>Waiting for a paused destination.</summary>
+        public int Paused { get; init; }
+
+        public int Sending { get; init; }
+
+        public int Total { get; init; }
+
+        /// <summary>The export to open: a failed one first.</summary>
+        public Guid? ExportId { get; init; }
+
+        /// <summary>A failed export can be sent again.</summary>
+        public bool CanRetry { get; init; }
+    }
+
     public sealed record DocumentRepositoryDto
     {
+        /// <summary>Set by the document list and the document page; null elsewhere.</summary>
+        public DocumentExportDto? Export { get; init; }
+
         /// <summary>True when the document was approved automatically (Phase 1 auto approval, S-012).</summary>
         public bool AutoApproved { get; init; }
+
+        /// <summary>Why processing failed, shown on the Failed status; null unless the document is Failed.</summary>
+        public string? FailureReason { get; init; }
         public Guid DocumentId { get; init; }
 
         public Guid TenantId { get; init; }
@@ -502,9 +535,6 @@ namespace BoldIdp.Contracts.Documents
 
         /// <summary>Review status (NeedsReview, InReview, ...) of the document's newest review; null when it has none.</summary>
         public string? ReviewStatus { get; init; }
-
-        /// <summary>Failed documents with a file-level reason (blank or corrupted file): the business reason. Null otherwise.</summary>
-        public string? FailureReason { get; init; }
 
         /// <summary>The reason's explanation shown in the details view. Null when there is no file-level reason.</summary>
         public string? FailureDescription { get; init; }
@@ -850,9 +880,20 @@ namespace BoldIdp.Contracts.Documents
         public string? Comments { get; init; }
     }
 
+    /// <summary>The older approve address. It needs what POST /reviews/{id}/approve needs; changed values are saved with the draft first.</summary>
     public sealed record ReviewApproveRequest
     {
         public string? Comments { get; init; }
+
+        public string? RowVersion { get; init; }
+
+        public string? OverrideReason { get; init; }
+
+        public Guid? CorrelationId { get; init; }
+
+        public Guid? SessionId { get; init; }
+
+        public long? LockGeneration { get; init; }
     }
 
     public sealed record ReviewRejectRequest

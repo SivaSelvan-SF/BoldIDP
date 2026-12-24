@@ -11,9 +11,9 @@ export function TestRoleSwitch({ user }: { user: MockUser }) {
 
   return (
     <label className="who-menu__field">
-      <span>Switch role (testing)</span>
+      <span>Switch Role (Testing)</span>
       <select
-        aria-label="Switch role (testing)"
+        aria-label="Switch Role (Testing)"
         value={value}
         onChange={(event) => {
           const next = event.target.value;

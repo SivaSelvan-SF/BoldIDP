@@ -15,6 +15,14 @@ const panel = (fields: ReviewFieldCard[], selectedFieldId?: string) => (
   <ExtractionReviewPanel fields={fields} selectedFieldId={selectedFieldId} editable saving={false} onSelect={() => {}} onChange={() => {}} onValidate={() => {}} />
 );
 
+describe('Extraction Unavailable', () => {
+  it('shows only that message when the document has no extracted fields', () => {
+    const { container } = render(panel([]));
+    expect(container.querySelector('.extraction-panel__empty')?.textContent).toBe('Extraction Unavailable');
+    expect(container.textContent).not.toContain('No fields match');
+  });
+});
+
 describe('Extraction Fields scrolling', () => {
   const scroll = vi.fn();
   beforeEach(() => {

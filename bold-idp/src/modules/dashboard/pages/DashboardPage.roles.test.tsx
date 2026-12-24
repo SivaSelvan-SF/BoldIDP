@@ -47,8 +47,8 @@ async function renderAs(...roles: string[]) {
 }
 
 const BLOCK_OF: Record<string, string> = {
-  'Documents today': 'Key figures', [UPLOAD]: 'Upload', 'Pipeline right now': 'Pipeline right now',
-  'Needs your attention': 'Needs your attention', 'Documents per day': 'Documents per day',
+  'Documents today': 'Key figures', [UPLOAD]: 'Upload', 'Pipeline Right Now': 'Pipeline Right Now',
+  'Needs Your Attention': 'Needs Your Attention', 'Documents per day': 'Documents per day',
 };
 /** True when the block can be used. A block the roles do not allow is not rendered. */
 const has = (text: string) => {
@@ -59,35 +59,35 @@ const has = (text: string) => {
 describe('Dashboard sections by role', () => {
   it('Tenant Administrator sees everything and the Schemas card', async () => {
     await renderAs('TenantAdmin');
-    for (const text of ['Pipeline right now', 'Needs your attention', 'Documents per day', 'Documents today', UPLOAD]) expect(has(text)).toBe(true);
-    expect(screen.getByRole('link', { name: 'Open schemas' })).toHaveAttribute('href', '/admin/schemas');
+    for (const text of ['Pipeline Right Now', 'Needs Your Attention', 'Documents per day', 'Documents today', UPLOAD]) expect(has(text)).toBe(true);
+    expect(screen.getByRole('link', { name: 'Open Schemas' })).toHaveAttribute('href', '/admin/schemas');
   });
 
   it('Schema Designer sees the Schemas card and the pipeline', async () => {
     await renderAs('SchemaDesigner');
-    expect(screen.getByRole('link', { name: 'Open schemas' })).toBeInTheDocument();
-    expect(has('Pipeline right now')).toBe(true);
-    for (const text of ['Needs your attention', 'Documents today', UPLOAD]) expect(has(text)).toBe(false);
+    expect(screen.getByRole('link', { name: 'Open Schemas' })).toBeInTheDocument();
+    expect(has('Pipeline Right Now')).toBe(true);
+    for (const text of ['Needs Your Attention', 'Documents today', UPLOAD]) expect(has(text)).toBe(false);
   });
 
   it('Document Processor sees upload, KPIs and pipeline', async () => {
     await renderAs('DocumentProcessor');
-    for (const text of [UPLOAD, 'Documents today', 'Pipeline right now']) expect(has(text)).toBe(true);
-    expect(has('Needs your attention')).toBe(false);
-    expect(screen.queryByRole('link', { name: 'Open schemas' })).toBeNull();
+    for (const text of [UPLOAD, 'Documents today', 'Pipeline Right Now']) expect(has(text)).toBe(true);
+    expect(has('Needs Your Attention')).toBe(false);
+    expect(screen.queryByRole('link', { name: 'Open Schemas' })).toBeNull();
   });
 
   it('Manual Review Operator sees the attention list only', async () => {
     await renderAs('ManualReviewOperator');
-    expect(has('Needs your attention')).toBe(true);
-    for (const text of ['Documents per day', 'Pipeline right now', UPLOAD]) expect(has(text)).toBe(false);
+    expect(has('Needs Your Attention')).toBe(true);
+    for (const text of ['Documents per day', 'Pipeline Right Now', UPLOAD]) expect(has(text)).toBe(false);
   });
 
   it('Processing Supervisor sees monitoring sections', async () => {
     await renderAs('ProcessingSupervisor');
-    for (const text of ['Documents today', 'Pipeline right now', 'Needs your attention', 'Documents per day']) expect(has(text)).toBe(true);
+    for (const text of ['Documents today', 'Pipeline Right Now', 'Needs Your Attention', 'Documents per day']) expect(has(text)).toBe(true);
     expect(has(UPLOAD)).toBe(false);
-    expect(screen.queryByRole('link', { name: 'Open schemas' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Schemas' })).toBeNull();
   });
 
   it('updates at once when the signed-in roles change (for example the test role switch)', async () => {
@@ -97,23 +97,23 @@ describe('Dashboard sections by role', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
     expect(has('Documents per day')).toBe(true);
     act(() => { store.dispatch(setAuthenticatedUser({ userId: 'u', userName: 'Asha', email: 'a@b.c', role: 'ManualReviewOperator', roles: ['ManualReviewOperator'], permissions: PERMS.ManualReviewOperator, tenantId: 't', tenantName: 'T' })); });
-    expect(has('Needs your attention')).toBe(true);
-    for (const text of ['Documents per day', 'Pipeline right now', 'Documents today', UPLOAD]) expect(has(text)).toBe(false);
+    expect(has('Needs Your Attention')).toBe(true);
+    for (const text of ['Documents per day', 'Pipeline Right Now', 'Documents today', UPLOAD]) expect(has(text)).toBe(false);
   });
 
   it('blocks the roles do not allow are removed', async () => {
     await renderAs('ManualReviewOperator');
-    for (const name of ['Schemas', 'Key figures', 'Upload', 'Pipeline right now', 'Documents per day']) {
+    for (const name of ['Schemas', 'Key figures', 'Upload', 'Pipeline Right Now', 'Documents per day']) {
       expect(screen.queryByRole('region', { name })).toBeNull();
     }
     expect(screen.queryByText(UPLOAD)).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open schemas' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Schemas' })).toBeNull();
   });
 
   it('an invited user with several roles sees the sections of all of them', async () => {
     await renderAs('ManualReviewOperator', 'DocumentProcessor');
-    for (const text of [UPLOAD, 'Documents today', 'Pipeline right now', 'Needs your attention']) expect(has(text)).toBe(true);
+    for (const text of [UPLOAD, 'Documents today', 'Pipeline Right Now', 'Needs Your Attention']) expect(has(text)).toBe(true);
     expect(has('Documents per day')).toBe(false);
-    expect(screen.queryByRole('link', { name: 'Open schemas' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Schemas' })).toBeNull();
   });
 });

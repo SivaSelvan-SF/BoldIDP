@@ -30,7 +30,7 @@ describe('field card', () => {
     renderPanel([card()]);
     expect(screen.getByLabelText('Subtotal value')).toHaveValue('$12,600');
     expect(screen.getByText(/Confidence: 30%/)).toBeInTheDocument();
-    expect(screen.getByText('Status: Needs Review')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs Review')[0]).toBeInTheDocument();
     expect(screen.getByText('Reason: Low Confidence OCR')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Validate Subtotal' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit Subtotal' })).toBeEnabled();

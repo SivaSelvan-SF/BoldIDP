@@ -38,7 +38,7 @@ export function ProcessingStatusPage() {
   if (!documentId) {
     return (
       <AppPage>
-        <ToastComponent tone="danger" title="Processing status unavailable" description="A document identifier is required to open this screen." />
+        <ToastComponent tone="danger" title="Processing Status Unavailable" description="A document identifier is required to open this screen." />
       </AppPage>
     );
   }
@@ -48,22 +48,22 @@ export function ProcessingStatusPage() {
       <AppToolbar>
         <div className="page-header">
           <div>
-            <p className="eyebrow">Document lifecycle</p>
-            <h1>Processing status</h1>
+            <p className="eyebrow">Document Lifecycle</p>
+            <h1>Processing Status</h1>
             <p className="muted">Monitor the current lifecycle stage, metrics, and downstream actions.</p>
           </div>
           <div className="page-header__meta">
             <Badge tone="neutral">{documentId}</Badge>
             <Link className="button secondary" to={AppRoutes.documentsRepository}>
-              Back to repository
+              Back to Repository
             </Link>
           </div>
         </div>
       </AppToolbar>
 
-      {error ? <ToastComponent tone="danger" title="Unable to refresh processing status" description={error} /> : null}
-      {loading ? <ToastComponent tone="brand" title="Loading processing status" description="Fetching the latest lifecycle snapshot." /> : null}
-      {refreshing ? <ToastComponent tone="neutral" title="Refreshing processing status" description="Updating the status snapshot in the background." /> : null}
+      {error ? <ToastComponent tone="danger" title="Unable to Refresh Processing Status" description={error} /> : null}
+      {loading ? <ToastComponent tone="brand" title="Loading Processing Status" description="Fetching the latest lifecycle snapshot." /> : null}
+      {refreshing ? <ToastComponent tone="neutral" title="Refreshing Processing Status" description="Updating the status snapshot in the background." /> : null}
 
       {page ? (
         <AppGrid>
@@ -77,8 +77,8 @@ export function ProcessingStatusPage() {
               <div className="processing-status__notes panel card">
                 <div className="processing-status__notes-header">
                   <div>
-                    <p className="eyebrow">Processing notes</p>
-                    <h3>Latest events</h3>
+                    <p className="eyebrow">Processing Notes</p>
+                    <h3>Latest Events</h3>
                   </div>
                 </div>
                 <ul className="processing-status__message-list">

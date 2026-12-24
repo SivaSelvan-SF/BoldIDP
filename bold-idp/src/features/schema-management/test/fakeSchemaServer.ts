@@ -17,7 +17,7 @@ export function installFakeSchemaServer() {
   let forced: { match: RegExp; method: string; status: number; message: string } | null = null;
   // Schema change preview, save outcome and reprocessing list, set per test.
   const impacts: Record<string, (notRenamed: string[]) => unknown> = {};
-  const saveOutcomes: Record<string, { destinations: number; documents: number }> = {};
+  const saveOutcomes: Record<string, { destinations: number; documents: number; columnsNotRenamed?: number }> = {};
   let reprocessing: unknown[] = [];
   // Documents using a package, shown before it is deactivated or deleted. Unset packages have none.
   const usages: Record<string, { underReview: number; openNow: number; processing: number; replacedBy?: string | null }> = {};
@@ -120,7 +120,7 @@ export function installFakeSchemaServer() {
       return json(200, { isValid: true, errors: [], warnings: [{ code: 'MappingPlaceholder', message: 'One mapping is a placeholder.', target: 'mappings/mapping-001.json', category: 'Mapping', severity: 'Warning' }], conflicts: [], package: { documentType: 'Invoice', schemaName: 'Imported Invoice Package', packageVersion: '1.0.0', schemaVersion: '1.0', fieldCount: 12, ruleCount: 3 } });
     }
     if (path === `${root}/import` && method === 'POST') {
-      return json(201, { package: { summary: { id: 'imported-invoice-001', documentType: 'Invoice', schemaName: 'Imported Invoice Package', source: 'Imported', status: 'Enabled', packageVersion: '1.0.0', schemaVersion: '1.0', fieldCount: 12 }, mappings: [{}, {}, {}, {}] }, warnings: [{ message: 'One mapping is a placeholder.', target: 'mappings/mapping-001.json' }] });
+      return json(201, { package: { summary: { id: 'imported-invoice-001', documentType: 'Invoice', schemaName: 'Imported Invoice Package', source: 'Imported', status: 'Disabled', packageVersion: '1.0.0', schemaVersion: '1.0', fieldCount: 12 }, mappings: [{}, {}, {}, {}] }, warnings: [{ message: 'One mapping is a placeholder.', target: 'mappings/mapping-001.json' }] });
     }
     const match = path.match(/^\/api\/v1\/schema-packages\/([^/]+)(\/[a-z-]+)?$/);
     if (match) {
@@ -130,7 +130,6 @@ export function installFakeSchemaServer() {
       if (!action && method === 'GET') return json(200, withCounts(target), { ETag: etagOf(target.packageId) });
       if (!action && method === 'DELETE') {
         if (!target.permissions.allowedActions.includes('delete')) return json(403, { title: 'Forbidden', detail: 'Archive is not permitted for this package.' });
-        if (!url.searchParams.get('reason')) return json(400, { title: 'Bad request', detail: 'A reason is required.' });
         target.status = 'Archived';
         target.permissions = { canEdit: false, allowedActions: ['export', 'restore'] };
         return json(200, { packageId: target.packageId, status: 'Archived' });
@@ -172,7 +171,7 @@ export function installFakeSchemaServer() {
         artifacts[`${target.packageId}/${artifact}`] = body;
         bumpVersionAndPackage(target);
         const outcome = artifact === 'schema' ? saveOutcomes[target.packageId] : undefined;
-        return json(204, null, { ETag: etagOf(target.packageId), ...(outcome ? { 'X-Destinations-Updated': String(outcome.destinations), 'X-Documents-Reprocessing': String(outcome.documents) } : {}) });
+        return json(204, null, { ETag: etagOf(target.packageId), ...(outcome ? { 'X-Destinations-Updated': String(outcome.destinations), 'X-Documents-Reprocessing': String(outcome.documents), 'X-Columns-Not-Renamed': String(outcome.columnsNotRenamed ?? 0) } : {}) });
       }
       if (action === '/validate' && method === 'POST' && validateResponse !== null) return json(200, validateResponse);
       if (action === '/duplicate' && method === 'POST') {
@@ -196,7 +195,7 @@ export function installFakeSchemaServer() {
     rejectFieldInUse(packageId: string, messages: string[]) { inUse[packageId] = messages; },
     requireBreakingConfirmation(packageId: string, changes: string[]) { breakingChanges[packageId] = changes; },
     bumpVersion(packageId: string) { versions[packageId] = (versions[packageId] ?? 1) + 1; },
-    previewSchemaChanges(packageId: string, preview: (notRenamed: string[]) => unknown, outcome?: { destinations: number; documents: number }) {
+    previewSchemaChanges(packageId: string, preview: (notRenamed: string[]) => unknown, outcome?: { destinations: number; documents: number; columnsNotRenamed?: number }) {
       impacts[packageId] = preview;
       if (outcome) saveOutcomes[packageId] = outcome;
     },

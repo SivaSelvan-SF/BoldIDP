@@ -39,14 +39,17 @@ export function EmailActivityTab({ source, onSourceChanged, refreshMs = 30_000 }
   useEffect(() => {
     void load();
     if (!sourceId || refreshMs <= 0) return undefined;
-    const timer = window.setInterval(() => void load(), refreshMs);
-    return () => window.clearInterval(timer);
+    // Hidden tabs are not refreshed; showing the tab again loads the latest activity at once.
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'hidden') void load(); }, refreshMs);
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [load, refreshMs, sourceId]);
 
   if (!source) {
     return (
       <div className="email-card">
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>No activity yet</h2>
+        <h2 style={{ marginTop: 0, fontSize: 17 }}>No Activity Yet</h2>
         <p className="email-pane__hint">Finish the setup and turn the inbox on. Imported emails will show up here.</p>
       </div>
     );
@@ -84,17 +87,17 @@ export function EmailActivityTab({ source, onSourceChanged, refreshMs = 30_000 }
       <div className="email-card">
         <div className="email-inbox__head" style={{ marginBottom: 8 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 17 }}>Recent emails</h2>
+            <h2 style={{ margin: 0, fontSize: 17 }}>Recent Emails</h2>
             <span className="email-muted">Last checked {formatTime(source.lastSyncAtUtc)} · {source.totalDocumentsIngested} documents in total</span>
           </div>
           <div className="email-foot__right">
             <button type="button" className="email-btn" disabled={busy} onClick={() => void act(() => runEmailSourceNow(source.id), 'Check requested. New emails appear here within a minute.')}>
-              Check now
+              Check Now
             </button>
             {source.isEnabled ? (
               <button type="button" className="email-btn" disabled={busy} onClick={() => void act(() => pauseEmailSource(source.id), 'Inbox paused.')}>Pause</button>
             ) : (
-              <button type="button" className="email-btn email-btn--primary" disabled={busy} onClick={() => void act(() => activateEmailSource(source.id), 'Inbox turned on.')}>Turn on</button>
+              <button type="button" className="email-btn email-btn--primary" disabled={busy} onClick={() => void act(() => activateEmailSource(source.id), 'Inbox turned on.')}>Turn On</button>
             )}
           </div>
         </div>

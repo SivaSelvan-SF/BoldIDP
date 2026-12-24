@@ -123,7 +123,7 @@ public sealed class ReviewWp08Tests
         await e.Lock(r, UserA);
         await Assert.ThrowsAsync<ReviewConcurrencyException>(() => e.Draft.Handle(new SaveReviewDraftCommand(r.TenantId, UserA, r.Id, false, null, "n", ReviewRowVersion.Encode(new byte[] { 1 })), default));
 
-        await e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "bad", "notes", false, Env.Rv(r)), default);
+        await e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "bad", "notes", Env.Rv(r)), default);
         var ex = await Assert.ThrowsAsync<ReviewDomainException>(() => e.Draft.Handle(new SaveReviewDraftCommand(r.TenantId, UserA, r.Id, false, null, "n", Env.Rv(r)), default));
         Assert.Equal(ReviewFailureKind.InvalidTransition, ex.Kind);
     }
@@ -258,14 +258,13 @@ public sealed class ReviewWp08Tests
         var f = r.OriginalFields[0];
         await e.Draft.Handle(new SaveReviewDraftCommand(r.TenantId, UserA, r.Id, false, new[] { Edit(f.Id, "D") }, "n", Env.Rv(r)), default);
         while (e.Publisher.Reader.TryRead(out _)) { }
-        var res = await e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "VendorMismatch", "does not match", true, Env.Rv(r)), default);
+        var res = await e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "VendorMismatch", "does not match", Env.Rv(r)), default);
         Assert.Equal(ReviewStatus.Rejected, res.ReviewStatus);
-        Assert.True(res.RequiresReExtraction);
         Assert.Null(r.Lock);
         Assert.NotNull(r.DraftData);
         Assert.Null(r.ApprovedData);
         Assert.True(e.Publisher.Reader.TryRead(out var ev));
-        Assert.True(Assert.IsType<ReviewRejected>(ev).RequiresReExtraction);
+        Assert.Equal("does not match", Assert.IsType<ReviewRejected>(ev).Notes);
     }
 
     [Fact]
@@ -273,16 +272,16 @@ public sealed class ReviewWp08Tests
     {
         var e = Env.Create();
         var r = await e.SeedAsync();
-        var ex = await Assert.ThrowsAsync<ReviewDomainException>(() => e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "x", "y", false, Env.Rv(r)), default));
+        var ex = await Assert.ThrowsAsync<ReviewDomainException>(() => e.Reject.Handle(new RejectReviewCommand(r.TenantId, UserA, r.Id, false, "x", "y", Env.Rv(r)), default));
         Assert.Equal(ReviewFailureKind.InvalidTransition, ex.Kind);
 
         var v = new RejectReviewCommandValidator();
-        var ok = new RejectReviewCommand(Tenant, UserA, Guid.NewGuid(), false, "r", "n", false, "AQ==");
+        var ok = new RejectReviewCommand(Tenant, UserA, Guid.NewGuid(), false, "r", "n", "AQ==");
         Assert.True(v.Validate(ok).IsValid);
         Assert.False(v.Validate(ok with { Reason = new string('x', 101) }).IsValid);
         Assert.False(v.Validate(ok with { Reason = "" }).IsValid);
         Assert.False(v.Validate(ok with { Notes = new string('x', 2001) }).IsValid);
-        Assert.False(v.Validate(ok with { Notes = null }).IsValid);
+        Assert.True(v.Validate(ok with { Notes = null }).IsValid); // comments are optional: the reject dialog asks only for a reason
     }
 
     // ---------- T-08.5 rowVersion / drain / audit ----------
@@ -307,7 +306,7 @@ public sealed class ReviewWp08Tests
         var r2 = await e2.SeedAsync();
         await e2.Lock(r2, UserA);
         var before = Env.Rv(r2);
-        await e2.Reject.Handle(new RejectReviewCommand(r2.TenantId, UserA, r2.Id, false, "r", "n", false, before), default);
+        await e2.Reject.Handle(new RejectReviewCommand(r2.TenantId, UserA, r2.Id, false, "r", "n", before), default);
         Assert.NotEqual(before, Env.Rv(r2)); // reject
     }
 

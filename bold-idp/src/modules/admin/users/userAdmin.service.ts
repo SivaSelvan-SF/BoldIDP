@@ -84,15 +84,15 @@ export const resendInvitation = (id: string) =>
 export const createInvitationLink = (id: string) =>
   requestJson<InvitationLink>(API_ENDPOINTS.admin.userAction(id, 'invitation-link'), { method: 'POST' });
 
-/** Admin "Reset password": emails the user a 24-hour reset link. */
+/** Admin "Reset Password": emails the user a 24-hour reset link. */
 export const sendPasswordReset = (id: string) =>
   requestJson<{ delivery: InvitationDelivery; expiresOn: string }>(API_ENDPOINTS.admin.userAction(id, 'reset-password'), { method: 'POST' });
 
-/** Admin "Copy reset link": a new 24-hour reset link to pass on by hand. */
+/** Admin "Copy Reset Link": a new 24-hour reset link to pass on by hand. */
 export const createPasswordResetLink = (id: string) =>
   requestJson<InvitationLink>(API_ENDPOINTS.admin.userAction(id, 'password-reset-link'), { method: 'POST' });
 
-/** What to tell the administrator after "Reset password". */
+/** What to tell the administrator after "Reset Password". */
 export function passwordResetNotice(email: string, delivery: InvitationDelivery): { kind: 'ok' | 'error'; text: string } {
   switch (delivery) {
     case 'Sent':

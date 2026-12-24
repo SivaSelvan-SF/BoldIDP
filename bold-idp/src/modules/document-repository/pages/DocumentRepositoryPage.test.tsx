@@ -191,7 +191,7 @@ describe('DocumentRepositoryPage', () => {
         <Routes><Route path="/documents/repository" element={<DocumentRepositoryPage />} /></Routes>
       </MemoryRouter></QueryClientProvider></Provider>,
     );
-    expect(screen.queryByLabelText('Export status')).toBeNull();
+    expect(screen.queryByLabelText('Export Status')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Export filter' })).toBeNull();
     // A stale ?export= link must not filter by a control the user cannot see.
     expect(mockedQuery).toHaveBeenCalledWith(expect.objectContaining({ exportStatus: 'All' }));
@@ -249,7 +249,7 @@ describe('DocumentRepositoryPage', () => {
       expect(screen.getByTestId('location')).toHaveTextContent('source=EmailInbox&type=Invoice');
       expect(mockedQuery).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'EmailInbox', documentType: 'Invoice' }));
       expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeInTheDocument();
-      await userEvent.click(within(panel).getByRole('button', { name: 'Clear filters' }));
+      await userEvent.click(within(panel).getByRole('button', { name: 'Clear Filters' }));
       expect(screen.getByTestId('location')).toHaveTextContent(/^$/);
     });
 
@@ -274,9 +274,9 @@ describe('DocumentRepositoryPage', () => {
       const exportData = vi.spyOn(RepositoryApi, 'exportDocumentData').mockResolvedValue();
       renderList();
       const menu = screen.getByRole('group', { name: 'More actions for Invoice-1.pdf' });
-      await userEvent.click(within(menu).getByRole('button', { name: 'Download original file' }));
+      await userEvent.click(within(menu).getByRole('button', { name: 'Download Original File' }));
       expect(download).toHaveBeenCalledWith('DOC-1', 'Invoice-1.pdf');
-      await userEvent.click(within(menu).getByRole('button', { name: 'Download data (Excel)' }));
+      await userEvent.click(within(menu).getByRole('button', { name: 'Download Data (Excel)' }));
       expect(exportData).toHaveBeenCalledWith('DOC-1', 'xlsx', 'Invoice-1');
       expect(screen.getByTestId('location')).toHaveTextContent(/^$/);
     });
@@ -285,7 +285,7 @@ describe('DocumentRepositoryPage', () => {
       vi.spyOn(RepositoryApi, 'exportDocumentData').mockRejectedValue(new Error('This document has no data to export yet.'));
       renderList();
       const menu = screen.getByRole('group', { name: 'More actions for Receipt-2.pdf' });
-      await userEvent.click(within(menu).getByRole('button', { name: 'Download data (JSON)' }));
+      await userEvent.click(within(menu).getByRole('button', { name: 'Download Data (JSON)' }));
       expect(await screen.findByText('This document has no data to export yet.')).toBeInTheDocument();
     });
 
@@ -334,7 +334,8 @@ describe('Approved by (auto-approved vs reviewed)', () => {
     await userEvent.click(within(group).getByText('Reviewed · 1'));
     expect(where()).toContain('approval=reviewed');
     expect(names()).toEqual(['REV-1.pdf']);
-    expect(screen.getByText(/1 active filter\b/)).toBeInTheDocument();
+    expect(screen.queryByText(/active filter/i)).toBeNull();
+    expect(screen.queryByText(/^Showing \d+ of \d+ documents$/)).toBeNull();
 
     await userEvent.click(within(screen.getByRole('group', { name: 'Approved by' })).getByText('Auto-approved · 2'));
     expect(names()).toEqual(['AUTO-1.pdf', 'AUTO-2.pdf']);

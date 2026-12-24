@@ -219,7 +219,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
               }}
             >
               <div className="onedrive-section">
-                <label htmlFor="onedrive-source-name">Source name</label>
+                <label htmlFor="onedrive-source-name">Source Name</label>
                 <input
                   id="onedrive-source-name"
                   type="text"
@@ -232,7 +232,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
 
               <div className="onedrive-grid">
                 <div>
-                  <label htmlFor="onedrive-account-type">Account type</label>
+                  <label htmlFor="onedrive-account-type">Account Type</label>
                   <select
                     id="onedrive-account-type"
                     value={formData.accountType}
@@ -247,7 +247,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div>
-                  <label htmlFor="onedrive-auth-mode">Access type</label>
+                  <label htmlFor="onedrive-auth-mode">Access Type</label>
                   <select
                     id="onedrive-auth-mode"
                     value={formData.authMode}
@@ -264,7 +264,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
 
               <div className="onedrive-grid">
                 <div>
-                  <label htmlFor="onedrive-directory-tenant-id">Microsoft Entra tenant</label>
+                  <label htmlFor="onedrive-directory-tenant-id">Microsoft Entra Tenant</label>
                   <input
                     id="onedrive-directory-tenant-id"
                     type="text"
@@ -277,7 +277,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div>
-                  <label htmlFor="onedrive-client-id">Application (client) id</label>
+                  <label htmlFor="onedrive-client-id">Application (Client) Id</label>
                   <input
                     id="onedrive-client-id"
                     type="text"
@@ -292,7 +292,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
 
               <div className="onedrive-grid">
                 <div>
-                  <label htmlFor="onedrive-credential-path">Credential reference</label>
+                  <label htmlFor="onedrive-credential-path">Credential Reference</label>
                   <input
                     id="onedrive-credential-path"
                     type="text"
@@ -306,7 +306,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div>
-                  <label htmlFor="onedrive-drive-id">Drive id</label>
+                  <label htmlFor="onedrive-drive-id">Drive Id</label>
                   <input
                     id="onedrive-drive-id"
                     type="text"
@@ -353,7 +353,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
 
               {formData.externalShare ? (
                 <div className="onedrive-section">
-                  <label htmlFor="onedrive-folder-item-id">Shared folder item id</label>
+                  <label htmlFor="onedrive-folder-item-id">Shared Folder Item Id</label>
                   <input
                     id="onedrive-folder-item-id"
                     type="text"
@@ -366,7 +366,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
               ) : (
                 <div className="onedrive-section">
-                  <label htmlFor="onedrive-folder-path">Folder path</label>
+                  <label htmlFor="onedrive-folder-path">Folder Path</label>
                   <input
                     id="onedrive-folder-path"
                     type="text"
@@ -392,7 +392,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div className="onedrive-section">
-                  <label htmlFor="onedrive-max-depth">Max depth</label>
+                  <label htmlFor="onedrive-max-depth">Max Depth</label>
                   <input
                     id="onedrive-max-depth"
                     type="number"
@@ -406,7 +406,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
               </div>
 
               <div className="onedrive-section">
-                <label>File types</label>
+                <label>File Types</label>
                 <div className="onedrive-checkbox-grid">
                   {['pdf', 'docx', 'png', 'jpg', 'jpeg'].map((extension) => (
                     <label key={extension} className="onedrive-toggle-label">
@@ -424,7 +424,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
 
               <div className="onedrive-grid">
                 <div>
-                  <label htmlFor="onedrive-file-name-filter">File name filter</label>
+                  <label htmlFor="onedrive-file-name-filter">File Name Filter</label>
                   <input
                     id="onedrive-file-name-filter"
                     type="text"
@@ -436,7 +436,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div>
-                  <label htmlFor="onedrive-max-file-size">Max file size (MB)</label>
+                  <label htmlFor="onedrive-max-file-size">Max File Size (MB)</label>
                   <input
                     id="onedrive-max-file-size"
                     type="number"
@@ -463,7 +463,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                 </div>
 
                 <div className="onedrive-section">
-                  <label htmlFor="onedrive-schedule-minutes">Schedule interval (minutes)</label>
+                  <label htmlFor="onedrive-schedule-minutes">Schedule Interval (Minutes)</label>
                   <input
                     id="onedrive-schedule-minutes"
                     type="number"
@@ -477,7 +477,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
               </div>
 
               <div className="onedrive-section">
-                <label htmlFor="onedrive-max-items-per-run">Max items per run</label>
+                <label htmlFor="onedrive-max-items-per-run">Max Items per Run</label>
                 <input
                   id="onedrive-max-items-per-run"
                   type="number"
@@ -508,7 +508,7 @@ export function OneDriveConfigModal({ isOpen, onClose, onSuccess }: OneDriveConf
                   ← Back
                 </button>
                 <button type="submit" className="onedrive-btn-success" disabled={loading}>
-                  {loading ? 'Importing...' : 'Save & import'}
+                  {loading ? 'Importing...' : 'Save & Import'}
                 </button>
               </div>
             </form>

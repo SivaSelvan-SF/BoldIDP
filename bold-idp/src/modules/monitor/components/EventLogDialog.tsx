@@ -10,7 +10,7 @@ export function EventLogDialog({ documentId, name, onClose }: { documentId: stri
   return (
     <ModalShell label={`Event log for ${name}`} width="640px" onClose={onClose}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>Event log</h2>
+        <h2 style={{ margin: 0 }}>Event Log</h2>
         <span className="sp1" style={{ flex: 1 }} />
         <ButtonComponent type="button" cssClass="btn sm" onClick={onClose}>Close</ButtonComponent>
       </div>

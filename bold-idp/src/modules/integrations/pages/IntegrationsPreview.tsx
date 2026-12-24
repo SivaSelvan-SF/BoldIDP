@@ -24,8 +24,8 @@ export function IntegrationsPreview() {
       <div className="tabs" role="tablist" aria-label="Integrations tabs">
         <button type="button" role="tab" aria-selected={tab === 'src'} onClick={() => setTab('src')}>Sources</button>
         <button type="button" role="tab" aria-selected={tab === 'dst'} onClick={() => setTab('dst')}>Destinations</button>
-        <button type="button" role="tab" aria-selected={tab === 'api'} onClick={() => setTab('api')}>API clients</button>
-        <button type="button" role="tab" aria-selected={tab === 'env'} onClick={() => setTab('env')}>Environment variables</button>
+        <button type="button" role="tab" aria-selected={tab === 'api'} onClick={() => setTab('api')}>API Clients</button>
+        <button type="button" role="tab" aria-selected={tab === 'env'} onClick={() => setTab('env')}>Environment Variables</button>
       </div>
 
       {tab === 'src' ? (
@@ -63,7 +63,7 @@ export function IntegrationsPreview() {
       {tab === 'api' ? (
         <>
           <div className="bar">
-            <button type="button" className="btn pri">Create API client</button>
+            <button type="button" className="btn pri">Create API Client</button>
           </div>
           <div className="tw">
             <table>
@@ -72,7 +72,7 @@ export function IntegrationsPreview() {
                   <th>Name</th>
                   <th>Client ID</th>
                   <th>Flow</th>
-                  <th>Token lifetime</th>
+                  <th>Token Lifetime</th>
                 </tr>
               </thead>
               <tbody>
@@ -87,7 +87,7 @@ export function IntegrationsPreview() {
       {tab === 'env' ? (
         <>
           <div className="bar">
-            <button type="button" className="btn pri">Create variable</button>
+            <button type="button" className="btn pri">Create Variable</button>
             <span className="note">Secrets are encrypted. Saved values cannot be read back.</span>
           </div>
           <div className="tw">

@@ -58,8 +58,8 @@ export function DeleteDocumentsDialog({ documents, onClose, onDone }: Props) {
         data and the review. This cannot be undone. The audit history is kept. Documents still processing or being reviewed are skipped.
       </p>
       <CheckBoxComponent label="I understand this cannot be undone" checked={understood} change={(e: { checked?: boolean }) => setUnderstood(!!e.checked)} />
-      {error ? <p role="alert" style={{ color: '#b42318' }}>{error}</p> : null}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>
+      {error ? <p role="alert" className="dialog-error">{error}</p> : null}
+      <div className="dialog-actions">
         <ButtonComponent type="button" disabled={busy} onClick={onClose}>Cancel</ButtonComponent>
         <ButtonComponent type="button" cssClass="e-danger" disabled={busy || !understood} aria-busy={busy} onClick={() => { void submit(); }}>
           {busy ? 'Deleting…' : single ? 'Delete' : `Delete ${count}`}

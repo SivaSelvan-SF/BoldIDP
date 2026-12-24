@@ -64,7 +64,7 @@ export function Switch({ label, checked, onChange, hint }: { label: string; chec
       <input type="checkbox" role="switch" aria-checked={checked} checked={checked} onChange={(e) => onChange(e.target.checked)}
         style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
       <span aria-hidden="true" style={{ position: 'relative', width: 32, height: 18, borderRadius: 9, flex: 'none', transition: 'background .15s',
-        background: checked ? 'var(--accent)' : 'var(--line, #d1d5db)' }}>
+        background: checked ? 'var(--bds-text-brand)' : 'var(--bds-border-secondary)' }}>
         <span style={{ position: 'absolute', top: 2, left: checked ? 16 : 2, width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left .15s' }} />
       </span>
       <span className="note" style={{ margin: 0 }}>{label}{hint ? <span style={{ opacity: 0.75 }}> {hint}</span> : null}</span>
@@ -162,7 +162,7 @@ function Warnings({ table, info, written, needsKey = false }: { table: string; i
   const w = tableWarnings(info, written);
   if (w.required.length + w.missing.length + w.generated.length === 0 && !needsKey) return null;
   return (
-    <div className="card" role="alert" style={{ background: 'var(--warn-soft)', padding: 10, marginTop: 8 }}>
+    <div className="card" role="alert" style={{ background: 'var(--bds-bg-warning-light)', padding: 12, marginTop: 8 }}>
       {needsKey && <p className="note" style={{ margin: 0 }}>Choose the key column of {table}: it links each row to its document.</p>}
       {w.required.length > 0 && <p className="note" style={{ margin: 0 }}>Exports to {table} will fail: {list(w.required)} {verb(w.required, 'needs', 'need')} a value. Map a field to {verb(w.required, 'it', 'each')}.</p>}
       {w.missing.length > 0 && <p className="note" style={{ margin: 0 }}>{list(w.missing)} {verb(w.missing, 'is', 'are')} not in {table}. Choose another column, or let Bold IDP manage the table so it adds {verb(w.missing, 'it', 'them')}.</p>}
@@ -263,18 +263,18 @@ export function DatabaseMapping({ fields: schemaFields, cfg, set, childSources =
           <span className="note">Pick a table of the database, or type a new name to have it created. Changing the name never renames a table: the old one stays as it is.</span></div>
         <div className="f" style={{ alignSelf: 'end' }}>
           <div className="bar">
-            {onInspect && <ButtonComponent type="button" cssClass="btn sm" disabled={inspecting || !isIdentifier(table)} onClick={onInspect}>{inspecting ? 'Checking…' : 'Check table'}</ButtonComponent>}
-            {state === 'existing' && mainInfo && <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('columnMap', JSON.stringify(matchColumnsByName(fieldNames, mainInfo, chosen)))}>Match columns by name</ButtonComponent>}
+            {onInspect && <ButtonComponent type="button" cssClass="btn sm" disabled={inspecting || !isIdentifier(table)} onClick={onInspect}>{inspecting ? 'Checking…' : 'Check Table'}</ButtonComponent>}
+            {state === 'existing' && mainInfo && <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('columnMap', JSON.stringify(matchColumnsByName(fieldNames, mainInfo, chosen)))}>Match Columns by Name</ButtonComponent>}
           </div>
         </div>
       </div>
       <StateBadge info={mainInfo} error={inspectError} />
       <div style={{ marginTop: 6 }}><ManageSwitch table={table} shown={state === 'existing'} pending={pending} onPending={onPending} /></div>
 
-      <div className="bar" style={{ margin: '10px 0 6px' }}>
+      <div className="bar" style={{ margin: '12px 0 8px' }}>
         <span className="sp1" />
-        <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('excludedFields', '[]')}>Include all</ButtonComponent>
-        <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('excludedFields', JSON.stringify(fieldNames))}>Exclude all</ButtonComponent>
+        <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('excludedFields', '[]')}>Include All</ButtonComponent>
+        <ButtonComponent type="button" cssClass="btn sm" onClick={() => set('excludedFields', JSON.stringify(fieldNames))}>Exclude All</ButtonComponent>
       </div>
       {noneWritten ? <p className="note" role="alert">{state === 'existing' ? 'Map at least one field to a column.' : 'Include at least one field; the table needs a column.'}</p> : null}
       <div className="tw" style={{ maxHeight: 280, overflow: 'auto' }}>
@@ -306,12 +306,12 @@ export function DatabaseMapping({ fields: schemaFields, cfg, set, childSources =
       {state === 'existing' && <Warnings table={table} info={mainInfo} written={Object.values(written)} />}
 
       {childSources.length > 0 && (
-        <div className="card" style={{ marginTop: 12, background: 'var(--bg)' }}>
+        <div className="card" style={{ marginTop: 12, background: 'var(--bds-bg-secondary)' }}>
           <h3 style={{ fontSize: 13, margin: '0 0 4px' }}>Tables and Groups</h3>
           <p className="note" style={{ margin: 0 }}>Each one is saved to its own table, one row per table row. Tables Bold IDP manages link each row to its document by IdpDocumentId. Clear a table name to skip it.</p>
           {anyKey && (
-            <div className="grid c2" style={{ marginTop: 10 }}>
-              <div className="f"><label htmlFor="dw-child-link">Key Value (document field)</label>
+            <div className="grid c2" style={{ marginTop: 16 }}>
+              <div className="f"><label htmlFor="dw-child-link">Key Value (Document Field)</label>
                 <SfSelect id="dw-child-link" value={linkValid ? cfg.linkField : suggestedLink ?? ''} onChange={(e) => set('linkField', e.target.value)}>
                   {docFields.map((f) => <option key={f.name} value={f.name}>{f.label}</option>)}
                 </SfSelect>
@@ -332,7 +332,7 @@ export function DatabaseMapping({ fields: schemaFields, cfg, set, childSources =
             const keyColumn = (setting.keyColumn ?? '').trim();
             const childConflicts = columnConflicts(source.columns.map((c) => c.name), listed.columnMap, setting.excluded ?? [], childState, keyColumn ? [keyColumn] : []);
             return (
-              <fieldset key={source.name} aria-label={`Child table for ${source.name}`} style={{ marginTop: 12, border: '1px solid var(--line, #e5e7eb)', borderRadius: 6, padding: 10 }}>
+              <fieldset key={source.name} aria-label={`Child table for ${source.name}`} style={{ marginTop: 12, border: '1px solid var(--bds-border-secondary)', borderRadius: 6, padding: 12 }}>
                 <legend className="mono" style={{ fontSize: 12 }}>{source.name} <span className="note">(table)</span></legend>
                 <div className="grid c2">
                   <div className="f"><label htmlFor={`dw-ct-${source.name}`}>Table</label>
@@ -397,8 +397,8 @@ export function DatabaseMapping({ fields: schemaFields, cfg, set, childSources =
       )}
 
       {pending.some((c) => c.kind !== 'manage') && (
-        <div className="card" style={{ marginTop: 12, background: 'var(--bg)' }} aria-label="Changes applied on save">
-          <h3 style={{ fontSize: 13, margin: '0 0 6px' }}>Changes applied when you save</h3>
+        <div className="card" style={{ marginTop: 12, background: 'var(--bds-bg-secondary)' }} aria-label="Changes applied on save">
+          <h3 style={{ fontSize: 13, margin: '0 0 6px' }}>Changes Applied When You Save</h3>
           <div style={{ display: 'grid', gap: 6 }}>
             {pending.filter((c) => c.kind !== 'manage').map((c) => (
               <Switch key={describeChange(c)} label={describeChange(c)} checked={!c.off} onChange={(on) => onPending(switchChange(pending, c, on))} />
@@ -408,14 +408,14 @@ export function DatabaseMapping({ fields: schemaFields, cfg, set, childSources =
       )}
 
       {prompt && (
-        <div className="card" role="alertdialog" aria-modal="false" aria-labelledby="dw-rename-title" style={{ marginTop: 12, borderColor: 'var(--accent)' }}>
+        <div className="card" role="alertdialog" aria-modal="false" aria-labelledby="dw-rename-title" style={{ marginTop: 12, borderColor: 'var(--bds-text-brand)' }}>
           <h3 id="dw-rename-title" style={{ fontSize: 13, margin: '0 0 6px' }}>Column {prompt.from} already holds data</h3>
           <p className="note" style={{ margin: '0 0 8px' }}>
             Rename {prompt.from} to {prompt.to} in {prompt.table} so earlier and new documents stay in one column, or write new documents to a new column {prompt.to} and leave {prompt.from} with the earlier values.
           </p>
           <div className="bar">
-            <ButtonComponent type="button" cssClass="btn pri sm" onClick={() => { onPending(addRenameColumn(pending, prompt.table, prompt.from, prompt.to)); setPrompt(null); }}>Rename the column (recommended)</ButtonComponent>
-            <ButtonComponent type="button" cssClass="btn sm" onClick={() => setPrompt(null)}>Use a new column</ButtonComponent>
+            <ButtonComponent type="button" cssClass="btn pri sm" onClick={() => { onPending(addRenameColumn(pending, prompt.table, prompt.from, prompt.to)); setPrompt(null); }}>Rename the Column (Recommended)</ButtonComponent>
+            <ButtonComponent type="button" cssClass="btn sm" onClick={() => setPrompt(null)}>Use a New Column</ButtonComponent>
             <ButtonComponent type="button" cssClass="btn sm" onClick={() => { prompt.revert(); setPrompt(null); }}>Cancel</ButtonComponent>
           </div>
         </div>

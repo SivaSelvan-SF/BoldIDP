@@ -12,8 +12,8 @@ export function TextBoxComponent(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`sf-textbox ${props.className ?? ''}`.trim()} />;
 }
 
-export function DialogComponent({ children }: PropsWithChildren) {
-  return <div role="dialog" aria-modal="true" className="panel card sf-dialog">{children}</div>;
+export function DialogComponent({ children, label }: PropsWithChildren<{ label?: string }>) {
+  return <div role="dialog" aria-modal="true" aria-label={label} className="panel card sf-dialog">{children}</div>;
 }
 
 export function Badge({ children, tone = 'neutral' }: PropsWithChildren<{ tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'brand' }>) {

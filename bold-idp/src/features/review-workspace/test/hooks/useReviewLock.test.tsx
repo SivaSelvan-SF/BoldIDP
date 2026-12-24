@@ -140,7 +140,7 @@ describe('ReviewLockBanner (WP-CS004R-07)', () => {
     const ownerRender = render(
       <ReviewLockBanner banner={{ mode: 'owner', lockedByName: 'you', expiresAt: '14:05' }} />,
     );
-    expect(ownerRender.container.textContent).toContain('Locked by you');
+    expect(ownerRender.container.textContent).toContain('Locked by You');
     expect(ownerRender.container.textContent).not.toContain('expires');
     ownerRender.unmount();
 

@@ -61,7 +61,7 @@ export function AttentionList({ documents, canReview }: { documents: HomeDocumen
 
   return (
     <div className="card">
-      <h2>Needs your attention</h2>
+      <h2>Needs Your Attention</h2>
       {review.length === 0 && failed.length === 0 ? <p className="muted" role="status">All clear.</p> : (
         <div className="list">
           {review.map((document) => {

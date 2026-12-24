@@ -28,7 +28,7 @@ export const extractedFieldSchema = z.object({
 export const documentExtractionSchema = z.object({
   documentId: z.string(),
   documentName: z.string(),
-  documentType: z.string(),
+  documentType: z.string().nullish().transform((value) => value ?? ''),
   documentStatus: z.string(),
   currentStage: z.string(),
   progress: z.coerce.number(),

@@ -12,11 +12,11 @@ import {
   connectionSignature,
   draftFromSettings,
   getAiSettings,
+  isServerChanged,
   listAiUsage,
   providerOf,
   saveAiSettings,
   summarizeUsage,
-  listAiModels,
   testAiConnection,
   toInput,
   usageRange,
@@ -25,7 +25,6 @@ import {
   type AiDraft,
   type AiField,
   type AiMaskingMode,
-  type AiModelList,
   type AiSettings,
   type AiSettingsInput,
   type AiTestResult,
@@ -39,9 +38,6 @@ const MASKING_MODES: Array<{ value: AiMaskingMode; label: string }> = [
   { value: 'Off', label: 'Off' },
   { value: 'On', label: 'On' },
 ];
-
-/** Changing any of these makes a loaded model list stale. */
-const CONNECTION_FIELDS: Array<keyof AiDraft> = ['provider', 'baseUrl', 'deploymentName', 'apiKey', 'clearApiKey'];
 
 /** Field messages from a 400 answer; anything without a known field becomes the general message. */
 function serverErrors(error: unknown, fallback: string): Errors {
@@ -90,7 +86,6 @@ export function AiSettingsPanel() {
   const [test, setTest] = useState<AiTestResult | null>(null);
   const [passedSignature, setPassedSignature] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [models, setModels] = useState<AiModelList | null>(null);
 
   useEffect(() => {
     if (settings.data && draft === null) {
@@ -105,7 +100,6 @@ export function AiSettingsPanel() {
 
   const update = (patch: Partial<AiDraft>) => {
     setDraft((d) => (d ? { ...d, ...patch } : d));
-    if (CONNECTION_FIELDS.some((field) => field in patch)) setModels(null);
     setTest(null);
     setNotice(null);
     setErrors({});
@@ -120,14 +114,6 @@ export function AiSettingsPanel() {
       if (result.success) setPassedSignature(variables.signature);
     },
     onError: (error) => setErrors(serverErrors(error, 'The connection could not be tested.')),
-  });
-
-  // Read-only: the list fills the model dropdown; the model name can always be typed instead.
-  const modelsMutation = useMutation({
-    mutationFn: listAiModels,
-    onMutate: () => { setModels(null); setErrors({}); },
-    onSuccess: (result) => setModels(result),
-    onError: (error) => setErrors(serverErrors(error, 'The models could not be loaded.')),
   });
 
   const saveMutation = useMutation({
@@ -152,32 +138,29 @@ export function AiSettingsPanel() {
   if (!settings.data || !draft) return null;
 
   const saved = settings.data;
+  const serverChanged = isServerChanged(draft, saved, option);
   const busy = testMutation.isPending || saveMutation.isPending;
 
   const runTest = () => {
     // Masking does not change the connection, so it is not checked here.
-    const { masking: _m, ...found } = validateDraft(draft, option, saved.hasApiKey, true);
+    const { masking: _m, ...found } = validateDraft(draft, option, saved.hasApiKey, true, serverChanged);
     if (Object.keys(found).length > 0) { setErrors(found); return; }
     testMutation.mutate({ input: toInput(draft), signature });
   };
 
-  const loadModels = () => {
-    // The model is what is being chosen, so only the provider, URL and key are checked.
-    const { masking: _m, model: _model, deploymentName: _d, ...found } = validateDraft(draft, option, saved.hasApiKey, true);
-    if (Object.keys(found).length > 0) { setErrors(found); return; }
-    modelsMutation.mutate(toInput(draft));
-  };
-
   const save = (event: React.FormEvent) => {
     event.preventDefault();
-    const found: Errors = validateDraft(draft, option, saved.hasApiKey, draft.enabled);
+    const found: Errors = validateDraft(draft, option, saved.hasApiKey, draft.enabled, serverChanged);
     if (draft.enabled && Object.keys(found).length === 0 && !testPassedForCurrent) found.enabled = AI_MESSAGES.testBeforeTurningOn;
-    if (Object.keys(found).length > 0) { setErrors(found); return; }
+    // With AI off the connection fields are hidden, so their messages are shown at the top.
+    if (Object.keys(found).length > 0) { setErrors(draft.enabled ? found : { general: Object.values(found).join(' ') }); return; }
     saveMutation.mutate(toInput(draft));
   };
 
   const keyPlaceholder = draft.clearApiKey
     ? 'The saved key will be removed'
+    : saved.hasApiKey && serverChanged
+      ? AI_MESSAGES.enterKeyAgain
     : saved.apiKeyReference
       ? `Uses ${saved.apiKeyReference}. Type to replace it.`
       : saved.hasApiKey
@@ -200,7 +183,7 @@ export function AiSettingsPanel() {
       {notice ? <div className="card" role="status" style={{ marginBottom: 12 }}>{notice}</div> : null}
 
       <div className="card" style={{ padding: 12, marginBottom: 12 }}>
-        <CheckBoxComponent cssClass="tog" label="Use AI when the rules are unsure" checked={draft.enabled}
+        <CheckBoxComponent cssClass="tog" label="Use AI When the Rules Are Unsure" checked={draft.enabled}
           htmlAttributes={{ 'aria-describedby': 'ai-mode-help' }} change={(e: { checked?: boolean }) => update({ enabled: !!e.checked })} />
         <span id="ai-mode-help" className="note" style={{ display: 'block' }}>
           {draft.enabled ? 'AI is on.' : 'AI is off. No document is sent to AI.'}
@@ -224,60 +207,40 @@ export function AiSettingsPanel() {
 
             {option?.baseUrlEditable ? (
               <Field id="ai-base-url" label={option.id === 'AzureOpenAI' ? 'Endpoint' : 'Server URL'} error={errors.baseUrl}>
-                <TextBoxComponent id="ai-base-url" value={draft.baseUrl} placeholder={option.id === 'Custom' ? 'http://my-server:8000/v1' : 'https://my-resource.openai.azure.com'}
+                <TextBoxComponent id="ai-base-url" value={draft.baseUrl} placeholder={option.id === 'AzureOpenAI' ? 'https://my-resource.openai.azure.com' : 'http://localhost:11434'}
                   htmlAttributes={{ maxlength: '500', 'aria-invalid': String(Boolean(errors.baseUrl)) }}
                   input={(args: { value?: string }) => { if ((args.value ?? '') !== draft.baseUrl) update({ baseUrl: args.value ?? '' }); }} change={(args: { value?: string }) => { if ((args.value ?? '') !== draft.baseUrl) update({ baseUrl: args.value ?? '' }); }} />
               </Field>
-            ) : (
+            ) : option?.defaultBaseUrl ? (
               <div className="field">
                 <span>Server URL</span>
                 <span className="mono note" aria-label="Server URL">{option?.defaultBaseUrl}</span>
               </div>
-            )}
+            ) : null}
 
             {option?.requiresDeployment ? (
-              <Field id="ai-deployment" label="Deployment name" error={errors.deploymentName}>
+              <Field id="ai-deployment" label="Deployment Name" error={errors.deploymentName}>
                 <TextBoxComponent id="ai-deployment" value={draft.deploymentName} htmlAttributes={{ maxlength: '100', 'aria-invalid': String(Boolean(errors.deploymentName)) }}
                   input={(args: { value?: string }) => { if ((args.value ?? '') !== draft.deploymentName) update({ deploymentName: args.value ?? '' }); }} change={(args: { value?: string }) => { if ((args.value ?? '') !== draft.deploymentName) update({ deploymentName: args.value ?? '' }); }} />
               </Field>
             ) : null}
 
             <Field id="ai-model" label={option?.requiresDeployment ? 'Model (optional)' : 'Model'} error={errors.model}>
-              {/* An editable dropdown: pick a loaded model or type any name (new models, private servers, Azure). */}
-              <span style={{ display: 'flex', gap: 8 }}>
-                <input id="ai-model" value={draft.model} onChange={(e) => update({ model: e.target.value })} maxLength={100}
-                  list={models?.models.length ? 'ai-model-options' : undefined} autoComplete="off" style={{ flex: 1 }}
-                  placeholder={option?.requiresDeployment
-                    ? 'Shown in usage; the deployment name is used if empty'
-                    : option?.recommendedModel || 'Choose after Load models, or type a name'}
-                  aria-invalid={Boolean(errors.model)} />
-                {option?.requiresDeployment ? null : (
-                  <ButtonComponent type="button" cssClass="btn sm" onClick={loadModels} disabled={busy || modelsMutation.isPending}>
-                    {modelsMutation.isPending ? 'Loading...' : 'Load models'}
-                  </ButtonComponent>
-                )}
-              </span>
-              {models?.models.length ? (
-                <datalist id="ai-model-options" data-testid="ai-model-options">
-                  {models.models.map((m) => <option key={m.id} value={m.id}>{m.name !== m.id ? m.name : undefined}</option>)}
-                </datalist>
-              ) : null}
-              {models ? (
-                <span className={models.success ? 'note' : 'error-text'} role="status">
-                  {models.success ? `${models.message} Pick one from the list, or type a name.` : models.message}
-                </span>
-              ) : null}
+              <input id="ai-model" value={draft.model} onChange={(e) => update({ model: e.target.value })} maxLength={100}
+                autoComplete="off" placeholder={option?.requiresDeployment
+                  ? 'Shown in usage; the deployment name is used if empty'
+                  : option?.recommendedModel || 'Type the model name'}
+                aria-invalid={Boolean(errors.model)} />
             </Field>
-
             <Field id="ai-key" label={`API key${option && !option.requiresApiKey ? ' (optional)' : ''}`} error={errors.apiKey}>
               <TextBoxComponent id="ai-key" type="password" value={draft.apiKey} enabled={!draft.clearApiKey} placeholder={keyPlaceholder}
                 htmlAttributes={{ autocomplete: 'new-password', 'aria-invalid': String(Boolean(errors.apiKey)) }}
                 input={(args: { value?: string }) => { if ((args.value ?? '') !== draft.apiKey) update({ apiKey: args.value ?? '' }); }} change={(args: { value?: string }) => { if ((args.value ?? '') !== draft.apiKey) update({ apiKey: args.value ?? '' }); }} />
               {saved.hasApiKey ? (
                 draft.clearApiKey ? (
-                  <span className="note">The saved key will be removed when you save. <ButtonComponent type="button" cssClass="btn sm" onClick={() => update({ clearApiKey: false })}>Keep it</ButtonComponent></span>
+                  <span className="note">The saved key will be removed when you save. <ButtonComponent type="button" cssClass="btn sm" onClick={() => update({ clearApiKey: false })}>Keep It</ButtonComponent></span>
                 ) : (
-                  <span><ButtonComponent type="button" cssClass="btn sm" onClick={() => update({ clearApiKey: true, apiKey: '' })}>Remove saved key</ButtonComponent></span>
+                  <span><ButtonComponent type="button" cssClass="btn sm" onClick={() => update({ clearApiKey: true, apiKey: '' })}>Remove Saved Key</ButtonComponent></span>
                 )
               ) : null}
             </Field>
@@ -286,8 +249,9 @@ export function AiSettingsPanel() {
           <fieldset className="card" style={{ padding: 12, marginTop: 16 }} aria-describedby="ai-masking-help">
             <legend style={{ fontWeight: 600 }}>Masking</legend>
             <p id="ai-masking-help" className="note" style={{ marginTop: 0 }}>
-              On: values of fields marked Sensitive in the schema are replaced by placeholders before text is sent to AI, and put back here.
-              Off: nothing is masked. Only values the rules have already read can be masked.
+              On: personal data found in the document text (email addresses, phone numbers, SSN, UK national insurance numbers, card numbers, IBAN, MAC addresses and secret keys) is replaced by placeholders before text is sent to AI, and put back here.
+              Names, postal addresses and dates of birth are not masked. They are sent to AI as they are.
+              Off: nothing is masked.
             </p>
             <div role="radiogroup" aria-label="Masking">
               {MASKING_MODES.map((mode) => (
@@ -318,10 +282,10 @@ export function AiSettingsPanel() {
 
       <div className="bar" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
         {draft.enabled ? (
-          <ButtonComponent type="button" cssClass="btn" onClick={runTest} disabled={busy}>{testMutation.isPending ? 'Testing...' : 'Test connection'}</ButtonComponent>
+          <ButtonComponent type="button" cssClass="btn" onClick={runTest} disabled={busy}>{testMutation.isPending ? 'Testing...' : 'Test Connection'}</ButtonComponent>
         ) : null}
         <ButtonComponent type="submit" cssClass="btn pri" disabled={busy}
-          title={draft.enabled && !testPassedForCurrent ? 'Run Test connection first' : undefined}>
+          title={draft.enabled && !testPassedForCurrent ? 'Run Test Connection First' : undefined}>
           {saveMutation.isPending ? 'Saving...' : 'Save'}
         </ButtonComponent>
       </div>
@@ -338,7 +302,7 @@ export function AiSettingsPanel() {
           <div className="tw">
             <table>
               <thead>
-                <tr><th>Day (UTC)</th><th>Provider</th><th>Model</th><th>Calls</th><th>Input tokens</th><th>Output tokens</th><th>Failed</th></tr>
+                <tr><th>Day (UTC)</th><th>Provider</th><th>Model</th><th>Calls</th><th>Input Tokens</th><th>Output Tokens</th><th>Failed</th></tr>
               </thead>
               <tbody>
                 {usage.data!.length === 0 ? (

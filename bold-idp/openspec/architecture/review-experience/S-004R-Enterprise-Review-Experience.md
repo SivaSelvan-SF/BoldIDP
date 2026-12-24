@@ -37,7 +37,7 @@ Performed before the specification update. Baseline: existing client spec (commi
 | G9 | Assignment 403 vs 423 | Not distinguished | Assignment-ownership violation is 403, never 423; 423 only for an unexpired lock held by another or a write without lock ownership | Sections 12.7, 17 | Different messages for 403 and 423 | Status mapping | Error mapping tests |
 | G10 | Draft | Not specified beyond resume | `POST /draft` partial `modifiedFields`, `notes` (≤2000), `rowVersion`, `correlationId`; response summary + new rowVersion; reverting to original value un-modifies the field | Section 13 | Save button, dirty tracking, revert | Request/response DTOs | Draft tests |
 | G11 | Approve gating | Client-side only | Server evaluates required fields (422 with `errors[]`); client cannot know the required designation | Section 14: client pre-checks only what it can see (unresolved status) and always defers to 422 | Approve button state and 422 field-error mapping | `errors[].field` format `fields[<FieldName>]` | Approval tests |
-| G12 | Reject | Free text | `reason` (1–100) and `notes` (1–2000) required, `requiresReExtraction` bool | Section 15 | Reject dialog fields | RejectReviewRequest | Reject tests |
+| G12 | Reject | Free text | `reason` (1–100) and `notes` (1–2000) required | Section 15 | Reject dialog fields | RejectReviewRequest | Reject tests |
 | G13 | Assign/reassign | Absent | `/assign`, `/reassign`, `Review.Assign`; locked reassign requires `Review.Manage` | Section 9 | Assignment modal | DTOs | Assignment tests |
 | G14 | Audit | Future-only History tab | `GET /audit` paged, filter `eventType`,`fieldId`, ascending; `Review.Audit.Read` | Section 10 (in scope now) | History tab with timeline | Query/DTO | Audit tests |
 | G15 | Stats | Absent | `GET /reviews/stats` | Sections 7.9, 11 | Tab badges and reason counts | DTO | Stats tests |
@@ -241,7 +241,7 @@ Convert `confidence` to percent (×100, rounded). 95–100 green, 80–94 yellow
 
 ## 8.9 Read-Only Workspaces
 - **Approved:** viewer, fields, summary, notes read-only; shows reviewed-by/at only if known. The workspace response has no `approvedBy`/`approvedAt`, so those come from the audit trail (`ReviewApproved` entry) when `Review.Audit.Read` is held; otherwise they are omitted. Edit, Save Draft, Approve, Reject disabled.
-- **Rejected:** same read-only rule; rejection reason, notes, `requiresReExtraction` come from the `ReviewRejected` audit entry's details when permitted; otherwise "Rejection details require audit access". (Server does not return them in the workspace.)
+- **Rejected:** same read-only rule; rejection reason and notes come from the `ReviewRejected` audit entry's details when permitted; otherwise "Rejection details require audit access". (Server does not return them in the workspace.)
 - **Locked by another / no work permission:** read-only with banner (12.5).
 
 ## 8.10 Draft Resume
@@ -417,11 +417,11 @@ Source: `POST /reviews/{reviewId}/reject`. Secondary button "Reject"; enabled wh
 Syncfusion Dialog "Reject this review". Fields:
 - **Reason** (required, 1–100 chars) — free-text code (server-defined as free text). Text box with counter.
 - **Notes** (required, 1–2000 chars) — prefilled with current review notes.
-- **Request re-extraction** (checkbox → `requiresReExtraction`, default off) with help text "A new extraction (and later a new review) will be created."
+- There is no re-extraction option: the `requiresReExtraction` flag was retired in December 2026 (work item 0001). Rejecting is final and the server refuses a request that still sends the flag (400).
 Buttons Cancel, Reject (danger). Reject is disabled until both required fields are non-empty after trim.
 
 ## 15.2 Request / Success
-`{reason, notes, requiresReExtraction, rowVersion, correlationId}`. 200 `RejectReviewResponse` → Toast "Review rejected"; refetch workspace as Rejected read-only view; queue and stats invalidated. Draft data is retained by the server. The Rejected view shows the reason, notes and re-extraction flag from the response held in session, or from the audit entry (8.9).
+`{reason, notes, rowVersion, correlationId}`. 200 `RejectReviewResponse` → Toast "Review rejected"; refetch workspace as Rejected read-only view; queue and stats invalidated. Draft data is retained by the server. The Rejected view shows the reason and notes from the response held in session, or from the audit entry (8.9).
 
 ## 15.3 Validation Messages
 Client: "Reason is required.", "Reason must be 100 characters or fewer.", "Notes are required.", "Notes must be 2000 characters or fewer." Server 422/400 `errors[]` are shown beside the matching field by `field`, otherwise in a Message.
@@ -611,8 +611,8 @@ interface ReviewLockResponse { reviewId: string; lockedBy: string; lockedByName:
 interface ApproveReviewRequest { modifiedFields?: FieldChange[]; notes?: string; rowVersion: string; correlationId: string; }
 interface ApproveReviewResponse { reviewId: string; reviewStatus: 'Approved'; approvedBy: string; approvedAt: string; summary: ReviewSummary; }
 
-interface RejectReviewRequest { reason: string; notes: string; requiresReExtraction: boolean; rowVersion: string; correlationId: string; }
-interface RejectReviewResponse { reviewId: string; reviewStatus: 'Rejected'; rejectedBy: string; rejectedAt: string; reason: string; requiresReExtraction: boolean; }
+interface RejectReviewRequest { reason: string; notes: string; rowVersion: string; correlationId: string; }
+interface RejectReviewResponse { reviewId: string; reviewStatus: 'Rejected'; rejectedBy: string; rejectedAt: string; reason: string; }
 
 interface AssignReviewRequest { reviewerId: string; notes?: string; rowVersion: string; correlationId?: string; }
 interface AssignReviewResponse { reviewId: string; assignedTo: string; assignedToName: string; assignedAt: string; reviewStatus: ReviewStatus; }
@@ -690,7 +690,7 @@ Tools: Vitest (unit/component), React Testing Library, MSW for API mocking, Play
 | Unit | enum/label mapping; confidence banding (95/80 boundaries); percent conversion; ProblemDetails parser (all statuses, non-JSON bodies); dirty map (add, revert removes, whitespace is a value); capability derivation (`canWork/canEdit/...`); coordinate projection for `points` and `normalized`; CSV formula-injection escaping; query-string sanitizing |
 | Component | Queue grid per tab (columns, badges, empty/loading/error); reason filter; search max 200 and debounce; field grid (statuses, modified badge, missing "No value"); lock banner variants; dialogs (approve, reject validation, assign); History timeline and field-change view |
 | Integration (MSW) | Queue params serialization (repeatable `status`/`reason`, `assignedTo=me`); stats badges; workspace rendering from `ReviewWorkspaceResponse`; draft request body and rowVersion replacement from body and `ETag`; approve 422 → field error mapping; deprecated fields ignored |
-| E2E (Playwright) | Open Needs Review → lock acquired → edit → save draft → approve → read-only Approved; reject with re-extraction; lock conflict read-only; assign/reassign; History tab and export; deep link 404; unauthorized 401 flow; navigation guard with unsaved edits |
+| E2E (Playwright) | Open Needs Review → lock acquired → edit → save draft → approve → read-only Approved; reject; lock conflict read-only; assign/reassign; History tab and export; deep link 404; unauthorized 401 flow; navigation guard with unsaved edits |
 | Accessibility | axe-core on queue, workspace, each dialog, History; keyboard-only run of the full approve flow; focus return after dialogs; live-region announcements; 200% and 400% zoom; reduced motion |
 | Permission | Matrix per permission in Section 6: hidden/disabled/visible controls for Read-only, Reviewer, Manager, Auditor, ForceUnlock users; route guard 403 page; History tab hidden without `Review.Audit.Read` |
 | Concurrency | Draft with stale `rowVersion` → 409 → reload dialog; keep non-conflicting dirty edits; no auto-retry; serialized double-save; terminal `currentStatus` handling |
@@ -712,7 +712,7 @@ Coverage target: ≥ 80% lines for `src/features/review`. All tests run in CI; E
 6. Selecting a field navigates the viewer to `locationMetadata.pageNumber` and highlights `x,y,width,height` in `viewer.coordinateUnit`; null location is handled per 16.6; no deprecated bounding-box fields are read.
 7. Lock acquisition, renewal, expiry warning, read-only mode, force unlock, 423 and 403 handling work as in Section 12.
 8. Save Draft sends only changed fields with `rowVersion` and `correlationId`, replaces `rowVersion` from the response, tracks unsaved changes and prompts before leaving.
-9. Approve and Reject follow Sections 14 and 15 including 422/409/423 handling, required Reject reason and notes, and optional re-extraction.
+9. Approve and Reject follow Sections 14 and 15 including 422/409/423 handling, and required Reject reason and notes.
 10. Assign and Reassign follow Section 9 and require `Review.Assign`; locked reassign requires `Review.Manage`.
 11. History shows the audit timeline with filters, pagination, field before/after and CSV/JSON export, only with `Review.Audit.Read`.
 12. All six permissions show, hide or disable controls exactly as in Section 6; the server response remains authoritative.

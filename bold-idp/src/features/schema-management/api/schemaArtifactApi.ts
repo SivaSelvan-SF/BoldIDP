@@ -51,23 +51,26 @@ export async function getArtifact<T = unknown>(packageId: string, kind: Artifact
 }
 
 /** What a schema save did across the application; null counts when the server did not say (no field changed, or headers not readable). */
-export type SaveOutcome = { destinationsUpdated: number | null; documentsReprocessing: number | null };
+export type SaveOutcome = { destinationsUpdated: number | null; documentsReprocessing: number | null; columnsNotRenamed: number | null };
 
-const withNotRenamed = (path: string, notRenamed: string[] = []) =>
-  notRenamed.length ? `${path}?${notRenamed.map((p) => `notRenamed=${encodeURIComponent(p)}`).join('&')}` : path;
+const withChangeQuery = (path: string, notRenamed: string[] = [], renameColumns: string[] = []) => {
+  const query = [...notRenamed.map((p) => `notRenamed=${encodeURIComponent(p)}`), ...renameColumns.map((id) => `renameColumns=${encodeURIComponent(id)}`)];
+  return query.length ? `${path}?${query.join('&')}` : path;
+};
 
 /**
  * Saves one artifact. For the schema, `notRenamed` lists old field paths the person marked as removed rather than renamed; when fields
- * changed, the server also updates destination field mappings and sends documents under review back for processing.
+ * changed, the server also updates destination field mappings and sends documents under review back for processing. `renameColumns` lists
+ * the database destinations whose columns the person agreed to rename with their fields.
  */
-export async function saveArtifact(packageId: string, kind: ArtifactKind, content: unknown, etag: string | null, confirmBreakingChanges = false, notRenamed: string[] = []): Promise<SaveOutcome> {
-  const { headers } = await schemaRequestWithMeta<unknown>(withNotRenamed(schemaPackageEndpoints.artifact(packageId, kind), kind === 'schema' ? notRenamed : []), {
+export async function saveArtifact(packageId: string, kind: ArtifactKind, content: unknown, etag: string | null, confirmBreakingChanges = false, notRenamed: string[] = [], renameColumns: string[] = []): Promise<SaveOutcome> {
+  const { headers } = await schemaRequestWithMeta<unknown>(withChangeQuery(schemaPackageEndpoints.artifact(packageId, kind), kind === 'schema' ? notRenamed : [], kind === 'schema' ? renameColumns : []), {
     method: 'PUT',
     body: kind === 'validation' ? toServerRules(content) : kind === 'schema' ? schemaToServer(content) : kind === 'mapping' ? mappingToServer(content) : content,
     headers: { ...(etag ? { 'If-Match': etag } : {}), ...(confirmBreakingChanges ? { 'X-Confirm-Breaking-Changes': 'true' } : {}) },
   });
   const count = (name: string) => { const v = headers?.get(name); return v == null || v === '' ? null : Number(v); };
-  const outcome = { destinationsUpdated: count('X-Destinations-Updated'), documentsReprocessing: count('X-Documents-Reprocessing') };
+  const outcome = { destinationsUpdated: count('X-Destinations-Updated'), documentsReprocessing: count('X-Documents-Reprocessing'), columnsNotRenamed: count('X-Columns-Not-Renamed') };
   // Documents sent back for processing: every status view follows them without a reload.
   if ((outcome.documentsReprocessing ?? 0) > 0) notifyDocumentRepositoryChanged();
   return outcome;
@@ -78,7 +81,9 @@ export type SchemaFieldChange = {
   kind: 'Added' | 'Removed' | 'Renamed' | 'TypeChanged' | 'SettingsChanged' | 'RuleChanged';
   path: string; newPath?: string | null; oldType?: string | null; newType?: string | null; detail?: string | null; text: string;
 };
-export type DestinationImpact = { id: string; name: string; type: string; enabled: boolean; notes: string[] };
+/** A database column, in a table Bold IDP manages, that can be renamed with its field. */
+export type ColumnRename = { table: string; from: string; to: string; field: string };
+export type DestinationImpact = { id: string; name: string; type: string; enabled: boolean; notes: string[]; columnRenames?: ColumnRename[] | null };
 export type SchemaChangeImpact = {
   schemaName: string;
   changes: SchemaFieldChange[];
@@ -91,7 +96,7 @@ export type SchemaChangeImpact = {
 
 /** What saving this schema would change, without saving it. */
 export async function previewSchemaChange(packageId: string, content: unknown, notRenamed: string[] = []): Promise<SchemaChangeImpact> {
-  const { data } = await schemaRequestWithMeta<SchemaChangeImpact>(withNotRenamed(schemaPackageEndpoints.schemaImpact(packageId), notRenamed), {
+  const { data } = await schemaRequestWithMeta<SchemaChangeImpact>(withChangeQuery(schemaPackageEndpoints.schemaImpact(packageId), notRenamed), {
     method: 'POST',
     body: schemaToServer(content),
   });

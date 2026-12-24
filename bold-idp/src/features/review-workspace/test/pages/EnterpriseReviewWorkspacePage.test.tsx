@@ -141,8 +141,8 @@ describe('EnterpriseReviewWorkspacePage (WP-CS004R-06)', () => {
     it('keeps review status separate from document status', async () => {
       withReview({ documentStatus: 'Ready' });
       await renderWorkspace();
-      expect((await screen.findAllByText('Status: Needs Review'))[0]).toBeInTheDocument(); // header; field cards repeat the text
-      expect(screen.getByRole('group', { name: 'Document metadata' })).toHaveTextContent('Document status: Ready');
+      expect((await screen.findAllByText('Needs Review'))[0]).toBeInTheDocument(); // header; field cards repeat the text
+      expect(screen.getByRole('group', { name: 'Document metadata' })).toHaveTextContent('Document StatusReady');
     });
   });
 });

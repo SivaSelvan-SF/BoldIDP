@@ -29,6 +29,13 @@ Business rules, table rules, severity-based validation, a custom rule engine, ap
 - **R5** THE CLIENT SHALL show an "Auto Approved" status indicator for such documents, and SHALL NOT compute the decision itself.
 - Confidence uses the server scale 0.0 to 1.0 (client shows percent).
 
+## Client behaviour (R5)
+
+- `autoApproved` comes from `GET /documents/repository`. The client never derives it.
+- The Documents list shows a second label beside the status of Completed rows: "Auto-approved", or "Reviewed" when the flag is not set. So a Completed row from an older server without the flag also reads "Reviewed".
+- The "Approved by" chips (All, Auto-approved, Reviewed; URL `approval`) count and filter the current page only (CG-10).
+- The document page, the Review queue and Home do not show the flag.
+
 # Acceptance Criteria
 
 - **AC-1** All mandatory fields present and >= threshold: Approve.
@@ -42,3 +49,4 @@ Business rules, table rules, severity-based validation, a custom rule engine, ap
 | Task | Date | Summary |
 |---|---|---|
 | IDP-273473 | 2026-12-04 | Phase 1 auto approval. Server: AutoApprovalEvaluator (mandatory fields + per-field threshold, default 0.90), pipeline completes the document with an AutoApproved audit event, `autoApproved` on repository DTO. Client: Auto Approved badge in the repository grid. Server unit tests 2196/2197 (1 pre-existing failure, Engine_Is_Registered_Through_Application_DI); client tsc clean, document-repository vitest pass. |
+| SPEC-REVIEW | 2026-12-22 | Docs only: client behaviour described from the code at 6f0fd84. |

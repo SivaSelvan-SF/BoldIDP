@@ -10,7 +10,7 @@ describe('AppErrorBoundary', () => {
   it('shows a recoverable message instead of a blank page when a page throws', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(<AppErrorBoundary><Broken /></AppErrorBoundary>);
-    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('alert')).toHaveTextContent('Something Went Wrong');
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
     spy.mockRestore();
   });

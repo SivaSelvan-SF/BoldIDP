@@ -49,38 +49,39 @@ const kpi = (label: string) => screen.getByText(label).closest('.kpi') as HTMLEl
 describe('Analytics (S-011)', () => {
   it('defaults to the last 7 days and shows the four KPIs, with "—" for no data (R9.1, R9.7, R9.8)', async () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute('aria-pressed', 'true');
-    await screen.findByText('STP rate');
-    expect(kpi('STP rate')).toHaveTextContent('71%');
-    expect(kpi('STP rate')).toHaveAttribute('title', 'Completed with no corrections');
-    expect(kpi('Classifier accuracy')).toHaveTextContent('97%');
-    expect(kpi('Field extraction accuracy')).toHaveTextContent('93.5%');
-    expect(kpi('Documents without corrections')).toHaveTextContent('—');
-    expect(kpi('Documents without corrections')).toHaveTextContent('No data in this period');
+    expect(screen.getByRole('button', { name: 'Last 7 Days' })).toHaveAttribute('aria-pressed', 'true');
+    await screen.findByText('STP Rate');
+    expect(kpi('STP Rate')).toHaveTextContent('71%');
+    expect(kpi('STP Rate')).toHaveAttribute('title', 'Completed with no corrections');
+    expect(kpi('Classifier Accuracy')).toHaveTextContent('97%');
+    expect(kpi('Field Extraction Accuracy')).toHaveTextContent('93.5%');
+    expect(kpi('Documents Without Corrections')).toHaveTextContent('—');
+    expect(kpi('Documents Without Corrections')).toHaveTextContent('No data in this period');
   });
 
   it('switching to 30 days reloads every card and chart (R9.2)', async () => {
     renderPage();
-    await screen.findByText('STP rate');
-    await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+    await screen.findByText('STP Rate');
+    await userEvent.click(screen.getByRole('button', { name: 'Last 30 Days' }));
     await waitFor(() => {
       expect(fetchAnalyticsSummary).toHaveBeenLastCalledWith('30d');
       expect(fetchTimeseries).toHaveBeenLastCalledWith('stp', '30d');
       expect(fetchCorrections).toHaveBeenLastCalledWith('30d');
       expect(fetchSources).toHaveBeenLastCalledWith('30d');
     });
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Last 30 Days' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('draws the STP line, the correction bars with colour thresholds and the source donut (R10.1-R10.3)', async () => {
     const { container } = renderPage();
     expect(await screen.findByText('Invoice Number')).toBeInTheDocument();
     const bars = Array.from(container.querySelectorAll('rect')).map((r) => r.getAttribute('fill'));
-    expect(bars).toEqual(['var(--bad)', 'var(--warn)', 'var(--accent)']);
-    const donut = screen.getByRole('heading', { name: 'Documents by source' }).closest('.card') as HTMLElement;
+    expect(bars).toEqual(['var(--bds-text-error)', 'var(--bds-text-warning)', 'var(--bds-text-brand)']);
+    const donut = screen.getByRole('heading', { name: 'Documents by Source' }).closest('.card') as HTMLElement;
     expect(within(donut).getByText('Email')).toBeInTheDocument();
     expect(within(donut).getByText('54%')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'STP rate over time (%)' }).closest('.card')?.querySelector('svg')).not.toBeNull();
+    expect(within(donut).getByText('46%')).not.toHaveStyle({ marginLeft: 'auto' });
+    expect(screen.getByRole('heading', { name: 'STP Rate Over Time (%)' }).closest('.card')?.querySelector('svg')).not.toBeNull();
   });
 
   it('labels the correction bars with counts, not percentages, and explains the accuracy KPIs', async () => {
@@ -90,8 +91,8 @@ describe('Analytics (S-011)', () => {
     expect(labels).toContain('31');
     expect(labels).toContain('18');
     expect(labels).not.toContain('31%');
-    expect(kpi('Classifier accuracy')).toHaveAttribute('title', expect.stringContaining('verified document type'));
-    expect(kpi('Field extraction accuracy')).toHaveAttribute('title', expect.stringContaining('without correction'));
+    expect(kpi('Classifier Accuracy')).toHaveAttribute('title', expect.stringContaining('verified document type'));
+    expect(kpi('Field Extraction Accuracy')).toHaveAttribute('title', expect.stringContaining('without correction'));
   });
 
   it('shows empty states in place of charts without data (R10.4)', async () => {
@@ -108,7 +109,7 @@ describe('Analytics (S-011)', () => {
     vi.mocked(fetchSources).mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce([{ source: 'API', count: 1, share: 100 }]);
     renderPage();
     const alert = await screen.findByText(/This chart could not load/);
-    expect(screen.getByText('STP rate')).toBeInTheDocument();
+    expect(screen.getByText('STP Rate')).toBeInTheDocument();
     await userEvent.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('API')).toBeInTheDocument();
   });
@@ -116,15 +117,15 @@ describe('Analytics (S-011)', () => {
   it('opens on Insights with the Live health, Transactions and Errors tabs next to it', async () => {
     renderPage();
     expect(screen.getByRole('tab', { name: 'Insights' })).toHaveAttribute('aria-selected', 'true');
-    for (const name of ['Live health', 'Transactions', 'Errors']) expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'false');
-    await screen.findByText('STP rate');
+    for (const name of ['Live Health', 'Transactions', 'Errors']) expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'false');
+    await screen.findByText('STP Rate');
   });
 
   it('keeps the range in the URL, so it survives a reload or a tab switch', async () => {
     renderPage('/analytics?range=30d');
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Last 30 Days' })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(fetchAnalyticsSummary).toHaveBeenLastCalledWith('30d'));
-    await userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Last 7 Days' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/analytics$/);
   });
 });

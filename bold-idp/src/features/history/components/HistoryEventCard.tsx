@@ -34,6 +34,7 @@ function eventLabel(eventType: string) {
     case 'ReprocessRequested': return 'Reprocessing Requested';
     // After a schema change the saved extraction is matched to the new schema; no OCR or re-extraction.
     case 'SchemaRematched': return 'Matched to Updated Schema';
+    case 'SchemaPicked': return 'Schema Picked';
     case 'SavedExtractionReused': return 'Classified Again (Saved Extraction)';
     case 'FieldValidated': return 'Field Validated';
     case 'FieldCorrected': return 'Field Corrected';

@@ -9,7 +9,6 @@ import { saveReviewDraft } from '../api/reviewApi';
 import type { FieldChange, RowOperation } from '../types/review';
 import { ReviewApiError } from '../api/reviewHttpClient';
 import { newCorrelationId } from '../api/reviewHttpClient';
-import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
 import { causeFromLockReason, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
@@ -131,8 +130,7 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
           rowVersion: outcome.rowVersion,
         }),
       );
-      // §20 invalidation: mutations invalidate the workspace + queue + stats.
-      await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
+      // §20 invalidation: mutations invalidate the workspace + stats + audit, all under the ['reviews'] prefix.
       await queryClient.invalidateQueries({ queryKey: ['reviews'] });
       return outcome;
     } catch (error) {

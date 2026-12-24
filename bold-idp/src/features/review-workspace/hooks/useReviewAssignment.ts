@@ -6,7 +6,6 @@ import { useCallback, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignReview, reassignReview } from '../api/reviewApi';
 import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
-import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import { usePermissions } from '../permissions/usePermissions';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
@@ -58,7 +57,7 @@ export function useReviewAssignment(
 
   const invalidate = async () => {
     if (!reviewId) return;
-    await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
+    // The prefix covers this review's workspace too.
     await queryClient.invalidateQueries({ queryKey: ['reviews'] });
   };
 

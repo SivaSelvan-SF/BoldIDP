@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 
 import { API_BASE_URL, API_VERSION_PREFIX } from '@/services/apiRoutes';
+import { authorizationHeader } from '@/services/httpBase';
 
 const API_BASE = `${API_BASE_URL}${API_VERSION_PREFIX}`;
 
@@ -12,7 +13,9 @@ export interface IntegrationDestination {
   authMethod: string;
   credentialRef: string;
   credentialPath: string;
+  /** Secrets are blank here; `savedSecrets` names the ones the server has. Sending one blank keeps it. */
   configurationJson: string;
+  savedSecrets?: string[];
   deliveryMode: string;
   notes: string;
   lastTestResult: string;
@@ -63,7 +66,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE}/integrations/destinations`);
+      const response = await fetch(`${API_BASE}/integrations/destinations`, { headers: authorizationHeader() });
       if (!response.ok) {
         throw new Error(`Failed to fetch destinations: ${response.statusText}`);
       }
@@ -87,7 +90,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
   const createDestination = useCallback(async (data: CreateDestinationRequest): Promise<IntegrationDestination> => {
     const response = await fetch(`${API_BASE}/integrations/destinations`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
       body: JSON.stringify(data),
     });
     if (!response.ok) {
@@ -103,7 +106,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
     async (id: string, data: Partial<CreateDestinationRequest> & { version: number }): Promise<IntegrationDestination> => {
       const response = await fetch(`${API_BASE}/integrations/destinations/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
         body: JSON.stringify(data),
       });
       if (!response.ok) {
@@ -120,6 +123,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
   const deleteDestination = useCallback(async (id: string): Promise<void> => {
     const response = await fetch(`${API_BASE}/integrations/destinations/${id}`, {
       method: 'DELETE',
+      headers: authorizationHeader(),
     });
     if (!response.ok) {
       throw new Error(`Failed to delete destination: ${response.statusText}`);
@@ -131,7 +135,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
     async (id: string): Promise<{ result: string; message?: string; errorDetails?: string }> => {
       const response = await fetch(`${API_BASE}/integrations/destinations/${id}/test-connection`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
       });
       if (!response.ok) {
         throw new Error(`Test failed: ${response.statusText}`);
@@ -145,7 +149,7 @@ export function useIntegrationDestinations(): UseIntegrationDestinationsReturn {
     async (id: string, documentIds: string[], reviewId?: string): Promise<{ deliveryJobId: string; status: string; documentCount: number }> => {
       const response = await fetch(`${API_BASE}/integrations/destinations/${id}/deliver`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
         body: JSON.stringify({ documentIds, reviewId }),
       });
       if (!response.ok) {

@@ -97,8 +97,8 @@ describe('DatabaseMapping child tables', () => {
     for (const name of ['LineItems', 'Accounts.Transactions']) expect(screen.getByRole('group', { name: `Child table for ${name}` })).toBeInTheDocument();
     expect(stored().LineItems).toMatchObject({ table: 'Invoices_LineItems', keyColumn: '', columnMap: { Description: '', Amount: '' } });
     // New tables are Bold IDP's own: no key value or key column to fill in.
-    expect(screen.queryByLabelText('Key Value (document field)')).toBeNull();
-    expect(screen.queryByLabelText(/Key Column/)).toBeNull();
+    expect(screen.queryByLabelText('Key Value (Document Field)')).toBeNull();
+    expect(screen.queryByLabelText(/Key Column/i)).toBeNull();
     const amount = screen.getByLabelText('Column for LineItems.Amount') as HTMLInputElement;
     expect(amount.value).toBe('');
     expect(amount.placeholder).toBe('Amount');
@@ -135,8 +135,8 @@ describe('DatabaseMapping child tables', () => {
     expect(stored().LineItems).toMatchObject({ keyColumn: 'InvoiceNo', columnMap: { Amount: 'LineAmount' } });
     expect(within(lines).getByRole('alert')).toHaveTextContent('LineNo needs a value');
     expect(within(lines).getByRole('alert')).not.toHaveTextContent('Choose the key column');
-    expect(screen.getByLabelText('Key Value (document field)')).toHaveValue('InvoiceNumber');
-    await userEvent.click(within(lines).getByRole('switch', { name: /Let Bold IDP manage this table/ }));
+    expect(screen.getByLabelText('Key Value (Document Field)')).toHaveValue('InvoiceNumber');
+    await userEvent.click(within(lines).getByRole('switch', { name: /Let Bold IDP manage this table/i }));
     expect(pendingOf()).toEqual([{ kind: 'manage', table: 'Invoices_LineItems' }]);
   });
 
@@ -144,7 +144,7 @@ describe('DatabaseMapping child tables', () => {
     render(<Harness children={{ LineItems: tbl('Invoices_LineItems', true, [col('InvoiceNumber'), col('Description'), col('Amount')]) }} />);
     await userEvent.type(screen.getByLabelText('Column for LineItems.Amount'), 'LineAmount');
     await userEvent.tab();
-    await userEvent.click(screen.getByRole('button', { name: 'Rename the column (recommended)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rename the Column (Recommended)' }));
     expect(pendingOf()).toEqual([{ kind: 'renameColumn', table: 'Invoices_LineItems', from: 'Amount', to: 'LineAmount' }]);
   });
 
@@ -154,18 +154,18 @@ describe('DatabaseMapping child tables', () => {
     await userEvent.clear(within(items).getByLabelText('Table'));
     expect(stored().LineItems.table).toBe('');
     expect(within(items).queryByRole('table')).toBeNull();
-    expect(within(items).queryByLabelText(/Key Column/)).toBeNull();
+    expect(within(items).queryByLabelText(/Key Column/i)).toBeNull();
   });
 
   it('shows no child tables for a schema without tables', () => {
     render(<Harness sources={[]} />);
-    expect(screen.queryByRole('group', { name: /Child table for/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: /Child table for/i })).toBeNull();
   });
 
   it("a key value from another schema becomes a field of this schema (switching Invoice to Bank Statement)", async () => {
     const erp = tbl('Invoices_LineItems', false, [col('Ref')]);
     render(<Harness linkField="iban" children={{ LineItems: erp }} />);
-    const select = await screen.findByLabelText('Key Value (document field)');
+    const select = await screen.findByLabelText('Key Value (Document Field)');
     expect(select).toHaveValue('InvoiceNumber');
     expect(within(select).queryByText(/not in this schema/)).toBeNull();
     expect(JSON.parse(screen.getByTestId('cfg').textContent ?? '{}').linkField).toBe('InvoiceNumber');

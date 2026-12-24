@@ -42,11 +42,11 @@ function renderPage() {
 }
 
 function fillConnect() {
-  fireEvent.change(screen.getByLabelText('Source name'), { target: { value: 'AP inbox' } });
-  fireEvent.change(screen.getByLabelText(/Mailbox address/), { target: { value: 'invoices@contoso.com' } });
-  fireEvent.change(screen.getByLabelText(/Directory \(tenant\) ID/), { target: { value: '7f0c3f3e-3d1b-4a7e-9a52-2d7d3f0f6b11' } });
-  fireEvent.change(screen.getByLabelText(/Application \(client\) ID/), { target: { value: '0b9d2a44-1c55-4c43-8a9b-6f1d1f6a2c22' } });
-  fireEvent.change(screen.getByLabelText(/Client secret variable/), { target: { value: 'EMAIL_M365_SECRET' } });
+  fireEvent.change(screen.getByLabelText('Source Name'), { target: { value: 'AP inbox' } });
+  fireEvent.change(screen.getByLabelText(/Mailbox address/i), { target: { value: 'invoices@contoso.com' } });
+  fireEvent.change(screen.getByLabelText(/Directory \(tenant\) ID/i), { target: { value: '7f0c3f3e-3d1b-4a7e-9a52-2d7d3f0f6b11' } });
+  fireEvent.change(screen.getByLabelText(/Application \(client\) ID/i), { target: { value: '0b9d2a44-1c55-4c43-8a9b-6f1d1f6a2c22' } });
+  fireEvent.change(screen.getByLabelText(/Client secret variable/i), { target: { value: 'EMAIL_M365_SECRET' } });
 }
 
 describe('EmailInboxPage', () => {
@@ -63,14 +63,14 @@ describe('EmailInboxPage', () => {
   it('starts on the Connect step with Microsoft 365 selected and other providers disabled', async () => {
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Connect a mailbox' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Microsoft 365/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /Other \(IMAP\)/ })).toBeDisabled();
+    expect(await screen.findByRole('heading', { name: 'Connect a Mailbox' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Microsoft 365/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Other \(IMAP\)/i })).toBeDisabled();
   });
 
   it('blocks Next until the sign-in details are valid', async () => {
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
@@ -80,12 +80,12 @@ describe('EmailInboxPage', () => {
 
   it('loads mailbox folders when leaving the Connect step', async () => {
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
     fillConnect();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    expect(await screen.findByRole('heading', { name: 'Folder and schedule' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Folder and Schedule' })).toBeInTheDocument();
     expect(mocked.listEmailFolders).toHaveBeenCalledWith(expect.objectContaining({ mailbox: 'invoices@contoso.com', secretVariableName: 'EMAIL_M365_SECRET' }));
     expect(screen.getByRole('option', { name: 'Inbox / Imported' })).toBeInTheDocument();
   });
@@ -99,14 +99,14 @@ describe('EmailInboxPage', () => {
       matchingMessages: 0,
     });
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
     fillConnect();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByRole('heading', { name: 'Folder and schedule' });
-    fireEvent.click(screen.getByRole('button', { name: /After import/ }));
-    fireEvent.change(await screen.findByLabelText(/Move imported emails to/), { target: { value: 'imported-id' } });
+    await screen.findByRole('heading', { name: 'Folder and Schedule' });
+    fireEvent.click(screen.getByRole('button', { name: /After import/i }));
+    fireEvent.change(await screen.findByLabelText(/Move imported emails to/i), { target: { value: 'imported-id' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Review and test/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Review and test/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Test connection' }));
 
     expect(await screen.findByText('Connection works.')).toBeInTheDocument();
@@ -115,27 +115,27 @@ describe('EmailInboxPage', () => {
 
   it('stops on After import when jumping ahead without a destination folder', async () => {
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
     fillConnect();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByRole('heading', { name: 'Folder and schedule' });
+    await screen.findByRole('heading', { name: 'Folder and Schedule' });
 
-    fireEvent.click(screen.getByRole('button', { name: /Review and test/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Review and test/i }));
 
-    expect(await screen.findByRole('heading', { name: 'After import' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'After Import' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Choose the folder that imported emails are moved to.');
   });
 
   it('switches to Google Workspace with its own fields and the admin guide', async () => {
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
 
-    fireEvent.click(screen.getByRole('button', { name: /Google Workspace/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Google Workspace/i }));
 
-    expect(screen.getByRole('button', { name: /Google Workspace/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByLabelText(/Directory \(tenant\) ID/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Service account key variable/)).toBeInTheDocument();
-    expect(screen.getByText(/Admin setup guide/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Google Workspace/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByLabelText(/Directory \(tenant\) ID/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Service account key variable/i)).toBeInTheDocument();
+    expect(screen.getByText(/Admin setup guide/i)).toBeInTheDocument();
     expect(screen.getByText('https://www.googleapis.com/auth/gmail.modify')).toBeInTheDocument();
     expect(screen.getByText(/gmail.googleapis.com/)).toBeInTheDocument();
   });
@@ -148,27 +148,27 @@ describe('EmailInboxPage', () => {
     mocked.createEmailSource.mockResolvedValue(savedSource);
     mocked.activateEmailSource.mockResolvedValue({ id: 'src-1', status: 'Active', isEnabled: true, version: 2 });
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
-    fireEvent.click(screen.getByRole('button', { name: /Google Workspace/ }));
-    fireEvent.change(screen.getByLabelText('Source name'), { target: { value: 'AP Gmail' } });
-    fireEvent.change(screen.getByLabelText(/Mailbox address/), { target: { value: 'invoices@contoso.com' } });
-    fireEvent.change(screen.getByLabelText(/Service account key variable/), { target: { value: 'GMAIL_SA_JSON' } });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
+    fireEvent.click(screen.getByRole('button', { name: /Google Workspace/i }));
+    fireEvent.change(screen.getByLabelText('Source Name'), { target: { value: 'AP Gmail' } });
+    fireEvent.change(screen.getByLabelText(/Mailbox address/i), { target: { value: 'invoices@contoso.com' } });
+    fireEvent.change(screen.getByLabelText(/Service account key variable/i), { target: { value: 'GMAIL_SA_JSON' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(await screen.findByText('Label to read')).toBeInTheDocument();
     expect(mocked.listEmailFolders).toHaveBeenCalledWith(expect.objectContaining({ provider: 'GoogleWorkspace', mailbox: 'invoices@contoso.com' }));
 
-    fireEvent.click(screen.getByRole('button', { name: /After import/ }));
-    const imported = await screen.findByLabelText(/Label imported emails/);
+    fireEvent.click(screen.getByRole('button', { name: /After import/i }));
+    const imported = await screen.findByLabelText(/Label imported emails/i);
     expect(imported).toHaveValue('new:Bold IDP/Imported');
     expect(screen.getByRole('option', { name: 'Bold IDP/Imported (will be created)' })).toBeInTheDocument();
     expect(screen.getByText('Move to Trash')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Review and test/ }));
-    expect(await screen.findByText(/Remove UNREAD and INBOX, add Bold IDP\/Imported/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Review and test/i }));
+    expect(await screen.findByText(/Remove UNREAD and INBOX, add Bold IDP\/Imported/i)).toBeInTheDocument();
     mocked.findEmailSource.mockResolvedValue({ ...savedSource, status: 'Active', isEnabled: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Turn On' }));
 
     await waitFor(() => expect(mocked.activateEmailSource).toHaveBeenCalledWith('src-1'));
     expect(mocked.createEmailSource.mock.calls[0][0]).toMatchObject({
@@ -184,22 +184,22 @@ describe('EmailInboxPage', () => {
     mocked.createEmailSource.mockResolvedValue(savedSource);
     mocked.activateEmailSource.mockResolvedValue({ id: 'src-1', status: 'Active', isEnabled: true, version: 2 });
     renderPage();
-    await screen.findByRole('heading', { name: 'Connect a mailbox' });
+    await screen.findByRole('heading', { name: 'Connect a Mailbox' });
     fillConnect();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByRole('heading', { name: 'Folder and schedule' });
-    fireEvent.click(screen.getByRole('button', { name: /After import/ }));
-    fireEvent.change(await screen.findByLabelText(/Move imported emails to/), { target: { value: 'imported-id' } });
-    fireEvent.click(screen.getByRole('button', { name: /Review and test/ }));
+    await screen.findByRole('heading', { name: 'Folder and Schedule' });
+    fireEvent.click(screen.getByRole('button', { name: /After import/i }));
+    fireEvent.change(await screen.findByLabelText(/Move imported emails to/i), { target: { value: 'imported-id' } });
+    fireEvent.click(screen.getByRole('button', { name: /Review and test/i }));
 
     mocked.findEmailSource.mockResolvedValue({ ...savedSource, status: 'Active', isEnabled: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn on' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
 
     await waitFor(() => expect(mocked.activateEmailSource).toHaveBeenCalledWith('src-1'));
     const [config, name] = mocked.createEmailSource.mock.calls[0];
     expect(name).toBe('AP inbox');
     expect(config).toMatchObject({ importedFolderId: 'imported-id', importedFolderName: 'Inbox / Imported' });
-    expect(await screen.findByRole('heading', { name: 'Recent emails' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Recent Emails' })).toBeInTheDocument();
   });
 
   it('opens an existing active source on the Activity tab with its emails', async () => {
@@ -225,7 +225,7 @@ describe('EmailInboxPage', () => {
 
     mocked.runEmailSourceNow.mockResolvedValue({ message: 'ok' });
     mocked.getEmailSource.mockResolvedValue({ ...savedSource, status: 'Active', isEnabled: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Check now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check Now' }));
     await waitFor(() => expect(mocked.runEmailSourceNow).toHaveBeenCalledWith('src-1'));
   });
 });

@@ -61,6 +61,8 @@ export interface ExtractionField {
   required?: boolean;
   /** REQ-3: the label as written on the document when schema matching renamed the field. */
   sourceLabel?: string | null;
+  /** The value was filled in by AI, also after the reviewer confirmed it. Absent on older servers. */
+  filledByAi?: boolean;
 }
 
 /** One node of the schema as the review data form shows it (ABBYY Vantage Manual Review). */
@@ -190,6 +192,27 @@ export interface ReviewWorkspaceValidation {
   issues?: ReviewValidationIssue[];
 }
 
+/** 0001: why the document's schema needs a person, and the enabled schemas that fit almost equally well (score 0-100). */
+export interface ReviewSchemaChoice {
+  reason: 'BelowThreshold' | 'CloseToBuiltIn' | 'PersonPicks' | 'PickedByPerson';
+  mustPick: boolean;
+  candidates: Array<{ schemaName: string; documentType: string; builtIn: boolean; score: number; current: boolean }>;
+}
+
+export interface ChooseReviewSchemaRequest extends ReviewLockSessionFields {
+  schemaName: string;
+  rowVersion: string;
+  correlationId?: string;
+}
+
+/** `reprocessing`: another schema was picked, so this review was replaced and the document gets a new one. */
+export interface ChooseReviewSchemaResponse {
+  reviewId: string;
+  documentId: string;
+  schemaName: string;
+  reprocessing: boolean;
+}
+
 export interface ReviewWorkspaceResponse {
   review: ReviewDetail;
   summary: ReviewSummary;
@@ -199,6 +222,7 @@ export interface ReviewWorkspaceResponse {
   structure?: ReviewSchemaNode[] | null;
   /** REQ-2: the package version this review is pinned to. */
   packageVersion?: string | null;
+  schemaChoice?: ReviewSchemaChoice | null;
 }
 
 export interface FieldChange {

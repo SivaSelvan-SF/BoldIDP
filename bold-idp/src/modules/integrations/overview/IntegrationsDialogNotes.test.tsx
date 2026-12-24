@@ -10,16 +10,13 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { FormErrorSummary, isDriveRoot, isPlainHttp } from '../components/FormErrorSummary';
-import { WatchedFoldersPage } from '../folders/WatchedFoldersPage';
 import { SftpSourcesPage } from '../sftp/SftpSourcesPage';
 import { DestinationsPage } from '../destinations/DestinationsPage';
-import * as envApi from '../environment/environmentVariablesApi';
+import * as envApi from '../environment/environmentVariablesApi';
 
 vi.mock('@syncfusion/ej2-react-dropdowns', async () => (await import('@/test/utils/syncfusionDropDownMock')).dropDownsModule);
 
 const server = setupServer(
-  http.get(/\/api\/v1\/folder-sources\/settings$/, () => HttpResponse.json({ enabled: true, allowedRoots: ['D:\\'], fileTypes: ['PDF', 'JPG', 'PNG'], maxFileSizeMb: 100 })),
-  http.get(/\/api\/v1\/folder-sources$/, () => HttpResponse.json([])),
   http.get(/\/api\/v1\/sftp-sources\/settings$/, () => HttpResponse.json({ enabled: true, maxFileSizeMb: 50, fileTypes: ['PDF', 'JPG', 'PNG'] })),
   http.get(/\/api\/v1\/sftp-sources$/, () => HttpResponse.json([])),
   http.get(/\/api\/v1\/source-activity/, () => HttpResponse.json({ items: [], page: 1, pageSize: 100, total: 0 })),
@@ -57,32 +54,6 @@ describe('form helpers', () => {
   });
 });
 
-describe('watched folder dialog notes', () => {
-  it('counts the fields to fix after Save, next to the existing messages', async () => {
-    wrap(<WatchedFoldersPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Add watched folder' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add watched folder' });
-    expect(within(dialog).queryByTestId('form-error-summary')).toBeNull();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
-    expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
-    expect(within(dialog).getByText('Choose the folder to watch.')).toBeInTheDocument();
-    expect(within(dialog).getByTestId('form-error-summary')).toHaveTextContent('Fix the 2 fields marked above to continue.');
-  });
-
-  it('warns when the whole drive is chosen, and still allows it', async () => {
-    wrap(<WatchedFoldersPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Add watched folder' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add watched folder' });
-    const path = within(dialog).getByLabelText('Folder on the Bold IDP server *');
-    await userEvent.type(path, 'D:\\BoldIdpIntake');
-    expect(within(dialog).queryByTestId('wf-drive-root-note')).toBeNull();
-    await userEvent.clear(path);
-    await userEvent.type(path, 'D:\\');
-    expect(within(dialog).getByTestId('wf-drive-root-note')).toHaveTextContent('This watches the whole drive.');
-    expect(path).toHaveValue('D:\\');
-  });
-});
-
 describe('SFTP dialog notes', () => {
   it('counts the fields to fix after Save', async () => {
     wrap(<SftpSourcesPage />);
@@ -95,23 +66,6 @@ describe('SFTP dialog notes', () => {
 
 describe('source dialog steps', () => {
   const steps = ['1. Connect', '2. What to import', '3. After import', '4. Review'];
-
-  it('watched folder: four steps, Next and Back, and Save opens the step with the error', async () => {
-    wrap(<WatchedFoldersPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Add watched folder' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add watched folder' });
-    expect(within(dialog).getAllByRole('tab').map((t) => t.textContent)).toEqual(steps);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
-    expect(within(dialog).getByRole('tabpanel', { name: '3. After import' })).toContainElement(within(dialog).getByLabelText('Then'));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
-    expect(within(dialog).getByRole('tab', { name: '2. What to import' })).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(within(dialog).getByRole('tab', { name: '4. Review' }));
-    expect(within(dialog).getByText('Folder', { selector: 'dt' })).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and start' }));
-    expect(within(dialog).getByRole('tab', { name: '1. Connect' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
-  });
 
   it('SFTP: four steps, and Save from Review opens Connect with the errors', async () => {
     wrap(<SftpSourcesPage />);

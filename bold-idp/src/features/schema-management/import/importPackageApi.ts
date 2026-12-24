@@ -15,8 +15,11 @@ type ServerSummary = { id?: string; schemaName?: string; documentType?: string; 
 type ServerImport = { package?: { summary?: ServerSummary; mappings?: unknown[] }; warnings?: ServerIssue[] };
 
 // Messages are shown to the user. Schema.md: implementation file names (the server's `target`) and internal codes are left out.
-const toIssues = (items?: ServerIssue[]) => (items ?? []).map((item) => ({ message: item.message?.trim() || 'Unknown issue' }));
-const toConflicts = (items?: Array<string | ServerIssue>) => (items ?? []).map((item) => ({ message: typeof item === 'string' ? item : (item.message ?? 'Unknown conflict') }));
+// The server reports one issue per file, so the same message can arrive several times (for example a document type problem in
+// both package.json and schema.json). Without the file names those lines read identically, so each message is listed once.
+const unique = (messages: string[]) => [...new Set(messages)].map((message) => ({ message }));
+const toIssues = (items?: ServerIssue[]) => unique((items ?? []).map((item) => item.message?.trim() || 'Unknown issue'));
+const toConflicts = (items?: Array<string | ServerIssue>) => unique((items ?? []).map((item) => (typeof item === 'string' ? item : item.message)?.trim() || 'Unknown conflict'));
 
 function uploadForm(file: File) {
   const form = new FormData();

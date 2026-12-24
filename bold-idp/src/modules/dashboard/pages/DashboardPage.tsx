@@ -74,35 +74,35 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <DashboardBlock name="Schemas" enabled={show.has('schemas')} style={{ marginBottom: 14 }}>
-        <div className="card" style={{ marginBottom: 14 }}>
+      <DashboardBlock name="Schemas" enabled={show.has('schemas')}>
+        <div className="card">
           <h2>Schemas</h2>
           <p className="muted">Create, edit and publish the schemas that classify and extract your documents.</p>
-          <Link to={AppRoutes.adminSchemas} className="btn sm pri">Open schemas</Link>
+          <Link to={AppRoutes.adminSchemas} className="btn sm pri">Open Schemas</Link>
         </div>
       </DashboardBlock>
 
-      <DashboardBlock name="Key figures" enabled={show.has('kpis')} style={{ marginBottom: 14 }}>
+      <DashboardBlock name="Key figures" enabled={show.has('kpis')}>
         <HomeKpis />
       </DashboardBlock>
 
-      <DashboardBlock name="Upload" enabled={show.has('upload')} style={{ marginBottom: 14 }}>
-        <div className="grid c2" style={{ marginBottom: 14 }}>
+      <DashboardBlock name="Upload" enabled={show.has('upload')}>
+        <div className="grid c2">
           <UploadDropZone />
         </div>
       </DashboardBlock>
 
-      <DashboardBlock name="Pipeline right now" enabled={show.has('pipeline')} style={{ marginBottom: 14 }}>
+      <DashboardBlock name="Pipeline Right Now" enabled={show.has('pipeline')}>
         <PipelineTracker canReview={canReview} canMonitor={canMonitor} />
       </DashboardBlock>
 
       {error ? (
-        <ErrorState title="Dashboard unavailable" description={error} onRetry={() => { setError(null); setReloadKey((key) => key + 1); }} />
+        <ErrorState title="Dashboard Unavailable" description={error} onRetry={() => { setError(null); setReloadKey((key) => key + 1); }} />
       ) : !documents ? (
-        <LoadingState title="Loading dashboard" description="Fetching documents and workflow status." />
+        <LoadingState title="Loading Dashboard" description="Fetching documents and workflow status." />
       ) : (
         <div className="grid c2">
-          <DashboardBlock name="Needs your attention" enabled={show.has('attention')}>
+          <DashboardBlock name="Needs Your Attention" enabled={show.has('attention')}>
             <AttentionList documents={documents} canReview={canReview} />
           </DashboardBlock>
           <DashboardBlock name="Documents per day" enabled={show.has('documentsPerDay')}>

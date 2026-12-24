@@ -38,13 +38,13 @@ export function IntegrationsOverview() {
     <section className="card int-overview" aria-labelledby="int-overview-title">
       <div className="int-overview__head">
         <div>
-          <h2 id="int-overview-title">Source health</h2>
+          <h2 id="int-overview-title">Source Health</h2>
           <p className="muted">
             Every source in one place.
             {health.updatedAt > 0 ? ` Updated ${new Date(health.updatedAt).toLocaleTimeString()}.` : null}
           </p>
         </div>
-        <ButtonComponent type="button" cssClass="e-outline e-small" disabled={health.isFetching} onClick={health.refetch}>
+        <ButtonComponent type="button" cssClass="e-outline e-small int-overview__refresh" disabled={health.isFetching} onClick={health.refetch}>
           {health.isFetching ? 'Refreshing…' : 'Refresh'}
         </ButtonComponent>
       </div>
@@ -54,7 +54,7 @@ export function IntegrationsOverview() {
       ) : health.allFailed ? (
         <div className="schema-editor__banner schema-editor__banner--error int-overview__error">
           <span>Source health could not be loaded. The source pages in the menu still work.</span>
-          <ButtonComponent type="button" cssClass="e-small" onClick={health.refetch}>Try again</ButtonComponent>
+          <ButtonComponent type="button" cssClass="e-small" onClick={health.refetch}>Try Again</ButtonComponent>
         </div>
       ) : (
         <>
@@ -67,13 +67,13 @@ export function IntegrationsOverview() {
           <div className="kpi-grid int-overview__kpis">
             <Kpi label="Sources" value={totals.total} />
             <Kpi label="Working" value={totals.ok} />
-            <Kpi label="Need attention" value={totals.attention} tone="attention" />
-            <Kpi label="Paused or draft" value={totals.paused + totals.draft} />
+            <Kpi label="Needs Attention" value={totals.attention} tone="attention" />
+            <Kpi label="Paused or Draft" value={totals.paused + totals.draft} />
           </div>
 
           {attention.length > 0 ? (
             <div className="int-overview__attention">
-              <h3>Needs attention</h3>
+              <h3>Needs Attention</h3>
               <ul>
                 {attention.map((r) => (
                   <li key={r.key}>
@@ -91,14 +91,14 @@ export function IntegrationsOverview() {
           {health.rows.length === 0 ? (
             <p className="muted">No sources yet. Choose a source type in the menu to add the first one.</p>
           ) : (
-            <div className="int-overview__grid" role="region" aria-label="All sources">
+            <div className="int-overview__grid" role="region" aria-label="All Sources">
               <GridComponent dataSource={health.rows} gridLines="Horizontal" allowSorting allowTextWrap>
                 <ColumnsDirective>
                   <ColumnDirective field="name" headerText="Source" width="200" />
                   <ColumnDirective field="channelLabel" headerText="Type" width="130" />
                   <ColumnDirective field="statusLabel" headerText="Status" width="140" template={(r: SourceHealthRow) => <StatusPill row={r} />} />
                   <ColumnDirective field="detail" headerText="Details" template={(r: SourceHealthRow) => <span className="int-overview__detail">{r.detail ?? '—'}</span>} />
-                  <ColumnDirective field="lastActivityOn" headerText="Last activity" width="180" template={(r: SourceHealthRow) => <span>{when(r.lastActivityOn)}</span>} />
+                  <ColumnDirective field="lastActivityOn" headerText="Last Activity" width="180" template={(r: SourceHealthRow) => <span>{when(r.lastActivityOn)}</span>} />
                   <ColumnDirective
                     headerText=""
                     width="100"

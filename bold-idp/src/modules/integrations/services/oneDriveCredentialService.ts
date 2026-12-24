@@ -1,4 +1,5 @@
 import { API_BASE_URL, API_VERSION_PREFIX } from '@/services/apiRoutes';
+import { authorizationHeader } from '@/services/httpBase';
 
 export interface OneDriveConnectionRequest {
   sourceName: string;
@@ -56,6 +57,7 @@ export async function testOneDriveConnection(request: OneDriveConnectionRequest)
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...authorizationHeader(),
     },
     body: JSON.stringify(request),
   });
@@ -72,6 +74,7 @@ export async function fetchOneDriveFiles(request: OneDriveConnectionRequest): Pr
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...authorizationHeader(),
     },
     body: JSON.stringify(request),
   });

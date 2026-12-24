@@ -117,6 +117,27 @@ describe('fetchDocumentRepositoryInbox', () => {
     ]));
   });
 
+  it('reads the In Review lookup in pages of at most 100 and keeps every page', async () => {
+    vi.mocked(getReviewQueue).mockClear();
+    vi.mocked(getReviewQueue)
+      .mockResolvedValueOnce({ data: { items: [{ reviewId: 'R1', documentId: 'DOC-4001', documentName: 'a.pdf', reviewStatus: 'InReview' }], totalCount: 2, page: 1, pageSize: 100, hasMore: true } } as never)
+      .mockResolvedValueOnce({ data: { items: [{ reviewId: 'R2', documentId: 'DOC-4002', documentName: 'b.pdf', reviewStatus: 'InReview' }], totalCount: 2, page: 2, pageSize: 100, hasMore: false } } as never);
+    vi.mocked(requestJson).mockResolvedValue({
+      data: {
+        items: [
+          { documentId: 'DOC-4001', displayFileName: 'a.pdf', documentType: 'Invoice', documentStatus: 'ReviewRequired', tenantId: 't' },
+          { documentId: 'DOC-4002', displayFileName: 'b.pdf', documentType: 'Invoice', documentStatus: 'ReviewRequired', tenantId: 't' },
+        ],
+      },
+    });
+
+    const page = await fetchDocumentRepositoryInbox({ page: 1, pageSize: 10, searchText: '', status: 'All', sortBy: 'receivedAtDesc' });
+    const sizes = vi.mocked(getReviewQueue).mock.calls.map(([q]) => q?.pageSize ?? 0);
+    expect(sizes.length).toBe(2);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(100);
+    expect(page.items.map((i) => i.repositoryStatus)).toEqual(['InReview', 'InReview']);
+  });
+
   it('unwraps repository responses that place items under data.items', async () => {
     vi.mocked(requestJson).mockResolvedValue({
       succeeded: true,
@@ -399,5 +420,31 @@ describe('buildRepositoryFilterOptions (Documents filters)', () => {
     expect(result.items.map((i) => i.documentId)).toEqual(['A']);
     expect(result.filterOptions?.documentTypes).toEqual(['Invoice', 'Receipt']);
     expect(result.filterOptions?.sources).toEqual(['bold-idp-web', 'EmailInbox']);
+  });
+});
+
+describe('Approved by (0001, fault 12)', () => {
+  const doc = (n: number, autoApproved: boolean, documentStatus = 'Completed') => ({
+    documentId: `D${n}`, displayFileName: `d${n}.pdf`, documentType: n % 2 ? 'Invoice' : 'Receipt', documentStatus, currentStage: 'Completed', progress: 100, confidence: 0.9,
+    source: 'Upload', receivedAt: `2026-12-0${n}T08:00:00.000Z`, updatedAt: `2026-12-0${n}T08:00:00.000Z`, uploadedBy: 'a', tenantId: 't', autoApproved,
+  });
+  beforeEach(() => vi.mocked(requestJson).mockResolvedValue({
+    data: { items: [doc(1, true), doc(2, false), doc(3, true), doc(4, true), doc(5, false), doc(6, false, 'ReviewRequired')] },
+  }));
+
+  it('counts, filters and pages over all documents, not only the current page', async () => {
+    const page = await fetchDocumentRepositoryInbox({ page: 2, pageSize: 2, status: 'All', approval: 'auto' });
+
+    expect(page.approvalCounts).toEqual({ all: 5, auto: 3, reviewed: 2 });
+    expect(page.items.map((d) => d.documentId)).toEqual(['D1']);
+    expect([page.totalItems, page.pageCount]).toEqual([3, 2]);
+  });
+
+  it('hands out every matching document for Export list', async () => {
+    const page = await fetchDocumentRepositoryInbox({ page: 1, pageSize: 2, status: 'All', documentType: 'Invoice' });
+
+    expect(page.items).toHaveLength(2);
+    expect(page.matchingItems?.map((d) => d.documentId)).toEqual(['D5', 'D3', 'D1']);
+    expect(page.approvalCounts).toEqual({ all: 3, auto: 2, reviewed: 1 });
   });
 });

@@ -11,6 +11,9 @@ public sealed class Review
 {
     private const string ReviewerSource = "Reviewer";
 
+    /// <summary>The source of a value that AI filled in. Such a value needs review until a person confirms, corrects or clears it.</summary>
+    public const string AiSource = "AI";
+
     // Not readonly: the database layer sets these when it loads a review.
     private List<DocumentExtractionField> _originalFields;
     private List<ReviewReason> _reasons;
@@ -95,7 +98,6 @@ public sealed class Review
     public Guid? RejectedBy { get; private set; }
     public DateTime? RejectedAt { get; private set; }
     public string? RejectionComments { get; private set; }
-    public bool RequiresReExtraction { get; private set; }
     public string? Notes { get; private set; }
 
     /// <summary>Opaque concurrency token, maintained by persistence (WP-S004R-02).</summary>
@@ -648,7 +650,7 @@ public sealed class Review
     }
 
     /// <summary>InReview -> Rejected (S-004R §2.6). Draft is retained for audit; lock released.</summary>
-    public void Reject(Guid reviewerId, string reason, bool requiresReExtraction, string notes, DateTime now, bool canManage = false, ReviewSessionClaim? session = null)
+    public void Reject(Guid reviewerId, string reason, string? notes, DateTime now, bool canManage = false, ReviewSessionClaim? session = null)
     {
         EnsureCanWrite(reviewerId, now, requireInReview: true, "reject", canManage, session);
 
@@ -657,14 +659,15 @@ public sealed class Review
             throw new ReviewDomainException(ReviewFailureKind.Validation, "Reject reason is required (max 100 characters).");
         }
 
-        if (string.IsNullOrWhiteSpace(notes) || notes.Length > 2000)
+        // Comments are optional (the reject dialog asks only for a reason); when given they are kept for the audit.
+        notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        if (notes is { Length: > 2000 })
         {
-            throw new ReviewDomainException(ReviewFailureKind.Validation, "Reject notes are required (max 2000 characters).");
+            throw new ReviewDomainException(ReviewFailureKind.Validation, "Reject notes must be at most 2000 characters.");
         }
 
         ReviewStatus = ReviewStatus.Rejected;
         RejectionReason = reason;
-        RequiresReExtraction = requiresReExtraction;
         Notes = notes;
         RejectedBy = reviewerId;
         RejectedAt = now;
@@ -673,7 +676,7 @@ public sealed class Review
         CompletedBy = reviewerId;
         Lock = null;
         UpdatedAt = now;
-        Raise(new ReviewRejected(Id, TenantId, reviewerId, reason, requiresReExtraction, notes, now));
+        Raise(new ReviewRejected(Id, TenantId, reviewerId, reason, notes ?? string.Empty, now));
     }
 
     /// <summary>The reason recorded when a schema change sends a document back for processing.</summary>
@@ -684,6 +687,15 @@ public sealed class Review
     /// against the new schema and gets a fresh review. Not a rejection. Works whoever holds the lock; the draft is kept for audit.
     /// </summary>
     public void CloseForSchemaChange(string notes, DateTime now) => Supersede(SchemaChangedReason, notes, now);
+
+    /// <summary>The reason recorded when a person picked another schema for the document.</summary>
+    public const string SchemaPickedReason = "Another schema was picked";
+
+    /// <summary>
+    /// NeedsReview/InReview -> Superseded, when a person picked another schema: the saved text is matched to it and the document gets a
+    /// fresh review. Not a rejection. The draft is kept for audit.
+    /// </summary>
+    public void CloseForSchemaPick(string notes, DateTime now) => Supersede(SchemaPickedReason, notes, now);
 
     /// <summary>The reason recorded when a user reprocesses the document: classified again from the saved extraction (no OCR).</summary>
     public const string ManualReprocessReason = "Reprocessed manually";
@@ -895,12 +907,20 @@ public sealed class Review
                 // A human-entered or human-confirmed value is fully trusted, in drafts as well as on approval.
                 field.Confidence = 1.0m;
             }
+            else if (IsAiValue(original))
+            {
+                // Whatever status was stored: reviews opened before this rule follow it too.
+                field.ValidationStatus = nameof(FieldValidationStatus.NeedsReview);
+            }
 
             result.Add(field);
         }
 
         return result;
     }
+
+    /// <summary>True for a value (not an empty field) that AI filled in.</summary>
+    public static bool IsAiValue(DocumentExtractionField field) => field.Source == AiSource && !string.IsNullOrEmpty(field.FieldValue);
 
     /// <summary>The extracted fields followed by the cells the reviewer added: what every edit is measured against.</summary>
     private IEnumerable<DocumentExtractionField> BaseFields() => _originalFields.Concat(DraftData?.Added ?? []);

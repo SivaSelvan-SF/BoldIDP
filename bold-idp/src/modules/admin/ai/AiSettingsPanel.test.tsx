@@ -10,15 +10,16 @@ import { AI_MESSAGES, type AiSettings, type AiSettingsInput, type AiUsageRow } f
 vi.mock('@syncfusion/ej2-react-dropdowns', async () => (await import('@/test/utils/syncfusionDropDownMock')).dropDownsModule);
 
 const PROVIDERS = [
-  { id: 'OpenRouter', name: 'OpenRouter', defaultBaseUrl: 'https://openrouter.ai/api/v1', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
-  { id: 'OpenAI', name: 'OpenAI', defaultBaseUrl: 'https://api.openai.com/v1', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
-  { id: 'AzureOpenAI', name: 'Azure OpenAI', defaultBaseUrl: '', baseUrlEditable: true, requiresDeployment: true, requiresApiKey: true, recommendedModel: '', available: false },
-  { id: 'Gemini', name: 'Google Gemini', defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
-  { id: 'Custom', name: 'Custom (OpenAI-compatible)', defaultBaseUrl: '', baseUrlEditable: true, requiresDeployment: false, requiresApiKey: false, recommendedModel: '', available: true },
+  { id: 'AzureOpenAI', name: 'Azure OpenAI', defaultBaseUrl: '', baseUrlEditable: true, requiresDeployment: true, requiresApiKey: true, recommendedModel: '', available: true },
+  { id: 'OpenAI', name: 'OpenAI', defaultBaseUrl: '', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
+  { id: 'Gemini', name: 'Google Gemini', defaultBaseUrl: '', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
+  { id: 'Anthropic', name: 'Anthropic', defaultBaseUrl: '', baseUrlEditable: false, requiresDeployment: false, requiresApiKey: true, recommendedModel: '', available: true },
+  { id: 'Ollama', name: 'Ollama', defaultBaseUrl: 'http://localhost:11434', baseUrlEditable: true, requiresDeployment: false, requiresApiKey: false, recommendedModel: '', available: true },
+  { id: 'FoundryLocal', name: 'Foundry Local', defaultBaseUrl: '', baseUrlEditable: true, requiresDeployment: false, requiresApiKey: false, recommendedModel: '', available: true },
 ];
 
 const offSettings = (patch: Partial<AiSettings> = {}): AiSettings => ({
-  enabled: false, provider: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', deploymentName: '', model: '',
+  enabled: false, provider: 'OpenAI', baseUrl: '', deploymentName: '', model: '',
   hasApiKey: false, apiKeyReference: null, lastTest: null, providers: PROVIDERS,
   masking: 'Off', ...patch,
 });
@@ -27,8 +28,6 @@ let settings: AiSettings;
 let usage: AiUsageRow[];
 let tests: AiSettingsInput[];
 let saves: AiSettingsInput[];
-let modelRequests: AiSettingsInput[];
-let modelList: { success: boolean; message: string; models: Array<{ id: string; name: string }> };
 let testAnswer: { success: boolean; message: string };
 let saveError: { field: string; message: string } | null;
 
@@ -52,10 +51,6 @@ const server = setupServer(
     return HttpResponse.json(settings);
   }),
   http.get(/\/api\/v1\/ai\/usage/, () => HttpResponse.json(usage)),
-  http.post(/\/api\/v1\/ai\/settings\/models$/, async ({ request }) => {
-    modelRequests.push((await request.json()) as AiSettingsInput);
-    return HttpResponse.json(modelList);
-  }),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -65,9 +60,7 @@ beforeEach(() => {
   usage = [];
   tests = [];
   saves = [];
-  modelRequests = [];
-  modelList = { success: true, message: '2 models found.', models: [{ id: 'openai/gpt-4o-mini', name: 'GPT-4o mini' }, { id: 'vendor/model', name: 'vendor/model' }] };
-  testAnswer = { success: true, message: 'Connected to OpenRouter (vendor/model).' };
+  testAnswer = { success: true, message: 'Connected to OpenAI (vendor/model).' };
   saveError = null;
 });
 
@@ -79,7 +72,7 @@ function renderPanel() {
   );
 }
 
-const aiSwitch = () => screen.findByRole('checkbox', { name: 'Use AI when the rules are unsure' });
+const aiSwitch = () => screen.findByRole('checkbox', { name: 'Use AI When the Rules Are Unsure' });
 
 describe('Admin > AI', () => {
   it('starts with AI off and shows no connection fields', async () => {
@@ -87,17 +80,17 @@ describe('Admin > AI', () => {
     expect(await aiSwitch()).not.toBeChecked();
     expect(screen.getByText('AI is off. No document is sent to AI.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Model')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Test connection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Test Connection' })).toBeNull();
   });
 
-  it('turning AI on shows the connection fields with the OpenRouter server URL', async () => {
+  it('turning AI on shows the connection fields; OpenAI has no server URL', async () => {
     renderPanel();
     await userEvent.click(await aiSwitch());
-    expect(screen.getByLabelText('Provider')).toHaveValue('OpenRouter');
-    expect(screen.getByLabelText('Server URL')).toHaveTextContent('https://openrouter.ai/api/v1');
+    expect(screen.getByLabelText('Provider')).toHaveValue('OpenAI');
+    expect(screen.queryByLabelText('Server URL')).toBeNull();
     expect(screen.getByLabelText('Model')).toBeInTheDocument();
     expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password');
-    expect(screen.getByRole('option', { name: 'Azure OpenAI (coming later)' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Azure OpenAI' })).toBeEnabled();
   });
 
   it('cannot save with AI on before a passed test', async () => {
@@ -113,7 +106,7 @@ describe('Admin > AI', () => {
   it('checks required fields before testing', async () => {
     renderPanel();
     await userEvent.click(await aiSwitch());
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
     expect(screen.getByText('Enter the model name.')).toBeInTheDocument();
     expect(screen.getByText('Enter an API key.')).toBeInTheDocument();
     expect(tests).toEqual([]);
@@ -124,12 +117,12 @@ describe('Admin > AI', () => {
     await userEvent.click(await aiSwitch());
     await userEvent.type(screen.getByLabelText('Model'), 'vendor/model');
     await userEvent.type(screen.getByLabelText('API key'), 'sk-or-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
 
     expect(await screen.findByText('Connection test passed.')).toBeInTheDocument();
-    expect(screen.getByText('Connected to OpenRouter (vendor/model).')).toBeInTheDocument();
+    expect(screen.getByText('Connected to OpenAI (vendor/model).')).toBeInTheDocument();
     expect(tests).toEqual([{
-      enabled: true, provider: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', deploymentName: '', model: 'vendor/model', apiKey: 'sk-or-1', clearApiKey: false,
+      enabled: true, provider: 'OpenAI', baseUrl: '', deploymentName: '', model: 'vendor/model', apiKey: 'sk-or-1', clearApiKey: false,
       masking: 'Off',
     }]);
 
@@ -147,7 +140,7 @@ describe('Admin > AI', () => {
     await userEvent.click(await aiSwitch());
     await userEvent.type(screen.getByLabelText('Model'), 'vendor/model');
     await userEvent.type(screen.getByLabelText('API key'), 'sk-bad');
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
     expect(await screen.findByText('Connection test failed.')).toBeInTheDocument();
     expect(screen.getByText('Invalid API key.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -160,7 +153,7 @@ describe('Admin > AI', () => {
     await userEvent.click(await aiSwitch());
     await userEvent.type(screen.getByLabelText('Model'), 'vendor/model');
     await userEvent.type(screen.getByLabelText('API key'), 'sk-or-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
     await screen.findByText('Connection test passed.');
     await userEvent.type(screen.getByLabelText('Model'), '-2');
     expect(screen.queryByText('Connection test passed.')).toBeNull();
@@ -181,18 +174,43 @@ describe('Admin > AI', () => {
     expect(saves[0]).toMatchObject({ enabled: true, apiKey: null, clearApiKey: false });
   });
 
-  it('Custom shows a server URL field and the key is optional', async () => {
+  it('Ollama shows a server URL field and the key is optional', async () => {
     renderPanel();
     await userEvent.click(await aiSwitch());
-    await userEvent.selectOptions(screen.getByLabelText('Provider'), 'Custom');
+    await userEvent.selectOptions(screen.getByLabelText('Provider'), 'Ollama');
     expect(screen.getByLabelText('API key (optional)')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Model'), 'llama3');
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
     expect(screen.getByText('Enter the server URL.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Server URL'), 'http://10.0.0.5:8000/v1');
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
     await screen.findByText('Connection test passed.');
-    expect(tests[0]).toMatchObject({ provider: 'Custom', baseUrl: 'http://10.0.0.5:8000/v1', apiKey: null });
+    expect(tests[0]).toMatchObject({ provider: 'Ollama', baseUrl: 'http://10.0.0.5:8000/v1', apiKey: null });
+  });
+
+  it('asks for the key again when the provider or server URL changes', async () => {
+    settings = offSettings({ provider: 'Ollama', baseUrl: 'https://first.example/v1', model: 'm', hasApiKey: true });
+    renderPanel();
+    await userEvent.click(await aiSwitch());
+    expect(screen.getByLabelText('API key (optional)')).toHaveAttribute('placeholder', 'A key is saved. Type a new one to replace it.');
+
+    await userEvent.type(screen.getByLabelText('Server URL'), '/');
+    expect(screen.getByLabelText('API key (optional)')).toHaveAttribute('placeholder', 'A key is saved. Type a new one to replace it.');
+    await userEvent.type(screen.getByLabelText('Server URL'), 'v2');
+    expect(screen.getByLabelText('API key (optional)')).toHaveAttribute('placeholder', AI_MESSAGES.enterKeyAgain);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
+    expect(screen.getByText(AI_MESSAGES.enterKeyAgain)).toBeInTheDocument();
+    await userEvent.click(await aiSwitch());
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(AI_MESSAGES.enterKeyAgain);
+    expect([...tests, ...saves]).toEqual([]);
+
+    await userEvent.click(await aiSwitch());
+    await userEvent.type(screen.getByLabelText('API key (optional)'), 'new-key');
+    await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
+    await waitFor(() => expect(tests).toHaveLength(1));
+    expect(tests[0]).toMatchObject({ baseUrl: 'https://first.example/v1/v2', apiKey: 'new-key' });
   });
 
   it('shows a saved env reference and can remove the saved key', async () => {
@@ -200,9 +218,9 @@ describe('Admin > AI', () => {
     renderPanel();
     await userEvent.click(await aiSwitch());
     expect(screen.getByLabelText('API key')).toHaveAttribute('placeholder', 'Uses env:OPENROUTER_KEY. Type to replace it.');
-    await userEvent.click(screen.getByRole('button', { name: 'Remove saved key' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Saved Key' }));
     expect(screen.getByText(/will be removed when you save/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Use AI when the rules are unsure' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Use AI When the Rules Are Unsure' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saves).toHaveLength(1));
     expect(saves[0]).toMatchObject({ enabled: false, apiKey: null, clearApiKey: true });
@@ -220,7 +238,7 @@ describe('Admin > AI', () => {
 
   it('shows usage for today and this month', async () => {
     const today = new Date().toISOString().slice(0, 10);
-    usage = [{ day: today, provider: 'OpenRouter', model: 'vendor/model', calls: 2, inputTokens: 1000, outputTokens: 50, failures: 1 }];
+    usage = [{ day: today, provider: 'OpenAI', model: 'vendor/model', calls: 2, inputTokens: 1000, outputTokens: 50, failures: 1 }];
     renderPanel();
     expect(await screen.findByText(/Today: 2 calls, 1,050 tokens\./)).toBeInTheDocument();
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
@@ -238,7 +256,13 @@ describe('Admin > AI', () => {
     await userEvent.click(await aiSwitch());
     expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked();
     expect(within(screen.getByRole('radiogroup', { name: 'Masking' })).getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['Off', 'On']);
-    expect(screen.getByText(/values of fields marked Sensitive in the schema/)).toBeInTheDocument();
+    expect(screen.getByText(/personal data found in the document text/)).toBeInTheDocument();
+  });
+
+  it('says what masking does not hide', async () => {
+    renderPanel();
+    await userEvent.click(await aiSwitch());
+    expect(screen.getByRole('group', { name: 'Masking' })).toHaveAccessibleDescription(/Names, postal addresses and dates of birth are not masked\. They are sent to AI as they are\./);
   });
 
   it('masking On is saved without a new connection test', async () => {
@@ -251,40 +275,5 @@ describe('Admin > AI', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saves).toHaveLength(1));
     expect(saves[0]).toMatchObject({ enabled: true, masking: 'On' });
-  });
-
-  it('loads the models into the dropdown and still allows typing a name', async () => {
-    renderPanel();
-    await userEvent.click(await aiSwitch());
-    await userEvent.type(screen.getByLabelText('API key'), 'sk-or-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Load models' }));
-
-    expect(await screen.findByText('2 models found. Pick one from the list, or type a name.')).toBeInTheDocument();
-    expect(modelRequests).toHaveLength(1);
-    expect(modelRequests[0]).toMatchObject({ provider: 'OpenRouter', apiKey: 'sk-or-1', model: '' });
-    const options = Array.from(screen.getByTestId('ai-model-options').querySelectorAll('option')).map((o) => o.getAttribute('value'));
-    expect(options).toEqual(['openai/gpt-4o-mini', 'vendor/model']);
-    expect(screen.getByLabelText('Model')).toHaveAttribute('list', 'ai-model-options');
-
-    await userEvent.type(screen.getByLabelText('Model'), 'my/own-model');
-    expect(screen.getByLabelText('Model')).toHaveValue('my/own-model');
-
-    // A new key makes the list stale.
-    await userEvent.type(screen.getByLabelText('API key'), '2');
-    expect(screen.queryByTestId('ai-model-options')).toBeNull();
-  });
-
-  it('shows why the models could not be loaded and needs a key first', async () => {
-    modelList = { success: false, message: 'Invalid API key.', models: [] };
-    renderPanel();
-    await userEvent.click(await aiSwitch());
-    await userEvent.click(screen.getByRole('button', { name: 'Load models' }));
-    expect(screen.getByText(AI_MESSAGES.enterApiKey)).toBeInTheDocument();
-    expect(modelRequests).toEqual([]);
-
-    await userEvent.type(screen.getByLabelText('API key'), 'bad');
-    await userEvent.click(screen.getByRole('button', { name: 'Load models' }));
-    expect(await screen.findByText('Invalid API key.')).toBeInTheDocument();
-    expect(screen.queryByTestId('ai-model-options')).toBeNull();
   });
 });

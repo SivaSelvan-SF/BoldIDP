@@ -43,10 +43,10 @@ export function ReviewLockBanner({
   if (banner.mode === 'owner') {
     return (
       <div className="review-lock-banner review-lock-banner--owner" role="status">
-        <span>Locked by you</span>
+        <span>Locked by You</span>
         {onExtend && (
           <ButtonComponent type="button" onClick={onExtend} cssClass="review-lock-banner__action">
-            Extend lock
+            Extend Lock
           </ButtonComponent>
         )}
       </div>

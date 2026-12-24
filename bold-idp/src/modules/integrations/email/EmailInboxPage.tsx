@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { useNavigate } from 'react-router-dom';
 import { AppRoutes } from '@/app/routing/RouteConstants';
 import { EmailActivityTab } from './EmailActivityTab';
@@ -62,7 +63,7 @@ export function EmailInboxPage() {
       </div>
       <div className="email-inbox__head">
         <div>
-          <h1>Email inbox</h1>
+          <h1>Email Inbox</h1>
           <p className="email-inbox__sub">Read attachments from a mailbox and turn each one into a document.</p>
         </div>
         <div className="email-inbox__state" aria-label="Inbox status">
@@ -71,14 +72,14 @@ export function EmailInboxPage() {
         </div>
       </div>
 
-      <div className="email-inbox__tabs" role="tablist" aria-label="Email inbox">
+      <OverflowTabs className="email-inbox__tabs" aria-label="Email Inbox">
         <button type="button" role="tab" aria-selected={tab === 'setup'} className={`email-inbox__tab${tab === 'setup' ? ' email-inbox__tab--on' : ''}`} onClick={() => setTab('setup')}>
           Setup
         </button>
         <button type="button" role="tab" aria-selected={tab === 'activity'} className={`email-inbox__tab${tab === 'activity' ? ' email-inbox__tab--on' : ''}`} onClick={() => setTab('activity')}>
           Activity
         </button>
-      </div>
+      </OverflowTabs>
 
       {loadError && (
         <div className="email-error" role="alert" style={{ marginBottom: 16 }}>

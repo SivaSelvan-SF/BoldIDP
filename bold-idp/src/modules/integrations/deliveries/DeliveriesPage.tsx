@@ -12,7 +12,7 @@ import { useExportMonitoring, useExportPage } from '@/features/review-workspace/
 // Server status filter values (GET /exports?status=). "Needs attention" is the permanent failures.
 const STATUS_FILTERS = ['All', 'Pending', 'Queued', 'Exporting', 'Exported', 'Failed', 'FailedPermanent'] as const;
 const STATUS_LABELS: Record<(typeof STATUS_FILTERS)[number], string> = {
-  All: 'All', Pending: 'Pending', Queued: 'Queued', Exporting: 'Exporting', Exported: 'Exported', Failed: 'Failed', FailedPermanent: 'Failed permanently',
+  All: 'All', Pending: 'Pending', Queued: 'Queued', Exporting: 'Exporting', Exported: 'Exported', Failed: 'Failed', FailedPermanent: 'Failed Permanently',
 };
 
 const when = (value?: string | null) => (value ? new Date(value).toLocaleString() : '—');
@@ -53,42 +53,42 @@ export function DeliveriesPage() {
         </div>
       </div>
 
-      <section className="card" aria-label="Delivery monitoring" style={{ marginBottom: 14 }}>
+      <section className="card deliveries-summary" aria-label="Delivery monitoring">
         {monitoring.isError ? (
           <p className="muted">Monitoring is unavailable right now.</p>
         ) : !metrics ? (
           <p className="muted">Loading monitoring…</p>
         ) : (
           <div className="deliveries-summary">
-            <div><span className="muted">Connector health</span><br /><span className={`pill ${HEALTH_PILL[health]}`}>{health}</span></div>
+            <div><span className="muted">Connector Health</span><br /><span className={`pill ${HEALTH_PILL[health]}`}>{health}</span></div>
             <div><span className="muted">Exports</span><br /><b>{metrics.exportCount}</b></div>
             <div><span className="muted">Succeeded</span><br /><b>{metrics.successCount}</b></div>
             <div><span className="muted">Failed</span><br /><b>{metrics.failureCount}</b></div>
             <div><span className="muted">Retries</span><br /><b>{metrics.retryCount}</b></div>
-            <div><span className="muted">Success rate</span><br /><b>{formatRate(metrics.successRate)}</b></div>
-            <div><span className="muted">Avg delivery</span><br /><b>{Math.round(metrics.averageDeliveryDurationMs)} ms</b></div>
-            <div><span className="muted">Last success</span><br /><b>{when(metrics.lastSuccess)}</b></div>
-            <div><span className="muted">Last failure</span><br /><b>{when(metrics.lastFailure)}</b></div>
+            <div><span className="muted">Success Rate</span><br /><b>{formatRate(metrics.successRate)}</b></div>
+            <div><span className="muted">Avg Delivery</span><br /><b>{Math.round(metrics.averageDeliveryDurationMs)} ms</b></div>
+            <div><span className="muted">Last Success</span><br /><b>{when(metrics.lastSuccess)}</b></div>
+            <div><span className="muted">Last Failure</span><br /><b>{when(metrics.lastFailure)}</b></div>
           </div>
         )}
       </section>
 
-      <div className="repository-kpis" role="group" aria-label="Filter by status">
+      <div className="repository-inbox__approval deliveries-filters" role="group" aria-label="Filter by status">
         {STATUS_FILTERS.map((value) => (
-          <ButtonComponent key={value} type="button" cssClass={`repository-kpi${status === value ? ' repository-kpi--active' : ''}`} aria-pressed={status === value}
+          <ButtonComponent key={value} type="button" cssClass={`e-small repository-inbox__approval-option${status === value ? ' e-primary' : ''}`} aria-pressed={status === value}
             onClick={() => update({ status: value === 'All' ? null : value, page: null })}>
-            <span className="repository-kpi__label">{STATUS_LABELS[value]}</span>
+            {STATUS_LABELS[value]}
           </ButtonComponent>
         ))}
       </div>
 
       {list.isError ? (
-        <ErrorState title="Deliveries unavailable" description={list.error instanceof Error ? list.error.message : 'Failed to load deliveries.'} onRetry={() => { void list.refetch(); }} />
+        <ErrorState title="Deliveries Unavailable" description={list.error instanceof Error ? list.error.message : 'Failed to load deliveries.'} onRetry={() => { void list.refetch(); }} />
       ) : list.isPending ? (
-        <LoadingState title="Loading deliveries" description="Fetching exports." />
+        <LoadingState title="Loading Deliveries" description="Fetching exports." />
       ) : items.length === 0 ? (
         <EmptyState
-          title={status === 'All' ? 'No deliveries yet' : 'No deliveries match this filter'}
+          title={status === 'All' ? 'No Deliveries Yet' : 'No Deliveries Match This Filter'}
           description={status === 'All' ? 'Exports appear here after documents are completed.' : 'Choose another status to see more.'}
         />
       ) : (
@@ -106,7 +106,7 @@ export function DeliveriesPage() {
                   <td>{item.attempts}</td>
                   <td>{when(item.updatedOn)}</td>
                   <td>{when(item.createdOn)}</td>
-                  <td><ButtonComponent type="button" cssClass="secondary-button" onClick={() => setOpenId(item.id)}>View details</ButtonComponent></td>
+                  <td><ButtonComponent type="button" cssClass="secondary-button" onClick={() => setOpenId(item.id)}>View Details</ButtonComponent></td>
                 </tr>
               ))}
             </tbody>

@@ -21,18 +21,18 @@ export function KeywordsInput({ label, keywords, onChange }: { label: string; ke
       {keywords.length > 0 && (
         <ul aria-label={`Field Aliases for ${label}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, listStyle: 'none', margin: 0, padding: 0 }}>
           {keywords.map((keyword) => (
-            <li key={keyword} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#eef2ff', borderRadius: 12, padding: '2px 8px' }}>
+            <li key={keyword} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--bds-bg-brand-light)', color: 'var(--bds-text-brand-strong)', fontSize: 13, borderRadius: 12, padding: '2px 8px' }}>
               <span>{keyword}</span>
               <button type="button" aria-label={`Remove alias ${keyword} from ${label}`} onClick={() => onChange(keywords.filter((k) => k !== keyword))} style={{ border: 0, background: 'none', cursor: 'pointer' }}>×</button>
             </li>
           ))}
         </ul>
       )}
-      <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
         <SfInput
           aria-label={`Field alias for ${label}`}
           placeholder="Enter alias..."
-          style={{ width: '100%' }}
+          style={{ width: '100%', minWidth: 140 }}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add(); } }}

@@ -96,11 +96,11 @@ describe('ReviewWorkbenchPage', () => {
 
     expect(screen.getByRole('heading', { name: 'invoice-1001.pdf' })).toBeInTheDocument();
     expect(screen.getByText('Document DOC001 · Invoice · Review Required')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open viewer' })).toHaveAttribute('href', '/documents/DOC001/viewer');
-    expect(screen.getByRole('link', { name: 'Back to extraction' })).toHaveAttribute('href', '/documents/DOC001/extraction');
+    expect(screen.getByRole('link', { name: 'Open Viewer' })).toHaveAttribute('href', '/documents/DOC001/viewer');
+    expect(screen.getByRole('link', { name: 'Back to Extraction' })).toHaveAttribute('href', '/documents/DOC001/extraction');
     expect(screen.getByLabelText('Vendor Name')).toBeInTheDocument();
     expect(screen.getByLabelText('Invoice Number')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Draft' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
   });
 
@@ -168,7 +168,7 @@ describe('ReviewWorkbenchPage', () => {
     );
 
     await user.type(screen.getByLabelText('Vendor Name'), ' Updated');
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
 
     expect(screen.getByText('Draft saved successfully.')).toBeInTheDocument();
   });
@@ -238,7 +238,7 @@ describe('ReviewWorkbenchPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     await user.type(screen.getByPlaceholderText('Enter the rejection reason'), 'Missing approval signature');
-    await user.click(screen.getByRole('button', { name: 'Confirm reject' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Reject' }));
 
     expect(screen.getByText('Document rejected.')).toBeInTheDocument();
     expect(screen.getByText('Rejected')).toBeInTheDocument();

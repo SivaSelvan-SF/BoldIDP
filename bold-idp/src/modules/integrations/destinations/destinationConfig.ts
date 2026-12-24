@@ -47,6 +47,29 @@ export function validate(kind: DestinationKind, name: string, cfg: Record<string
   return null;
 }
 
+/** Settings that say where a secret goes and for which user. The server compares the same ones. */
+export const ADDRESS_KEYS = ['host', 'port', 'username', 'url', 'tokenUrl', 'clientId', 'basicUser', 'server', 'user', 'dbType'];
+
+/** SFTP: the accepted host key of the server, and "true" while nobody confirmed a key the server recorded by itself. */
+export const HOST_KEY = 'hostKeyFingerprint';
+export const HOST_KEY_RECORDED = 'hostKeyRecordedAutomatically';
+
+export const hostKeyNeedsConfirmation = (cfg: Record<string, string>) => Boolean(cfg[HOST_KEY]) && cfg[HOST_KEY_RECORDED] === 'true';
+
+export function withHostKey(cfg: Record<string, string>, key: string | null): Record<string, string> {
+  const { [HOST_KEY]: _key, [HOST_KEY_RECORDED]: _recorded, ...rest } = cfg;
+  return key ? { ...rest, [HOST_KEY]: key } : rest;
+}
+
+export const isSecretReference = (value?: string) => Boolean(value?.toLowerCase().startsWith('env:'));
+
+/** The sign-in method needs a password, key or token and none is entered. */
+export function isSecretMissing(kind: DestinationKind, cfg: Record<string, string>): boolean {
+  if (kind === 'Database' ? cfg.authMode === 'windows' && cfg.dbType !== 'PostgreSQL' : cfg.authType === 'None') return false;
+  const secret = (cfg.secret ?? '').trim();
+  return secret === '' || (cfg.authType === 'Basic Auth' && secret === `${(cfg.basicUser ?? '').trim()}:`);
+}
+
 export const SAMPLE_FIELDS: Record<string, string> = { documentType: 'Invoice', invoiceNumber: 'INV-1001', vendorName: 'Contoso Ltd', currency: 'USD', totalAmount: '1250' };
 
 export function sampleFileName(pattern: string, format: string, fields: Record<string, string> = SAMPLE_FIELDS): string {

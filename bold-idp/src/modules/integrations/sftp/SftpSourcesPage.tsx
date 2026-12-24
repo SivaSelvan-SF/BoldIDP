@@ -69,15 +69,15 @@ export function SftpSourcesPage() {
     <>
       <div className="ph">
         <div>
-          <IntegrationsBreadcrumb current="SFTP sources" />
-          <h1>SFTP sources</h1>
+          <IntegrationsBreadcrumb current="SFTP Sources" />
+          <h1>SFTP Sources</h1>
           <p className="sub">PDF, JPG and PNG files on your SFTP servers are fetched on a schedule and sent straight to processing.</p>
         </div>
+        {canManage ? <ButtonComponent type="button" cssClass="button primary" onClick={() => setDialog({ open: true, source: null })}>Add SFTP Source</ButtonComponent> : null}
       </div>
 
       <IntegrationsTabs current="sources" />
       <IntegrationSourcesTabs current="sftp" />
-      {canManage ? <div className="bar"><ButtonComponent type="button" cssClass="button primary" onClick={() => setDialog({ open: true, source: null })}>Add SFTP source</ButtonComponent></div> : null}
 
       {settings.data && !settings.data.enabled ? (
         <p className="schema-editor__banner schema-editor__banner--warning email-sources__banner" role="note">
@@ -96,18 +96,18 @@ export function SftpSourcesPage() {
       ) : null}
 
       {sources.isError ? (
-        <ErrorState title="SFTP sources unavailable" description={sources.error instanceof Error ? sources.error.message : 'Failed to load SFTP sources.'} onRetry={() => { void sources.refetch(); }} />
+        <ErrorState title="SFTP Sources Unavailable" description={sources.error instanceof Error ? sources.error.message : 'Failed to load SFTP sources.'} onRetry={() => { void sources.refetch(); }} />
       ) : sources.isPending ? (
-        <LoadingState title="Loading SFTP sources" />
+        <LoadingState title="Loading SFTP Sources" />
       ) : items.length === 0 ? (
-        <EmptyState title="No SFTP sources yet" description="Add one to import documents that partners upload to an SFTP server." />
+        <EmptyState title="No SFTP Sources Yet" description="Add one to import documents that partners upload to an SFTP server." />
       ) : (
         <>
           <p className="muted email-sources__summary">{running} of {items.length} running</p>
           <div className="tw">
-            <table aria-label="SFTP sources" className="int-src-table">
+            <table aria-label="SFTP Sources" className="int-src-table">
               <thead>
-                <tr><th>Source</th><th>Schedule and after import</th><th>Status</th><th>Last checked</th><th>Actions</th></tr>
+                <tr><th>Source</th><th>Schedule and After Import</th><th>Status</th><th>Last Checked</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {items.map((s) => {
@@ -120,7 +120,7 @@ export function SftpSourcesPage() {
                   const menu: RowMenuAction[] = [
                     ...(canManage ? [{ key: 'edit', text: 'Edit', onSelect: () => setDialog({ open: true, source: s }) }] : []),
                     ...(polling(s) ? [{ key: 'toggle', text: 'Pause', disabled: toggle.isPending, onSelect: toggleSource }] : []),
-                    { key: 'activity', text: 'View activity', onSelect: () => showActivity(s) },
+                    { key: 'activity', text: 'View Activity', onSelect: () => showActivity(s) },
                     ...(canManage ? [{ key: 'delete', text: 'Delete', danger: true, onSelect: () => setConfirmDelete(s) }] : []),
                   ];
                   return (
@@ -143,9 +143,9 @@ export function SftpSourcesPage() {
         </>
       )}
 
-      <h2 id="sftp-activity-heading" className="email-sources__heading">SFTP activity</h2>
+      <h2 id="sftp-activity-heading" className="email-sources__heading">SFTP Activity</h2>
       {activityFor ? (
-        <p className="int-activity-filter">Showing activity for <b>{activityFor.name}</b> only. <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => setActivityFor(null)}>Show all</ButtonComponent></p>
+        <p className="int-activity-filter">Showing activity for <b>{activityFor.name}</b> only. <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => setActivityFor(null)}>Show All</ButtonComponent></p>
       ) : null}
       {activity.isError ? (
         <p className="muted">Activity is unavailable right now.</p>
@@ -155,7 +155,7 @@ export function SftpSourcesPage() {
         <p className="muted">No files have been checked yet.</p>
       ) : (
         <div className="tw">
-          <table aria-label="SFTP activity">
+          <table aria-label="SFTP Activity">
             <thead><tr><th>When</th><th>Source</th><th>File</th><th>Result</th><th>Details</th></tr></thead>
             <tbody>
               {activity.data.items.filter((a) => !activityFor || a.sourceId === activityFor.id).map((a) => (

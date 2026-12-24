@@ -1,5 +1,6 @@
 import type { SchemaFieldRecord } from '../api/schemaArtifactApi';
 import { generateDisplayName } from './fieldDefaults';
+import { THRESHOLD_DEFAULT_VALUE } from '@/shared/metadata';
 
 export const FIELD_TYPES = ['string', 'number', 'date', 'boolean', 'object', 'table'] as const;
 const LEGACY_FIELD_TYPE_MAP: Record<string, (typeof FIELD_TYPES)[number]> = {
@@ -40,7 +41,7 @@ export function isContainerType(type: unknown): boolean {
 }
 
 /** One column of a new table (or field of a new group) in the Add Field dialog. Aliases and the confidence threshold are optional, as on any field. */
-export type ChildFormRow = { name: string; type: string; required: boolean; sensitive?: boolean; displayName?: string; keywords?: string[]; confidenceThreshold?: number };
+export type ChildFormRow = { name: string; type: string; required: boolean; displayName?: string; keywords?: string[]; confidenceThreshold?: number };
 
 export const EMPTY_FIELD_FORM: {
   name: string;
@@ -50,7 +51,6 @@ export const EMPTY_FIELD_FORM: {
   keywords: string[];
   confidenceThreshold?: number;
   /** Personal or bank data: masked before text is sent to AI when masking is on. */
-  sensitive: boolean;
   children: ChildFormRow[];
   childrenEdited: boolean;
 } = {
@@ -60,7 +60,6 @@ export const EMPTY_FIELD_FORM: {
   required: false,
   keywords: [],
   confidenceThreshold: undefined,
-  sensitive: false,
   children: [],
   childrenEdited: false,
 };
@@ -115,8 +114,6 @@ export function normalizeField(field: SchemaFieldRecord): SchemaFieldRecord {
   if (typeof field.confidenceThreshold === 'number') normalized.confidenceThreshold = field.confidenceThreshold;
   else delete normalized.confidenceThreshold;
   // Saved only when true, like the server, so a schema that never used it stays the same.
-  if (field.sensitive === true && !isContainerType(normalizedType)) normalized.sensitive = true;
-  else delete normalized.sensitive;
   const existingDisplayName = typeof field.displayName === 'string' ? field.displayName.trim() : '';
   if (!existingDisplayName && typeof field.name === 'string' && field.name.trim()) normalized.displayName = generateDisplayName(field.name);
   if (isContainerType(normalizedType)) {
@@ -168,7 +165,6 @@ export function childFieldsFromForm(rows: ChildFormRow[]): SchemaFieldRecord[] {
     name: row.name.trim(),
     type: row.type,
     required: row.required,
-    ...(row.sensitive ? { sensitive: true } : {}),
     ...(row.displayName?.trim() ? { displayName: row.displayName.trim() } : {}),
     keywords: row.keywords ?? [],
     ...(typeof row.confidenceThreshold === 'number' ? { confidenceThreshold: row.confidenceThreshold } : {}),
@@ -239,5 +235,8 @@ export function parseConfidenceThreshold(raw: string): number | undefined | null
   const text = raw.trim();
   if (!text) return undefined;
   const n = Number(text);
-  return Number.isNaN(n) ? null : Math.min(100, Math.max(50, Math.round(n)));
+  if (Number.isNaN(n)) return null;
+  const clamped = Math.min(100, Math.max(50, Math.round(n)));
+  // The box shows the default as its value so the spinner steps from it (85 → 84, 85 → 86); the default itself stays "not set".
+  return clamped === THRESHOLD_DEFAULT_VALUE ? undefined : clamped;
 }

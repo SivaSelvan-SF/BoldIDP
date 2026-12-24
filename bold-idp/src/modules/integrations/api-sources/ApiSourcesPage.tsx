@@ -44,19 +44,15 @@ export function ApiSourcesPage() {
     <>
       <div className="ph">
         <div>
-          <IntegrationsBreadcrumb current="REST API sources" />
-          <h1>REST API sources</h1>
+          <IntegrationsBreadcrumb current="REST API Sources" />
+          <h1>REST API Sources</h1>
           <p className="sub">Each source has its own HTTPS endpoint and API key, so other systems can send PDF, JPG and PNG files.</p>
         </div>
+        {canManage ? <ButtonComponent type="button" cssClass="button primary" onClick={() => navigate(AppRoutes.integrationsApiSourceNew)}>New REST API Source</ButtonComponent> : null}
       </div>
 
       <IntegrationsTabs current="sources" />
       <IntegrationSourcesTabs current="api" />
-      {canManage ? (
-        <div className="bar">
-          <ButtonComponent type="button" cssClass="button primary" onClick={() => navigate(AppRoutes.integrationsApiSourceNew)}>New REST API source</ButtonComponent>
-        </div>
-      ) : null}
 
       {!canManage ? (
         <p className="schema-editor__banner" role="note">View only. Changing sources needs the Integrations.Manage permission.</p>
@@ -68,21 +64,21 @@ export function ApiSourcesPage() {
 
       {sources.isError ? (
         <ErrorState
-          title="REST API sources unavailable"
+          title="REST API Sources Unavailable"
           description={sources.error instanceof Error ? sources.error.message : 'Failed to load REST API sources.'}
           onRetry={() => { void sources.refetch(); }}
         />
       ) : sources.isPending ? (
-        <LoadingState title="Loading REST API sources" />
+        <LoadingState title="Loading REST API Sources" />
       ) : items.length === 0 ? (
-        <EmptyState title="No REST API sources yet" description="Create one to let another system send documents." />
+        <EmptyState title="No REST API Sources Yet" description="Create one to let another system send documents." />
       ) : (
         <>
           <p className="muted">{active} of {items.length} active</p>
           <div className="tw">
-            <table aria-label="REST API sources" className="int-src-table">
+            <table aria-label="REST API Sources" className="int-src-table">
               <thead>
-                <tr><th>Source</th><th>Status</th><th>Last received</th><th>Actions</th></tr>
+                <tr><th>Source</th><th>Status</th><th>Last Received</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {items.map((s) => {
@@ -91,7 +87,7 @@ export function ApiSourcesPage() {
                       key: 'toggle', text: s.enabled ? 'Pause' : 'Resume', disabled: setEnabled.isPending,
                       onSelect: () => { void run(() => setEnabled.mutateAsync({ id: s.id, on: !s.enabled }), s.enabled ? `${s.name} paused. Uploads are refused with 403 SourceDisabled.` : `${s.name} resumed. Uploads are accepted again.`); },
                     },
-                    { key: 'requests', text: 'View requests', onSelect: () => navigate(apiSourcePath(s.id)) },
+                    { key: 'requests', text: 'View Requests', onSelect: () => navigate(apiSourcePath(s.id)) },
                     { key: 'delete', text: 'Delete', danger: true, onSelect: () => setConfirmDelete(s) },
                   ] : [];
                   return (

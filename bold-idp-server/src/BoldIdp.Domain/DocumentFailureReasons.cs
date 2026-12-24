@@ -17,7 +17,7 @@ public static class DocumentFailureReasons
 
     private static readonly IReadOnlyDictionary<string, Reason> Catalogue = new Dictionary<string, Reason>(StringComparer.Ordinal)
     {
-        [NoExtractableContent] = new(NoExtractableContent, "No Extractable Content Found",
+        [NoExtractableContent] = new(NoExtractableContent, "No readable text detected",
             "The document does not contain any readable text or content that can be processed.",
             "Upload a new document with readable content."),
         [InvalidOrCorruptedDocument] = new(InvalidOrCorruptedDocument, "Invalid or Corrupted Document",
@@ -36,7 +36,9 @@ public static class DocumentFailureReasons
 }
 
 /// <summary>Raised when the file itself cannot be processed (blank or corrupted). The processor turns it into a Failed document with a business reason.</summary>
-public sealed class DocumentFileFailureException(string reasonCode) : InvalidOperationException(DocumentFailureReasons.Get(reasonCode).Text)
+/// <param name="reasonCode">The reason code of <see cref="DocumentFailureReasons"/>.</param>
+/// <param name="text">What exactly was found, for the person ("all pages are blank"); without it the reason's own text is used.</param>
+public sealed class DocumentFileFailureException(string reasonCode, string? text = null) : InvalidOperationException(text ?? DocumentFailureReasons.Get(reasonCode).Text)
 {
     public string ReasonCode { get; } = reasonCode;
 }

@@ -41,8 +41,8 @@ export function ProgressTimeline({ stages, documentId }: { stages: ProcessingSta
       <div className="processing-timeline">
         <div className="processing-timeline__header">
           <div>
-            <p className="eyebrow">Lifecycle timeline</p>
-            <h3>Document processing milestones</h3>
+            <p className="eyebrow">Lifecycle Timeline</p>
+            <h3>Document Processing Milestones</h3>
           </div>
           <Badge tone="neutral">{documentId}</Badge>
         </div>
@@ -54,13 +54,13 @@ export function ProgressTimeline({ stages, documentId }: { stages: ProcessingSta
               <div className="processing-timeline__content">
                 <div className="processing-timeline__row">
                   <strong>{getStageDisplayLabel(stage)}</strong>
-                  <Badge tone={stageTone[stage.state]}>{stage.state}</Badge>
+                  <Badge tone={stageTone[stage.state]}>{stage.state.charAt(0).toUpperCase() + stage.state.slice(1)}</Badge>
                 </div>
                 {stage.message ? <p>{stage.message}</p> : null}
                 {stage.updatedAt ? <span className="muted">Updated {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(stage.updatedAt))}</span> : null}
                 {stage.route && stage.state !== 'pending' ? (
                   <Link className="inline-link" to={stage.route}>
-                    Open stage
+                    Open Stage
                   </Link>
                 ) : null}
               </div>

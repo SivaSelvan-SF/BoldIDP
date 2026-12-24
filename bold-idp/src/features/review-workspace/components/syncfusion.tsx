@@ -7,5 +7,5 @@ export { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 
 
 export function CardComponent({ children }: PropsWithChildren) {
-  return <section className="e-card review-workspace-card">{children}</section>;
+  return <section className="e-card">{children}</section>;
 }

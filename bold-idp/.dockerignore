@@ -10,4 +10,12 @@ openspec/
 .agents/
 .codestudio/
 HarnessReferance/
-prototype/
+skills-lock.json
+.secrets-allowlist
+# Environment files (Vite would bake VITE_* values into the public bundle), CI/security tooling and working notes.
+.env*
+scripts/
+security/
+Jenkinsfile
+*.md
+

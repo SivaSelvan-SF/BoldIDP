@@ -1,4 +1,6 @@
-import { isActiveLifecycleState, toLifecycleState } from '@/models/LifecycleState';
+import { isStillProcessingStatus } from './stillProcessing';
+
+export { isStillProcessingStatus };
 
 /**
  * Live document status (no reload needed).
@@ -25,7 +27,7 @@ export function markDocumentActivity(now = Date.now()) {
 
 /** Report the documents a screen just loaded, so the heartbeat knows whether work is in flight. */
 export function reportDocumentStatuses(items: ReadonlyArray<{ status?: unknown; documentStatus?: unknown; currentStage?: unknown }>) {
-  activeSeen = items.some((item) => isActiveLifecycleState(toLifecycleState(item.documentStatus ?? item.status, item.currentStage)));
+  activeSeen = items.some((item) => isStillProcessingStatus(item.documentStatus ?? item.status, item.currentStage));
 }
 
 export function nextLivePollDelay(now = Date.now()) {

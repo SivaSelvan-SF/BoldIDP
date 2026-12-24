@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { guardAnchorClick } from '@/shared/navigation/unsavedNavigationGuard';
 import { AppRoutes } from '@/app/routing/RouteConstants';
@@ -14,6 +14,7 @@ import { ProfileMenu } from './ProfileMenu';
 import { subscribeToDocumentRepositoryChanges } from '@/services/document.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getReviewQueue } from '@/features/review-workspace/api/reviewApi';
+import { assignedToMeQuery } from '@/features/review-workspace/queries/assignedToMe.queries';
 import { ReferenceIcon } from '@/shared/reference/ReferenceVisuals';
 import { getSeenVersion, isAssignmentSeen, subscribeSeenAssignments } from '@/features/review-workspace/assignment/seenAssignments';
 
@@ -41,7 +42,13 @@ function NavItem({ enabled, to, icon, label }: { enabled: boolean; to: string; i
   );
 }
 
-export function Navigation() {
+type NavigationProps = {
+  /** Tablet and mobile only: whether the menu opened from the hamburger button is showing. */
+  open?: boolean;
+  onClose?: () => void;
+};
+
+export function Navigation({ open = false, onClose }: NavigationProps) {
   const dispatch = useAppDispatch();
   const reduxStore = useStore();
   const navigate = useNavigate();
@@ -54,11 +61,21 @@ export function Navigation() {
   const { inDocuments, inReviews } = getActiveSection(pathname);
 
   const queryClient = useQueryClient();
+  const closeButton = useRef<HTMLButtonElement | null>(null);
+
+  // Tablet and mobile menu: focus moves to its Close button when it opens, and Escape closes it.
+  useEffect(() => {
+    if (!open || !onClose) return undefined;
+    closeButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   useEffect(() => subscribeToDocumentRepositoryChanges(() => {
     setRefreshToken((value) => value + 1);
-    void queryClient.invalidateQueries({ queryKey: ['reviewQueue'] });
-    void queryClient.invalidateQueries({ queryKey: ['reviews'] });
+    // LiveDocumentUpdates reloads the queue and its counts on this same event; other review data reloads when next opened.
+    void queryClient.invalidateQueries({ queryKey: ['reviews'], refetchType: 'none' });
   }), [queryClient]);
 
   // Actionable workload = Needs Review + In Review assigned to me (real queue data, not mock).
@@ -69,22 +86,22 @@ export function Navigation() {
     queryFn: async ({ signal }) => (await getReviewQueue({ page: 1, pageSize: 1, status: ['NeedsReview'] }, signal)).data.totalCount,
     ...countOpts,
   });
+  // Open reviews assigned to me: the ones I have not opened yet are "new", and the In Review ones count as workload.
+  const assignedQuery = useQuery({ ...assignedToMeQuery, ...countOpts });
+  // Asked for separately only when that list is too long to count from, or failed.
+  const countOnServer = assignedQuery.isError || assignedQuery.data?.inReview === null;
   const myInReviewQuery = useQuery({
     queryKey: ['reviewQueue', 'count', 'MyInReview'],
     queryFn: async ({ signal }) => (await getReviewQueue({ page: 1, pageSize: 1, status: ['InReview'], assignedTo: 'me' }, signal)).data.totalCount,
     ...countOpts,
+    enabled: showReview && countOnServer,
   });
-  const reviewCount = needsReviewQuery.data != null && myInReviewQuery.data != null
-    ? needsReviewQuery.data + myInReviewQuery.data
+  const myInReview = countOnServer ? myInReviewQuery.data : assignedQuery.data?.inReview;
+  const reviewCount = needsReviewQuery.data != null && myInReview != null
+    ? needsReviewQuery.data + myInReview
     : undefined;
-  // Open reviews assigned to me that I have not opened yet ("new").
-  const assignedToMeQuery = useQuery({
-    queryKey: ['reviewQueue', 'assignedToMe', 'ids'],
-    queryFn: async ({ signal }) => (await getReviewQueue({ page: 1, pageSize: 50, assignedTo: 'me' }, signal)).data.items.map((i) => i.reviewId),
-    ...countOpts,
-  });
   useSyncExternalStore(subscribeSeenAssignments, getSeenVersion);
-  const newAssigned = (assignedToMeQuery.data ?? []).filter((id) => !isAssignmentSeen(user?.userId, id)).length;
+  const newAssigned = (assignedQuery.data?.ids ?? []).filter((id) => !isAssignmentSeen(user?.userId, id)).length;
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -103,7 +120,21 @@ export function Navigation() {
   };
 
   return (
-    <nav className="side" aria-label="Main" onClickCapture={guardAnchorClick}>
+    <nav
+      id="main-navigation"
+      className={open ? 'side side--open' : 'side'}
+      aria-label="Main"
+      onClickCapture={guardAnchorClick}
+      onClick={(event) => {
+        // Choosing a link in the mobile menu closes it.
+        if ((event.target as HTMLElement).closest('a')) onClose?.();
+      }}
+    >
+      {onClose ? (
+        <button type="button" ref={closeButton} className="side__close" aria-label="Close navigation menu" onClick={onClose}>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      ) : null}
       <div className="logo">
         <b>B</b>
         <div>
@@ -112,7 +143,7 @@ export function Navigation() {
         </div>
       </div>
 
-      <h6>Work</h6>
+      <p className="side__label">Work</p>
       <NavLink className="nav" to={AppRoutes.dashboard} end>
         <ReferenceIcon name="home" />
         Home
@@ -130,10 +161,10 @@ export function Navigation() {
         </NavLink>
       ) : null}
 
-      {can('integrations') ? <h6>Connect</h6> : null}
+      {can('integrations') ? <p className="side__label">Connect</p> : null}
       <NavItem enabled={can('integrations')} to={AppRoutes.integrations} icon="plug" label="Integrations" />
 
-      {can('monitor') || can('analytics') || can('admin') ? <h6>Operate</h6> : null}
+      {can('monitor') || can('analytics') || can('admin') ? <p className="side__label">Operate</p> : null}
       <NavItem enabled={can('analytics')} to={AppRoutes.analytics} icon="analytics" label="Analytics" />
       <NavItem enabled={can('admin')} to={AppRoutes.admin} icon="admin" label="Administration" />
 

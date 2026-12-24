@@ -5,7 +5,7 @@ Specification ID: S-009F
 Domain: integrations
 Repository: client (server counterpart: bold-idp-server `openspec/specs/integrations/S-009F/spec.md`, design WP-013 T-206)
 Work item: IDP-565804 (to confirm)
-Status: DRAFT (v1.0). Requirement: SRS "SFTP Source Connector" v1.1
+Status: IMPLEMENTED (v1.0, differences marked). Requirement: SRS "SFTP Source Connector" v1.1
 Version: 1.0
 Depends on: S-009 (integrations), S-009D (watched folders client patterns), S-009C (activity log patterns)
 
@@ -15,14 +15,14 @@ SFTP sources sit next to Watched folders in the Integrations **Files and folders
 
 ### 1.1 In scope
 
-- Route `/integrations/sftp-sources`, linked from the Integrations Files and folders card ("Open SFTP sources"), next to "Open Watched folders".
-- List: name, `user@host:port` and source folder, schedule, after-import action, status pill (Running, Warning, Error, Paused, Draft), last checked, files today; actions Poll now, Edit, Pause/Resume, Delete (typed confirmation).
+- Route `/integrations/sftp-sources`, linked from the Integrations side navigation.
+- List: name, `user@host:port` and source folder, schedule, after-import action, status pill (Running, Warning, Error, Paused, Draft), last checked, files today; main action Start (Draft), Sync or Resume; menu with Edit, Pause, View activity, Delete (confirmation without typing the name). Only Edit and Delete check `Integrations.Manage` in the client (CG-20).
 - Banner when one or more sources are in Warning or Error.
 - **SFTP activity** table: SFTP rows of the shared Source activity log (`GET /source-activity`).
 - Add/Edit dialog, sections in this order:
   - General: Name (required), Description.
   - Connection: Host (required), Port (required, default 22), Username (required), Authentication method (required: Password, SSH private key, Password + SSH private key).
-  - Credentials: Password; Private key file (`.pem`, `.key`, `.ppk`, or no extension; max 16 KB); Key passphrase (optional). On edit, saved credentials show "Saved" with **Replace**; untouched fields keep the stored value.
+  - Credentials: Password (typed, or a saved environment variable as `env:NAME`); Private key file (`.pem`, `.key`, `.ppk`, or no extension; max 16 KB); Key passphrase (optional). On edit, saved credentials show "Saved" with **Replace**; untouched fields keep the stored value.
   - Host key (optional, user decision 2026-11-29): fingerprint filled by **Trust this host key** after Test connection, or pasted (`SHA256:` or MD5). When set it is enforced; when empty the source connects and Test connection shows a Warning. A changed key shows old and new with **Replace trusted host key**.
   - Import: Source folder (required, default `/incoming`), Include subfolders, File types (PDF, JPG, PNG; display only).
   - After import: Action (required: Move to Processed folder (default), Delete file, Leave file and track); Processed folder (only for Move, default `/processed`); Failed folder (optional, default `/failed`; empty keeps failed files in place).
@@ -61,8 +61,8 @@ SFTP sources sit next to Watched folders in the Integrations **Files and folders
 
 ## 4. Acceptance criteria
 
-- AC-SFTP-UI-01 Integrations Files and folders card links to `/integrations/sftp-sources` next to Watched folders; the link is hidden when the flag is `false`.
-- AC-SFTP-UI-02 List shows status pills and the attention banner; Poll now, Pause, Resume call the API.
+- AC-SFTP-UI-01 The Integrations side navigation links to `/integrations/sftp-sources`; the link is hidden when the flag is `false`.
+- AC-SFTP-UI-02 List shows status pills and the attention banner; Sync, Start, Pause, Resume call the API.
 - AC-SFTP-UI-03 Password field shows only for Password methods; key file and passphrase only for key methods.
 - AC-SFTP-UI-04 Processed folder shows only for Move and is then required.
 - AC-SFTP-UI-05 Invalid host, port, path or equal folders show field errors and send nothing.
@@ -79,3 +79,4 @@ SFTP sources sit next to Watched folders in the Integrations **Files and folders
 | T-002 | 2026-11-29 | v1.0 draft from SRS v1.1; SFTP sources placed next to watched folders | n/a (no code yet) |
 | T-SFTP | 2026-11-29 | S-009F applied (client) | tsc PASS; integrations tests 133/134 (1 pre-existing WatchedFoldersPage failure); lint NOT RUN |
 | BUG-0012 | 2026-12-01 | SFTP destination "Create folder if it does not exist" option (off by default); server: REST Test Connection sends HEAD/GET, SFTP save checks/creates folder | destinations vitest 74/74 PASS; server unit tests 96/96 PASS (Destination filter); inner lane NOT RUN |
+| SPEC-REVIEW | 2026-12-22 | Docs only: navigation, row actions, delete confirmation and saved-secret option aligned with the code at 6f0fd84 | Tests NOT RUN |

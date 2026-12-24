@@ -183,7 +183,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
     <div className="review-dialog__overlay" onKeyDown={onKeyDown}>
       <div ref={panel} className="review-dialog review-dialog--wide email-source-dialog" role="dialog" aria-modal="true" aria-labelledby="sftp-title" tabIndex={-1}>
         <header className="review-dialog__header">
-          <h2 id="sftp-title" className="review-dialog__title">{editing ? 'Edit SFTP source' : 'Add SFTP source'}</h2>
+          <h2 id="sftp-title" className="review-dialog__title">{editing ? 'Edit SFTP source' : 'Add SFTP Source'}</h2>
           <ButtonComponent type="button" cssClass="review-dialog__close" aria-label="Close" onClick={onClose}>×</ButtonComponent>
         </header>
 
@@ -197,7 +197,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
           <StepPanel idPrefix="sftp" index={0} step={step}>
           <section className="email-source-form__section" aria-labelledby="sftp-general">
             <h3 id="sftp-general">General</h3>
-            <label htmlFor="sftp-name">Connection name *</label>
+            <label htmlFor="sftp-name">Connection Name *</label>
             <SfInput id="sftp-name" className="email-source-form__input" maxLength={100} value={draft.name} placeholder="Vendor invoice SFTP"
               aria-invalid={Boolean(errors.name)} aria-describedby={describedBy('name')} onChange={(e) => update({ name: e.target.value })} />
             <FieldError id="sftp-name-error" message={errors.name} />
@@ -223,7 +223,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
             <SfInput id="sftp-username" className="email-source-form__input" value={draft.username} autoComplete="off"
               aria-invalid={Boolean(errors.username)} aria-describedby={describedBy('username')} onChange={(e) => update({ username: e.target.value })} />
             <FieldError id="sftp-username-error" message={errors.username} />
-            <label htmlFor="sftp-auth">Authentication method *</label>
+            <label htmlFor="sftp-auth">Authentication Method *</label>
             <SfSelect id="sftp-auth" className="review-dialog__select" value={draft.authMethod} onChange={(e) => update({ authMethod: e.target.value as SftpAuthMethod })}>
               {(Object.keys(AUTH_METHOD_LABELS) as SftpAuthMethod[]).map((m) => <option key={m} value={m}>{AUTH_METHOD_LABELS[m]}</option>)}
             </SfSelect>
@@ -239,14 +239,14 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
                 ) : (
                   <>
                     <div style={{ display: 'flex', gap: 12, marginBottom: 6 }}>
-                      <SfRadio className="tog" label="Type or paste password"
+                      <SfRadio className="tog" label="Type or Paste Password"
                           name="sftp-password-mode"
                           checked={passwordMode === 'manual'}
                           onChange={() => {
                             setPasswordMode('manual');
                             if (draft.password?.startsWith('env:')) update({ password: undefined });
                           }} />
-                      <SfRadio className="tog" label="Saved secret"
+                      <SfRadio className="tog" label="Saved Secret"
                           name="sftp-password-mode"
                           checked={passwordMode === 'env'}
                           onChange={() => {
@@ -282,7 +282,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
 
             {usesKey(draft.authMethod) ? (
               <>
-                <label htmlFor="sftp-key">Private key file *</label>
+                <label htmlFor="sftp-key">Private Key File *</label>
                 {showSavedKey ? (
                   <div className="sftp-form__saved">
                     <span className="pill p-ok">Saved</span>
@@ -298,7 +298,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
                 )}
                 <FieldError id="sftp-privateKey-error" message={errors.privateKey} />
                 <p className="muted">OpenSSH, PEM, PKCS#8 or PuTTY (.ppk) key; RSA, ECDSA or Ed25519. The key is stored encrypted and never shown again.</p>
-                <label htmlFor="sftp-passphrase">Key passphrase</label>
+                <label htmlFor="sftp-passphrase">Key Passphrase</label>
                 <SfInput id="sftp-passphrase" type="password" className="email-source-form__input" autoComplete="new-password" value={draft.passphrase ?? ''}
                   placeholder={editing && source?.hasPrivateKeyPassphrase ? 'Saved; enter a new one to replace it' : 'Only if the key is encrypted'}
                   onChange={(e) => update({ passphrase: e.target.value || undefined })} />
@@ -309,12 +309,12 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
 
           <StepPanel idPrefix="sftp" index={1} step={step}>
           <section className="email-source-form__section" aria-labelledby="sftp-import">
-            <h3 id="sftp-import">Import settings</h3>
-            <label htmlFor="sftp-source-folder">Source folder *</label>
+            <h3 id="sftp-import">Import Settings</h3>
+            <label htmlFor="sftp-source-folder">Source Folder *</label>
             <SfInput id="sftp-source-folder" className="email-source-form__input sftp-form__fingerprint" value={draft.sourceFolder}
               aria-invalid={Boolean(errors.sourceFolder)} aria-describedby={describedBy('sourceFolder')} onChange={(e) => update({ sourceFolder: e.target.value })} />
             <FieldError id="sftp-sourceFolder-error" message={errors.sourceFolder} />
-            <SfCheckBox className="email-source-form__check" label="Include subfolders" checked={draft.includeSubfolders} onChange={(e) => update({ includeSubfolders: e.target.checked })} />
+            <SfCheckBox className="email-source-form__check" label="Include Subfolders" checked={draft.includeSubfolders} onChange={(e) => update({ includeSubfolders: e.target.checked })} />
             <p className="muted">
               Imports {SFTP_FILE_TYPES.join(', ')} files (JPEG included) up to {settings.data?.maxFileSizeMb ?? 50} MB. Files are read once their size has not changed for 30 seconds,
               so uploads in progress are never picked up. Other files are left in place.
@@ -322,7 +322,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
           </section>
           <section className="email-source-form__section" aria-labelledby="sftp-schedule">
             <h3 id="sftp-schedule">Schedule</h3>
-            <label htmlFor="sftp-poll">Polling interval</label>
+            <label htmlFor="sftp-poll">Polling Interval</label>
             <SfSelect id="sftp-poll" className="review-dialog__select" value={draft.pollIntervalMinutes} onChange={(e) => update({ pollIntervalMinutes: Number(e.target.value) })}>
               {SFTP_POLL_OPTIONS.map((n) => <option key={n} value={n}>{sftpPollLabel(n)}</option>)}
             </SfSelect>
@@ -331,14 +331,14 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
 
           <StepPanel idPrefix="sftp" index={2} step={step}>
           <section className="email-source-form__section" aria-labelledby="sftp-after">
-            <h3 id="sftp-after">After import</h3>
+            <h3 id="sftp-after">After Import</h3>
             <label htmlFor="sftp-action">Action *</label>
             <SfSelect id="sftp-action" className="review-dialog__select" value={draft.afterImport} onChange={(e) => update({ afterImport: e.target.value as SftpAfterImport })}>
               {(Object.keys(AFTER_IMPORT_LABELS) as SftpAfterImport[]).map((a) => <option key={a} value={a}>{AFTER_IMPORT_LABELS[a]}</option>)}
             </SfSelect>
             {draft.afterImport === 'Move' ? (
               <>
-                <label htmlFor="sftp-processed">Processed folder *</label>
+                <label htmlFor="sftp-processed">Processed Folder *</label>
                 <SfInput id="sftp-processed" className="email-source-form__input sftp-form__fingerprint" value={draft.processedFolder} aria-invalid={Boolean(errors.processedFolder)}
                   aria-describedby={describedBy('processedFolder')} onChange={(e) => update({ processedFolder: e.target.value })} />
                 <FieldError id="sftp-processedFolder-error" message={errors.processedFolder} />
@@ -348,7 +348,7 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
             ) : (
               <p className="muted">The file stays where it is. Bold IDP remembers it and imports it again only if it is replaced.</p>
             )}
-            <label htmlFor="sftp-failed">Failed folder</label>
+            <label htmlFor="sftp-failed">Failed Folder</label>
             <SfInput id="sftp-failed" className="email-source-form__input sftp-form__fingerprint" value={draft.failedFolder} placeholder="Leave empty to keep failed files in place"
               aria-invalid={Boolean(errors.failedFolder)} aria-describedby={describedBy('failedFolder')} onChange={(e) => update({ failedFolder: e.target.value })} />
             <FieldError id="sftp-failedFolder-error" message={errors.failedFolder} />
@@ -365,14 +365,14 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
                   ['Checks', `Every ${sftpPollLabel(draft.pollIntervalMinutes)}`],
                   ['Then', `${sftpAfterImportLabel(draft)}${draft.failedFolder ? ` · failures to ${draft.failedFolder}` : ''}`],
                 ]}
-                note={editing ? 'Test the connection before you save.' : 'Save & start needs a passing Test connection. Save keeps the source as a draft.'}
+                note={editing ? 'Test the connection before you save.' : 'Save and Start needs a passing Test connection. Save keeps the source as a draft.'}
               />
             ) : null}
           </StepPanel>
 
         </div>
 
-        <div aria-live="polite" style={{ padding: '0 20px' }}>
+        <div aria-live="polite">
           {test ? (
             <div className={`schema-editor__banner ${test.succeeded ? 'schema-editor__banner--success' : 'schema-editor__banner--error'}`} role="status">
               <b>{test.succeeded ? 'Connection test passed.' : 'Connection test found problems.'}</b>
@@ -387,15 +387,15 @@ export function SftpSourceDialog({ open, source, onClose }: { open: boolean; sou
 
         <div className="review-dialog__actions">
           <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose}>Cancel</ButtonComponent>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void runTest(); }} disabled={testing}>{testing ? 'Testing…' : 'Test connection'}</ButtonComponent>
+          <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void runTest(); }} disabled={testing}>{testing ? 'Testing…' : 'Test Connection'}</ButtonComponent>
           <StepNav step={step} onStep={setStep} />
           {editing ? (
-            <ButtonComponent type="button" cssClass="button primary" onClick={() => { void submit(false); }} disabled={save.isPending}>Save changes</ButtonComponent>
+            <ButtonComponent type="button" cssClass="button primary" onClick={() => { void submit(false); }} disabled={save.isPending}>Save Changes</ButtonComponent>
           ) : (
             <>
               <ButtonComponent type="button" cssClass="secondary-button" onClick={() => { void submit(false); }} disabled={save.isPending}>Save</ButtonComponent>
               <ButtonComponent type="button" cssClass="button primary" onClick={() => { void submit(true); }} disabled={save.isPending || !testPassedForCurrent}
-                title={testPassedForCurrent ? undefined : 'Run Test connection first'}>Save &amp; start</ButtonComponent>
+                title={testPassedForCurrent ? undefined : 'Run Test Connection First'}>Save and Start</ButtonComponent>
             </>
           )}
         </div>

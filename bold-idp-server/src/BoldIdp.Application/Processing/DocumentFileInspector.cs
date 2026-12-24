@@ -52,7 +52,6 @@ public static class DocumentFileInspector
 
         var extraction = document.ExtractionResult;
         if (extraction is null) return null;
-        if (extraction.Outcome != ExtractionOutcome.Empty) return null;
 
         var n = extraction.Normalized;
         var hasBusinessFields = n.Fields.Any(f => ConfidenceCalculator.IsBusinessField(f.Name) && !string.IsNullOrWhiteSpace(f.Value));

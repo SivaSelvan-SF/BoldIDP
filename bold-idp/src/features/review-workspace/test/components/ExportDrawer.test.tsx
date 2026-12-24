@@ -48,7 +48,7 @@ describe('ExportDrawer', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Attempts' }));
     expect(await screen.findByText('Timed out')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Payload' }));
-    expect(await screen.findByLabelText('Payload snapshot')).toHaveTextContent('"invoiceNo": "INV-1"');
+    expect(await screen.findByLabelText('Payload Snapshot')).toHaveTextContent('"invoiceNo": "INV-1"');
     expect(document.querySelector('script')).toBeNull();
     expect(screen.getByText('<script>alert(1)</script>')).toBeInTheDocument();
   });

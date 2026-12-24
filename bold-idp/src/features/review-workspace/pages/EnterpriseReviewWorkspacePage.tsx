@@ -9,7 +9,7 @@ import { useUnsavedChangesWarning } from '../hooks/useUnsavedChangesWarning';
 import { registerNavigationGuard } from '@/shared/navigation/unsavedNavigationGuard';
 import { approveAfterSave } from '../hooks/approveAfterSave';
 import { ConfidenceText, MetadataText, formatDocumentType, resolveDocumentConfidence, formatLifecycleStatus, formatSchemaName } from '@/shared/metadata';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { AppPage } from '@/shared/components/Shell';
@@ -34,7 +34,8 @@ import { ReviewProgressWidget } from '../components/ReviewProgressWidget';
 // import { ExportInformation } from '../fieldReview/ExportInformation';
 import { liveReviewState, resolveWithAction } from '../fieldReview/fieldReview';
 import { reviewableFields } from '../services/reviewFormModel';
-import { COMPLETION_MESSAGES, PENDING_MESSAGES, outcomeErrorMessage, reviewQueueUrl, saveDraftNotice } from '../hooks/reviewCompletion';
+import { COMPLETION_MESSAGES, PENDING_MESSAGES, outcomeErrorMessage, reviewQueueUrl, schemaPickedMessage, saveDraftNotice } from '../hooks/reviewCompletion';
+import { SchemaChoiceBanner } from '../components/SchemaChoiceBanner';
 import { ReviewLockBanner } from '../components/ReviewLockBanner';
 import { usePermissions } from '../permissions/usePermissions';
 import { toPermissionMessage } from '../permissions/permissionErrors';
@@ -144,6 +145,20 @@ export function EnterpriseReviewWorkspacePage() {
     setOutcomeDialog(null);
     navigate(queueUrl, { replace: true, state: { notice: { tone: 'success', message: COMPLETION_MESSAGES[kind] } } });
   };
+  const [pickError, setPickError] = useState<string | null>(null);
+  const pickSchema = async (schemaName: string) => {
+    if (!data) return;
+    const other = !data.schemaChoice?.candidates.find((c) => c.schemaName === schemaName)?.current;
+    // Unsaved edits belong to the review that is replaced.
+    if (other && draft.dirtyFieldIds.length > 0 && !window.confirm('Your unsaved edits are lost when you pick another schema. Continue?')) return;
+    setPickError(null);
+    const result = await outcome.submitPickSchema({ schemaName, rowVersion: savedRowVersion ?? data.rowVersion });
+    if (result?.kind === 'picked') {
+      if (result.reprocessing) navigate(queueUrl, { replace: true, state: { notice: { tone: 'success', message: schemaPickedMessage(result.schemaName) } } });
+      return;
+    }
+    setPickError(outcomeErrorMessage(result, 'picked') ?? 'You need to hold the review lock to pick a schema.');
+  };
   const lock = useReviewLock({
     reviewId: reviewId ?? '',
     reviewStatus: data?.review.reviewStatus,
@@ -199,12 +214,14 @@ export function EnterpriseReviewWorkspacePage() {
   };
 
   // Seed/refresh the session slice with the workspace rowVersion (Lock §12).
-  // Seeds SYNCHRONOUSLY on data arrival (ref-guarded), BEFORE the lock hook's effect can
+  // Seeds in a layout effect on data arrival: before paint and BEFORE the lock hook's effect can
   // dispatch lockAcquired — otherwise the first sessionStarted reset would clobber the
   // just-acquired lock (found by WP-05..07 feature validation).
-  const seededReviewIdRef = useRef<string | null>(null);
-  if (data && seededReviewIdRef.current !== data.review.reviewId) {
-    seededReviewIdRef.current = data.review.reviewId;
+  // Guarded by the store, not a component ref: the lock hook resets the session on unmount (StrictMode runs that
+  // cleanup once on mount, after a reopen has already seeded from cached data), and an unseeded session makes the
+  // post-acquire sessionStarted wipe the just-acquired lock (BUG-0024).
+  const seededReviewId = useAppSelector((state) => state.reviewSession.reviewId);
+  if (data && seededReviewId !== data.review.reviewId) {
     dispatch(reviewSessionActions.sessionStarted({ reviewId: data.review.reviewId, rowVersion: data.rowVersion }));
   }
 
@@ -249,10 +266,13 @@ export function EnterpriseReviewWorkspacePage() {
   const ruleIssues = liveIssues ?? data.issues;
   const coordinateUnit = data.viewer.coordinateUnit;
   // Progress follows what the reviewer sees: unsaved Edit / Validate actions count as resolved.
-  const { progress, gate, unresolvedLowConfidence } = liveReviewState(
+  const { progress, gate: fieldGate, unresolvedLowConfidence } = liveReviewState(
     fieldCards.map((card) => ({ fieldId: card.fieldId, confidencePct: card.confidencePct, status: resolveFieldStatus(card) })),
     draft.resolvedActions,
   );
+
+  // 0001: the server refuses the approval until a schema is picked; say that before the field count.
+  const gate = data.schemaChoice?.mustPick ? { canApprove: false, message: 'Pick the schema before you approve.' } : fieldGate;
 
   const onFieldSelected = (field: ReviewFieldCard) => {
     const loc = field.locationMetadata;
@@ -289,12 +309,12 @@ export function EnterpriseReviewWorkspacePage() {
         {heldBySelfElsewhere ? (
           <div className="review-lock-banner review-lock-banner--read-only" role="status">
             <div className="review-lock-banner__body">
-              <strong>Open in another tab</strong>
-              <p>You already have this document open in another tab or window, so it is read-only here. Continue here to edit it in this tab; the other tab will become read-only.</p>
+              <strong>Open in Another Tab</strong>
+              <p>You already have this document open in another tab or window, so it is read-only here. Continue Here to edit it in this tab; the other tab will become read-only.</p>
               {continueError ? <p role="alert" className="review-dialog__error">{continueError}</p> : null}
             </div>
             <div className="review-lock-banner__actions">
-              <ButtonComponent type="button" cssClass="primary-button" disabled={continuing} onClick={() => void continueHere()}>{continuing ? 'Opening…' : 'Continue here'}</ButtonComponent>
+              <ButtonComponent type="button" cssClass="primary-button" disabled={continuing} onClick={() => void continueHere()}>{continuing ? 'Opening…' : 'Continue Here'}</ButtonComponent>
             </div>
           </div>
         ) : null}
@@ -325,30 +345,34 @@ export function EnterpriseReviewWorkspacePage() {
             </span>
           </div>
         ) : null}
+        {data.schemaChoice && canWork ? (
+          <SchemaChoiceBanner choice={data.schemaChoice} canPick={outcome.canAct && !outcome.submitting} picking={outcome.pickingSchema} error={pickError} onPick={(name) => void pickSchema(name)} />
+        ) : null}
         <header className="review-station-layout__header">
           <div className="review-station-layout__title">
-            <ButtonComponent type="button" cssClass="review-station-layout__back" onClick={() => goTo(queueUrl)}>
+            <button type="button" className="document-viewer__back" onClick={() => goTo(queueUrl)}>
               ← Back to Review Queue
-            </ButtonComponent>
-            <h1 className="review-station-layout__name" title={data.review.documentName}>{data.review.documentName}</h1>
-            <p className="review-workspace__meta">
-              <span>Status: {statusText}</span>
-              <span>Assignee: {data.review.assignedToName ?? 'Unassigned'}</span>
-              <span>Locked By: {lockedBy}</span>
-              <span>Last Updated: {new Date(data.review.updatedAt).toLocaleString()}</span>
-            </p>
-            <p className="review-workspace__meta" role="group" aria-label="Document metadata">
-              <span>Type: <MetadataText value={formatDocumentType(data.review.documentType)} missingLabel="Document type not available" /></span>
-              <span>Schema: <MetadataText value={formatSchemaName(data.review.schemaName)} missingLabel="Schema name not available" /></span>
-              <span>Classification confidence: <ConfidenceText value={resolveDocumentConfidence(data.review.classificationConfidence, undefined, data.summary.overallConfidence)} /></span>
-              <span>Document status: <MetadataText value={formatLifecycleStatus(data.review.documentStatus)} missingLabel="Document status not available" /></span>
-            </p>
+            </button>
+            <div className="review-station-layout__headline">
+              <h1 className="review-station-layout__name" title={data.review.documentName}>{data.review.documentName}</h1>
+              <span className="review-chip review-chip--brand">{statusText}</span>
+            </div>
+            <dl className="review-station-layout__meta" role="group" aria-label="Document metadata">
+              <div><dt>Status</dt><dd><span className="review-chip review-chip--brand">{statusText}</span></dd></div>
+              <div><dt>Assignee</dt><dd className={data.review.assignedToName ? undefined : 'review-meta-muted'}>{data.review.assignedToName ?? 'Unassigned'}</dd></div>
+              <div><dt>Locked By</dt><dd className={lockedBy === '—' ? 'review-meta-muted' : undefined}>{lockedBy}</dd></div>
+              <div><dt>Last Updated</dt><dd>{new Date(data.review.updatedAt).toLocaleString()}</dd></div>
+              <div><dt>Type</dt><dd><MetadataText value={formatDocumentType(data.review.documentType)} missingLabel="Document type not available" /></dd></div>
+              <div><dt>Schema</dt><dd><MetadataText value={formatSchemaName(data.review.schemaName)} missingLabel="Schema name not available" /></dd></div>
+              <div><dt>Classification Confidence</dt><dd><ConfidenceText value={resolveDocumentConfidence(data.review.classificationConfidence, undefined, data.summary.overallConfidence)} /></dd></div>
+              <div><dt>Document Status</dt><dd><span className="review-chip review-chip--neutral"><MetadataText value={formatLifecycleStatus(data.review.documentStatus)} missingLabel="Document status not available" /></span></dd></div>
+            </dl>
             {assignment.limitationNotice && <span role="note" className="muted">{assignment.limitationNotice}</span>}
           </div>
           <div className="review-station-layout__actions" role="toolbar" aria-label="Review actions">
-            {outcome.submitting ? <span role="status" className="muted">{outcomeDialog === 'reject' ? PENDING_MESSAGES.rejected : PENDING_MESSAGES.approved}</span> : null}
+            {outcome.submitting && !outcome.pickingSchema ? <span role="status" className="muted">{outcomeDialog === 'reject' ? PENDING_MESSAGES.rejected : PENDING_MESSAGES.approved}</span> : null}
             {canWork && (
-              <ButtonComponent type="button" cssClass="secondary-button" disabled={!draft.canEdit || draft.saving || outcome.submitting || draft.dirtyFieldIds.length === 0} onClick={() => { setSaveNotice(null); void draft.save().then((outcome) => setSaveNotice(saveDraftNotice(outcome))); }}>
+              <ButtonComponent type="button" cssClass="secondary-button" disabled={!draft.canEdit || draft.saving || outcome.submitting || draft.dirtyFieldIds.length === 0} title={draft.dirtyFieldIds.length === 0 ? 'No unsaved changes to save' : undefined} onClick={() => { setSaveNotice(null); void draft.save().then((outcome) => setSaveNotice(saveDraftNotice(outcome))); }}>
                 {draft.saving ? 'Saving…' : 'Save Draft'}
               </ButtonComponent>
             )}
@@ -360,6 +384,7 @@ export function EnterpriseReviewWorkspacePage() {
                 title={gate.canApprove ? undefined : gate.message}
                 onClick={async () => {
                   setApproveError(null);
+                  setSaveNotice(null);
                   const result = await approveAfterSave({
                     dirtyCount: draft.dirtyFieldIds.length,
                     rowVersion: data.rowVersion,
@@ -370,17 +395,21 @@ export function EnterpriseReviewWorkspacePage() {
                       correlationId: newCorrelationId(),
                     }),
                   });
-                  if (result.kind === 'save-failed') return;
+                  if (result.kind === 'save-failed') {
+                    const notice = result.save ? saveDraftNotice(result.save) : null;
+                    if (notice) setSaveNotice({ tone: 'error', text: `Not approved. ${notice.text}` });
+                    return;
+                  }
                   if (result.outcome?.kind === 'approved') { finishOutcome('approved'); return; }
                   const msg = outcomeErrorMessage(result.outcome, 'approved')
                     ?? (result.outcome === null ? 'You need to hold the review lock to approve it.' : null);
                   if (msg) setSaveNotice({ tone: 'error', text: msg });
                 }}
               >
-                {outcome.submitting ? 'Approving…' : 'Approve'}
+                {outcome.submitting && !outcome.pickingSchema ? 'Approving…' : 'Approve'}
               </ButtonComponent>
             )}
-            {canWork && <ButtonComponent type="button" cssClass="secondary-button" disabled={!outcome.canAct || outcome.submitting} onClick={() => { setRejectError(null); setSavedRowVersion(null); setOutcomeDialog('reject'); }}>Reject</ButtonComponent>}
+            {canWork && <ButtonComponent type="button" cssClass="secondary-button review-reject-button" disabled={!outcome.canAct || outcome.submitting} onClick={() => { setRejectError(null); setSavedRowVersion(null); setOutcomeDialog('reject'); }}>Reject</ButtonComponent>}
             {assignment.canAssign && <ButtonComponent type="button" cssClass="secondary-button" disabled={outcome.submitting} onClick={() => { setAssignError(null); setOutcomeDialog('assign'); }}>Assign</ButtonComponent>}
           </div>
         </header>

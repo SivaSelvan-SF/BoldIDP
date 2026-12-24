@@ -9,15 +9,6 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 
-# Empty API base URL = call the API on the same origin (/api/v1/...). Override only for a separate API host.
-# The app always uses the server; built-in sample data is used only with VITE_BOLD_IDP_USE_MOCKS=true (demos without a server).
-ARG VITE_BOLD_IDP_API_BASE_URL=""
-ARG VITE_BOLD_IDP_PDF_VIEWER_SERVICE_URL=""
-ARG VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL="https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib"
-ENV VITE_BOLD_IDP_API_BASE_URL=$VITE_BOLD_IDP_API_BASE_URL \
-    VITE_BOLD_IDP_PDF_VIEWER_SERVICE_URL=$VITE_BOLD_IDP_PDF_VIEWER_SERVICE_URL \
-    VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL=$VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL
-
 # Bundle only; type-checking and linting run in CI (npm run local-test).
 RUN npx vite build
 
@@ -26,6 +17,8 @@ FROM nginx:1.27-alpine AS runtime
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/dist /usr/share/nginx/html
 # Address of the API container; override with -e BOLDIDP_API_UPSTREAM=http://host:port
-ENV BOLDIDP_API_UPSTREAM=http://api:8080 \
-    BOLDIDP_MAX_UPLOAD_SIZE=100m
+ENV BOLDIDP_API_UPSTREAM=http://api:8080
+# Syncfusion license key, set at container start: -e SYNCFUSION_LICENSE_KEY=... (written to /config.js, not baked into the image).
+COPY docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
+RUN chmod 755 /docker-entrypoint.d/40-runtime-config.sh
 EXPOSE 80

@@ -68,7 +68,7 @@ describe('SchemaPackageEditor tables and groups', () => {
   }
 
   async function savedFields(): Promise<SavedField[]> {
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(server.callsTo('PUT', /\/invoice-processing\/schema$/)).toHaveLength(1));
     return (server.callsTo('PUT', /\/schema$/)[0].body as { fields: SavedField[] }).fields;
   }
@@ -130,7 +130,7 @@ describe('SchemaPackageEditor tables and groups', () => {
     const columns = screen.getByRole('group', { name: 'Table columns' });
     expect(within(columns).getAllByLabelText(/^Column \d+ name$/).map((i) => (i as HTMLInputElement).value)).toEqual(['Description', 'Quantity', 'UnitPrice', 'Amount']);
     fireEvent.click(within(columns).getByRole('button', { name: 'Remove column 2' }));
-    fireEvent.click(within(columns).getByRole('button', { name: 'Add column' }));
+    fireEvent.click(within(columns).getByRole('button', { name: 'Add Column' }));
     fireEvent.change(within(columns).getByLabelText('Column 4 name'), { target: { value: 'TaxCode' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     const table = (await savedFields()).find((f) => f.name === 'ChargeItems')!;
@@ -140,7 +140,7 @@ describe('SchemaPackageEditor tables and groups', () => {
 
   it('blocks saving a table without columns', async () => {
     await openWith(JSON.stringify({ fields: [{ name: 'LineItems', type: 'table' }] }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Table LineItems needs at least one column.');
     expect(server.callsTo('PUT', /schema$/)).toHaveLength(0);
   });
@@ -167,6 +167,21 @@ describe('SchemaPackageEditor tables and groups', () => {
     expect(screen.getByRole('button', { name: 'Move LineItems.Description up' })).toBeDisabled();
     const table = (await savedFields()).find((f) => f.name === 'LineItems')!;
     expect(table.children!.map((c) => [c.name, c.displayOrder])).toEqual([['Description', 1], ['Amount', 2], ['Quantity', 3]]);
+  });
+
+  it('scrolls the fields table sideways inside its own container instead of squeezing the inputs', async () => {
+    await openWith();
+    const scroller = screen.getByRole('grid').parentElement!;
+    expect(scroller).toHaveClass('schema-editor__scroll');
+  });
+
+  it('keeps every row action in one group so the buttons stay on a single line', async () => {
+    await openWith();
+    const actions = screen.getByRole('button', { name: 'Delete LineItems' }).closest('.schema-editor__row-actions')!;
+    expect(actions).not.toBeNull();
+    expect(within(actions as HTMLElement).getByRole('button', { name: 'Move LineItems up' })).toBeInTheDocument();
+    expect(within(actions as HTMLElement).getByRole('button', { name: 'Move LineItems down' })).toBeInTheDocument();
+    expect(within(actions as HTMLElement).getByRole('button', { name: 'Add column to LineItems' })).toBeInTheDocument();
   });
 
   it('edits and deletes a column in place', async () => {

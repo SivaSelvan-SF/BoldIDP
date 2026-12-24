@@ -4,11 +4,13 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 vi.mock('./documentRepository.inbox.service', () => ({
-  fetchDocumentRepositoryInbox: vi.fn(),
+  fetchRepositorySource: vi.fn(),
+  repositoryStatusSignature: () => '',
+  buildRepositoryInbox: () => ({ items: [] }),
 }));
 vi.mock('@/services/liveDocumentActivity', () => ({ reportDocumentStatuses: vi.fn() }));
 
-import { fetchDocumentRepositoryInbox } from './documentRepository.inbox.service';
+import { fetchRepositorySource } from './documentRepository.inbox.service';
 import { useDocumentRepositoryInboxQuery, type RepositoryInboxQueryState } from './documentRepository.queries';
 
 const query: RepositoryInboxQueryState = {
@@ -18,16 +20,16 @@ const query: RepositoryInboxQueryState = {
 
 describe('useDocumentRepositoryInboxQuery', () => {
   it('refetches on mount even when cached data is still fresh', async () => {
-    vi.mocked(fetchDocumentRepositoryInbox).mockResolvedValue({ items: [] } as never);
+    vi.mocked(fetchRepositorySource).mockResolvedValue({} as never);
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 
     const first = renderHook(() => useDocumentRepositoryInboxQuery(query), { wrapper });
     await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
     first.unmount();
-    expect(fetchDocumentRepositoryInbox).toHaveBeenCalledTimes(1);
+    expect(fetchRepositorySource).toHaveBeenCalledTimes(1);
 
     renderHook(() => useDocumentRepositoryInboxQuery(query), { wrapper });
-    await waitFor(() => expect(fetchDocumentRepositoryInbox).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchRepositorySource).toHaveBeenCalledTimes(2));
   });
 });

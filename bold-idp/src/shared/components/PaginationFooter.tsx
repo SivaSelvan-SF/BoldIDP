@@ -58,7 +58,7 @@ export function PaginationFooter({ page, pageCount, pageSize, totalCount, itemCo
       <span className="muted" aria-live="polite">Showing {state.first}-{state.last} of {state.total} {noun}</span>
       <div className="grid-footer__controls">
         <div className="grid-footer__size">
-          <span aria-hidden="true">Page size</span>
+          <span aria-hidden="true">Page Size</span>
           <DropDownListComponent
             cssClass="grid-footer__size-list"
             width="80px"
@@ -66,7 +66,7 @@ export function PaginationFooter({ page, pageCount, pageSize, totalCount, itemCo
             fields={{ text: 'text', value: 'value' }}
             value={pageSize}
             enabled={!isLoading}
-            htmlAttributes={{ 'aria-label': 'Page size' }}
+            htmlAttributes={{ 'aria-label': 'Page Size' }}
             change={(args: { value?: unknown }) => { if (args.value != null && Number(args.value) !== pageSize) onPageSizeChange(Number(args.value)); }}
           />
         </div>

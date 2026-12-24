@@ -41,10 +41,10 @@ export function TestAssetsPanel({ content, editable, onChange }: { content: unkn
       ) : (
         <>
           <div className="schema-editor__panel-actions">{editable && <button type="button" className="e-btn e-primary" onClick={add}>Add Test</button>}</div>
-          {errors.length > 0 && <ul aria-label="Test assets validation summary" className="note" style={{ color: '#b91c1c' }}>{errors.map((message) => <li key={message}>{message}</li>)}</ul>}
+          {errors.length > 0 && <ul aria-label="Test assets validation summary" className="note" style={{ color: 'var(--bds-text-error)' }}>{errors.map((message) => <li key={message}>{message}</li>)}</ul>}
           <div style={{ display: 'grid', gap: 16 }}>
             {rows.map((row, index) => (
-              <section key={index} aria-label={`Test ${index + 1}`} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 16, display: 'grid', gap: 8 }}>
+              <section key={index} aria-label={`Test ${index + 1}`} style={{ border: '1px solid var(--bds-border-secondary)', borderRadius: 8, padding: 16, display: 'grid', gap: 8 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
                   <label style={{ display: 'grid', gap: 4 }}><span>Sample File Name</span>
                     <input aria-label={`Sample File Name for test ${index + 1}`} readOnly={!editable} value={text(row.sampleFileName)} onChange={(event) => update(index, { sampleFileName: event.target.value })} /></label>

@@ -8,12 +8,12 @@ type PlaceholderPageProps = {
 
 export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
   return (
-    <div className="panel card" style={{ maxWidth: 760 }}>
-      <div className="badge">Foundation shell</div>
+    <div className="panel card placeholder-page">
+      <div className="badge">Foundation Shell</div>
       <h1>{title}</h1>
       <p className="muted">{description}</p>
       <div className="divider" />
-      <Link to={AppRoutes.dashboard}>Return to dashboard</Link>
+      <Link className="button secondary" to={AppRoutes.dashboard}>Return to Dashboard</Link>
     </div>
   );
 }

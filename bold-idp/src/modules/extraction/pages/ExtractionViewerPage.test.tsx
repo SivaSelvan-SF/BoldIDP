@@ -114,7 +114,7 @@ describe('ExtractionViewerPage', () => {
     expect(screen.getByText('CLM-1001')).toBeInTheDocument();
     expect(screen.getByText('Bounding Box Reference')).toBeInTheDocument();
     expect(screen.getByText('page-1-box-7')).toBeInTheDocument();
-    expect(screen.getByText('96.2% overall confidence')).toBeInTheDocument();
+    expect(screen.getByText('96.2% Overall Confidence')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open status/i })).toHaveAttribute('href', '/documents/DOC001/status');
   });
 
@@ -141,7 +141,7 @@ describe('ExtractionViewerPage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Access denied')).toBeInTheDocument();
+    expect(screen.getByText('Access Denied')).toBeInTheDocument();
     expect(screen.getByText('You do not have permission to view this extraction result.')).toBeInTheDocument();
   });
 });

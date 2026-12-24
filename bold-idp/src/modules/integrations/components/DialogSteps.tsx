@@ -7,7 +7,7 @@ import '@/modules/integrations/email/emailSources.css';
  * Steps only group the existing fields: every panel stays mounted (hidden ones use display: none), so typed values are kept
  * and Save works from any step.
  */
-export const SOURCE_STEPS = ['Connect', 'What to import', 'After import', 'Review'] as const;
+export const SOURCE_STEPS = ['Connect', 'What to Import', 'After Import', 'Review'] as const;
 
 export function StepTabs({ idPrefix, step, onStep }: { idPrefix: string; step: number; onStep: (step: number) => void }) {
   return (

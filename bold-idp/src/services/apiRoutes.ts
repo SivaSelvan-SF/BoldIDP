@@ -1,14 +1,6 @@
-const rawBaseUrl = (import.meta.env.VITE_BOLD_IDP_API_BASE_URL as string | undefined)
-  ?? (import.meta.env.VITE_BOLD_IDP_SERVER_URL as string | undefined)
-  ?? '';
+/** The API is always on the same origin as the web app (Docker: nginx forwards /api to the server; dev: the Vite proxy). */
+export const API_BASE_URL = '';
 
-/**
- * Empty base URL = the API is on the same origin as the web app (Docker: nginx forwards /api to the server).
- * It does NOT mean "no server": mock data is used only when VITE_BOLD_IDP_USE_MOCKS=true (demos without a server).
- */
-export const API_BASE_URL = rawBaseUrl.replace(/\/$/, '');
-
-const USE_MOCK_DATA = String(import.meta.env.VITE_BOLD_IDP_USE_MOCKS ?? '').trim().toLowerCase() === 'true';
 export const API_VERSION_PREFIX = '/api/v1';
 
 export const API_ENDPOINTS = {
@@ -127,6 +119,7 @@ export const API_ENDPOINTS = {
   monitor: {
     pipeline: `${API_VERSION_PREFIX}/monitor/pipeline`,
     overview: `${API_VERSION_PREFIX}/monitor/overview`,
+    schemaHealth: `${API_VERSION_PREFIX}/monitor/schema-health`,
     errors: `${API_VERSION_PREFIX}/monitor/errors`,
   },
   admin: {
@@ -141,14 +134,13 @@ export const API_ENDPOINTS = {
   ai: {
     settings: `${API_VERSION_PREFIX}/ai/settings`,
     test: `${API_VERSION_PREFIX}/ai/settings/test`,
-    models: `${API_VERSION_PREFIX}/ai/settings/models`,
     usage: `${API_VERSION_PREFIX}/ai/usage`,
   },
 } as const;
 
-/** True when data comes from the Bold IDP server (the normal case); false only in explicit mock mode. */
+/** Data always comes from the Bold IDP server. */
 export function isExternalApiConfigured() {
-  return !USE_MOCK_DATA;
+  return true;
 }
 
 export function buildApiUrl(path: string) {

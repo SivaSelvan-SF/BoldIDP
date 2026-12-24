@@ -86,7 +86,7 @@ afterAll(() => server.close());
 describe('ApiSourcesPage (list)', () => {
   it('lists sources with counts and the full endpoint', async () => {
     renderAt('/integrations/api-sources');
-    const table = await screen.findByRole('table', { name: 'REST API sources' });
+    const table = await screen.findByRole('table', { name: 'REST API Sources' });
     expect(within(table).getByText('AP Invoice API')).toBeInTheDocument();
     expect(within(table).getByText('https://idp.company.com/api/v1/inbound/src_AAAAAAAAAAAAAAAAAAAAAAAA')).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Open AP Invoice API' })).toBeInTheDocument();
@@ -95,12 +95,12 @@ describe('ApiSourcesPage (list)', () => {
   it('pauses and deletes a source from the list', async () => {
     renderAt('/integrations/api-sources');
     await chooseRowAction('AP Invoice API', 'Pause');
-    expect(await screen.findByText(/AP Invoice API paused/)).toBeInTheDocument();
+    expect(await screen.findByText(/AP Invoice API paused/i)).toBeInTheDocument();
     expect(calls).toContainEqual({ path: 's1/disable' });
     await chooseRowAction('AP Invoice API', 'Delete');
-    const dialog = await screen.findByRole('dialog', { name: /Delete AP Invoice API/ });
+    const dialog = await screen.findByRole('dialog', { name: /Delete AP Invoice API/i });
     expect(within(dialog).queryByRole('textbox')).toBeNull();
-    const deleteButton = within(dialog).getByRole('button', { name: 'Delete source' });
+    const deleteButton = within(dialog).getByRole('button', { name: 'Delete Source' });
     expect(deleteButton).toBeEnabled();
     await userEvent.click(deleteButton);
     expect(await screen.findByText('AP Invoice API deleted.')).toBeInTheDocument();
@@ -110,13 +110,13 @@ describe('ApiSourcesPage (list)', () => {
   it('shows the empty state', async () => {
     sources = [];
     renderAt('/integrations/api-sources');
-    expect(await screen.findByText('No REST API sources yet')).toBeInTheDocument();
+    expect(await screen.findByText('No REST API Sources Yet')).toBeInTheDocument();
   });
 
   it('hides the create button for view-only users', async () => {
     renderAt('/integrations/api-sources', ['Integrations.Read']);
-    await screen.findByRole('table', { name: 'REST API sources' });
-    expect(screen.queryByRole('button', { name: 'New REST API source' })).toBeNull();
+    await screen.findByRole('table', { name: 'REST API Sources' });
+    expect(screen.queryByRole('button', { name: 'New REST API Source' })).toBeNull();
     expect(screen.getByText('View only. Changing sources needs the Integrations.Manage permission.')).toBeInTheDocument();
   });
 });
@@ -125,10 +125,10 @@ describe('ApiSourceDetailPage', () => {
   it('creates a source, shows the key once and warns before leaving uncopied', async () => {
     const user = userEvent.setup();
     renderAt('/integrations/api-sources/new');
-    expect(await screen.findByText('Connection details appear after you save.')).toBeInTheDocument();
+    expect(await screen.findByText('Connection Details Appear After You Save.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Name *'), 'Payroll API');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & generate credentials' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: 'Save & generate credentials' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & Generate Credentials' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Save & Generate Credentials' }));
 
     const popup = await screen.findByRole('dialog', { name: 'Connection details' });
     expect(within(popup).getByText(KEY)).toBeInTheDocument();
@@ -136,24 +136,24 @@ describe('ApiSourceDetailPage', () => {
     expect(calls[0]).toEqual({ path: 'create', body: { name: 'Payroll API', description: '', maxFileSizeMb: 50, allowedIpRanges: [], signingEnabled: false } });
 
     await user.click(within(popup).getByRole('button', { name: 'Done' }));
-    expect(await screen.findByRole('heading', { name: 'REST API sources' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'REST API Sources' })).toBeInTheDocument();
   });
 
   it('returns to the sources list on Cancel', async () => {
     const user = userEvent.setup();
     renderAt('/integrations/api-sources/new');
-    await screen.findByText('Connection details appear after you save.');
+    await screen.findByText('Connection Details Appear After You Save.');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByRole('heading', { name: 'REST API sources' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'REST API Sources' })).toBeInTheDocument();
   });
 
   it('checks a duplicate name before calling the server', async () => {
     const user = userEvent.setup();
     renderAt('/integrations/api-sources/new');
-    await screen.findByText('Connection details appear after you save.');
+    await screen.findByText('Connection Details Appear After You Save.');
     await user.type(screen.getByLabelText('Name *'), 'ap invoice api');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & generate credentials' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: 'Save & generate credentials' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & Generate Credentials' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Save & Generate Credentials' }));
     expect(await screen.findByText('Another source already uses this name.')).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -161,7 +161,7 @@ describe('ApiSourceDetailPage', () => {
   it('shows masked credentials and no edit controls to view-only users', async () => {
     renderAt('/integrations/api-sources/s1', ['Integrations.Read']);
     expect(await screen.findByText('bdi_••••••••Vn3Q')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Regenerate' })).toBeNull();
   });
 

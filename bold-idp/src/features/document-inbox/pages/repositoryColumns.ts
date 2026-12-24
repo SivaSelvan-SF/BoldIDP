@@ -37,6 +37,6 @@ export const columnWidth = (key: RepositoryColumnKey, withExport = false) => `${
 export const columnAlign = (key: RepositoryColumnKey, withExport = false) => planFor(withExport).find((c) => c.key === key)!.align;
 
 // Minimum pixel width per column so columns never collapse or overlap. Columns share the full container width first; the grid scrolls horizontally only below the sum of these minimums.
-const MIN_WIDTHS: Record<RepositoryColumnKey, number> = { name: 180, type: 95, schema: 135, source: 135, status: 165, export: 125, confidence: 110, created: 105, updated: 105, actions: 190 };
+const MIN_WIDTHS: Record<RepositoryColumnKey, number> = { name: 180, type: 95, schema: 135, source: 135, status: 165, export: 160, confidence: 110, created: 105, updated: 105, actions: 190 };
 export const columnMinWidth = (key: RepositoryColumnKey) => MIN_WIDTHS[key];
 export const REPOSITORY_GRID_MIN_WIDTH = Object.values(MIN_WIDTHS).reduce((a, b) => a + b, 0);

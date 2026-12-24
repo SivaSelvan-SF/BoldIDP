@@ -70,14 +70,14 @@ const renderPage = (options: { userName?: string; role?: string } = {}) => {
 };
 
 describe('Home (S-011)', () => {
-  it('shows the error, then reloads the documents when Try again is clicked', async () => {
+  it('shows the error, then reloads the documents when Try Again is clicked', async () => {
     vi.mocked(getDashboardDocuments).mockRejectedValueOnce(new Error('Server down')).mockResolvedValueOnce([]);
     renderPage();
 
-    expect(await screen.findByText('Dashboard unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Dashboard Unavailable')).toBeInTheDocument();
     // The rest of Home still renders while the document list failed (R1.4).
-    expect(screen.getByText(/Pipeline right now/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByText(/Pipeline right now/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(await screen.findByText('All clear.')).toBeInTheDocument();
     expect(getDashboardDocuments).toHaveBeenCalledTimes(2);
   });
@@ -121,7 +121,7 @@ describe('Home (S-011)', () => {
     vi.mocked(fetchAnalyticsSummary).mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce(SUMMARY);
     renderPage();
     const alert = await screen.findByText(/Today's numbers could not load/);
-    expect(screen.getByText('Needs your attention')).toBeInTheDocument();
+    expect(screen.getByText('Needs Your Attention')).toBeInTheDocument();
     await userEvent.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Documents today')).toBeInTheDocument();
   });
@@ -142,7 +142,7 @@ describe('Home (S-011)', () => {
 
   it('lists review and failed documents, with Review only for reviewers (R4)', async () => {
     const { unmount } = renderPage({ role: 'ManualReviewOperator' });
-    const list = (await screen.findByText('Needs your attention')).closest('.card') as HTMLElement;
+    const list = (await screen.findByText('Needs Your Attention')).closest('.card') as HTMLElement;
     await within(list).findByText('inv.pdf');
     expect(within(list).getByText(/Invoice · Email/)).toBeInTheDocument();
     expect(within(list).getByRole('button', { name: 'Review inv.pdf' })).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('Home (S-011)', () => {
     // Without review access the card is removed and lists no documents.
     renderPage({ role: 'DocumentProcessor' });
     await screen.findByRole('heading', { name: /Welcome/ });
-    expect(screen.queryByRole('region', { name: 'Needs your attention' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Needs Your Attention' })).toBeNull();
     expect(screen.queryByText('inv.pdf')).toBeNull();
   });
 

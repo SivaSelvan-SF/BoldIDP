@@ -30,8 +30,8 @@ export function ModalShell({ label, width, children, onClose, role = 'dialog' }:
   }
 
   return createPortal(
-    <div onKeyDown={onKeyDown} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div ref={panel} role={role} aria-modal="true" aria-label={label} tabIndex={-1} style={{ background: '#fff', borderRadius: 12, padding: 24, width, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,.25)', outline: 'none' }}>
+    <div className="modal-shell__overlay" onKeyDown={onKeyDown}>
+      <div ref={panel} role={role} aria-modal="true" aria-label={label} tabIndex={-1} className="modal-shell__panel" style={{ '--modal-width': width } as React.CSSProperties}>
         {children}
       </div>
     </div>,

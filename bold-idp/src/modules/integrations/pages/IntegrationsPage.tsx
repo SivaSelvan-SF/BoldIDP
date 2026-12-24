@@ -1,11 +1,10 @@
 import { EMAIL_SOURCES_ENABLED } from '@/modules/integrations/email/emailSourcesFlag';
-import { WATCHED_FOLDERS_ENABLED } from '@/modules/integrations/folders/watchedFoldersFlag';
 import { API_SOURCES_ENABLED } from '@/modules/integrations/api-sources/apiSourcesFlag';
 import { SFTP_SOURCES_ENABLED } from '@/modules/integrations/sftp/sftpSourcesFlag';
 import { IntegrationsOverview } from '@/modules/integrations/overview/IntegrationsOverview';
 import { useHasQueryClient } from '@/modules/integrations/overview/useIntegrationHealth';
 
-const ANY_SOURCE_ENABLED = EMAIL_SOURCES_ENABLED || WATCHED_FOLDERS_ENABLED || SFTP_SOURCES_ENABLED || API_SOURCES_ENABLED;
+const ANY_SOURCE_ENABLED = EMAIL_SOURCES_ENABLED || SFTP_SOURCES_ENABLED || API_SOURCES_ENABLED;
 
 /**
  * All sources: the health of every configured source. Links to each source type, Destinations, Deliveries and

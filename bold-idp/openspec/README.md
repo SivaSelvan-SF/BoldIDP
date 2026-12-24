@@ -2,6 +2,22 @@
 
 This folder is the specification area for Bold IDP.
 
+## Start here
+
+1. `openspec/specs/INDEX.md`: pick the one leaf spec for the task.
+2. `openspec/architecture/Client-Code-Map.md`: when only a file, route or symptom is known.
+3. `openspec/architecture/Client-Known-Gaps.md`: defects already found.
+4. `openspec/architecture/Api-Integration-Map.md`: every server call.
+5. C-FOUNDATION (`openspec/specs/platform/client-foundation/spec.md`): routes, access, HTTP, state, refresh. Read it with any leaf that touches shared code.
+
+## Which documents describe the code
+
+| Documents | Use |
+|---|---|
+| `openspec/specs/**/spec.md` listed in INDEX, the three architecture files above, `uiux/Screen-Catalog.md`, `uiux/Navigation-Specification.md` | Current behaviour |
+| `uiux/` standards, `standards/`, `architecture/Architecture-Principles.md` | Rules for new work; not checked against the code in the 2026-12 review |
+| `vision/`, `phase0/`, `phase1/`, `catalogs/`, `workpackages/`, `poc/`, `prompts/`, `templates/`, `architecture/Api-Mock-Contract-List.md`, `IDP_Specification_Client.MD` | Planning and history. Routes, permissions and statuses in them are often out of date |
+
 ## Mapping from current harness documents
 
 | Current harness document | OpenSpec location | Purpose |
@@ -16,6 +32,7 @@ This folder is the specification area for Bold IDP.
 ## Precedence between specification trees
 
 - `docs/work-packages/CLIENTPKG-0xx` supersede the older `openspec/workpackages/product/WP-0xx` files where they differ.
+- For current behaviour, leaf specs win over every other document in this folder.
 - Leaf specs in `openspec/specs/` (see `INDEX.md`) are the citable specs for the Context Gate.
 - Integrations are specified in `docs/integrations/` (entry point `README.md`) and cited by `openspec/specs/integrations/spec.md`.
 

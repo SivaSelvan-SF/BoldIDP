@@ -1,5 +1,6 @@
 import { LineChart } from '@/shared/reference/ReferenceVisuals';
-import { MONITOR_REFRESH_MS, useMonitorOverview, useTimeseries } from '@/modules/monitoring/useMonitoringQueries';
+import { MONITOR_REFRESH_MS, useMonitorOverview, useSchemaHealth, useTimeseries } from '@/modules/monitoring/useMonitoringQueries';
+import type { SchemaHealthLabel } from '@/services/monitor.service';
 import { CardError, ChartCard } from '@/modules/monitoring/components/MetricCards';
 import { bucketLabels, formatRate, formatTime, STP_TOOLTIP } from '@/modules/monitoring/format';
 import type { TimeseriesMetric } from '@/services/analytics.service';
@@ -14,9 +15,18 @@ function SixHourChart({ metric, title }: { metric: TimeseriesMetric; title: stri
   );
 }
 
+const HEALTH_LABELS: Record<SchemaHealthLabel, { text: string; pill: string }> = {
+  Healthy: { text: '🟢 Healthy', pill: 'p-ok' },
+  NeedsAttention: { text: '🟡 Needs Attention', pill: 'p-warn' },
+  Unhealthy: { text: '🔴 Unhealthy', pill: 'p-bad' },
+  InsufficientData: { text: '⚪ Insufficient Data', pill: 'p-n' },
+};
+
 /** Monitor > Overview (R6): one row per schema, health pill, row opens Transactions, 3 charts, refreshed every 30 s. */
 export function OverviewTab({ onOpenSchema }: { onOpenSchema: (schema: string) => void }) {
   const overview = useMonitorOverview();
+  const schemaHealth = useSchemaHealth();
+  const healthByName = new Map((schemaHealth.data ?? []).map((h) => [h.schemaName, h]));
 
   return (
     <>
@@ -30,13 +40,14 @@ export function OverviewTab({ onOpenSchema }: { onOpenSchema: (schema: string) =
               <table>
                 <thead>
                   <tr>
-                    <th>Schema</th><th>Type</th><th className="num">Queue / hour</th>
-                    <th className="num" title={STP_TOOLTIP}>STP rate</th><th className="num">Accuracy</th><th>Health</th>
+                    <th>Schema</th><th>Type</th><th className="num">Queue / Hour</th>
+                    <th className="num" title={STP_TOOLTIP}>STP Rate</th><th className="num">Accuracy</th><th>Health</th>
                   </tr>
                 </thead>
                 <tbody>
                   {overview.data.rows.map((row) => {
                     const canOpen = row.kind === 'Process';
+                    const reviewed = canOpen ? healthByName.get(row.schemaName) : undefined;
                     return (
                       <tr key={`${row.kind}-${row.schemaName}`}>
                         <td>
@@ -47,9 +58,15 @@ export function OverviewTab({ onOpenSchema }: { onOpenSchema: (schema: string) =
                         <td>{row.kind}</td>
                         <td className="num">{row.queue} / {row.throughputPerHour}</td>
                         <td className="num" title={STP_TOOLTIP}>{formatRate(row.stpRate)}</td>
-                        <td className="num">{formatRate(row.accuracy)}</td>
+                        <td className="num" title={reviewed ? `${reviewed.reviewedDocuments} reviewed documents` : undefined}>{formatRate(reviewed ? reviewed.accuracy : row.accuracy)}</td>
                         <td>
-                          <span className={`pill ${row.health === 'Stuck' ? 'p-bad' : 'p-ok'}`}>{row.health === 'Stuck' ? 'Stuck, investigate' : 'Healthy'}</span>
+                          {row.health === 'Stuck'
+                            ? <span className="pill p-bad">Stuck, investigate</span>
+                            : reviewed
+                              ? <span className={`pill ${HEALTH_LABELS[reviewed.label].pill}`}>{HEALTH_LABELS[reviewed.label].text}</span>
+                              : row.kind === 'Classification' && row.accuracy !== null
+                                ? <span className="pill p-ok">Healthy</span>
+                                : <span className={`pill ${HEALTH_LABELS.InsufficientData.pill}`}>{HEALTH_LABELS.InsufficientData.text}</span>}
                         </td>
                       </tr>
                     );
@@ -60,10 +77,10 @@ export function OverviewTab({ onOpenSchema }: { onOpenSchema: (schema: string) =
           )}
         </>
       )}
-      <div className="grid c3" style={{ marginTop: 14 }}>
+      <div className="grid c3" style={{ marginTop: 16 }}>
         <SixHourChart metric="throughput" title="Throughput" />
         <SixHourChart metric="queue" title="Queue" />
-        <SixHourChart metric="duration" title="Average duration (s)" />
+        <SixHourChart metric="duration" title="Average Duration (s)" />
       </div>
     </>
   );

@@ -79,16 +79,16 @@ export function selectProcessingStatusPageModel(state: RootState): ProcessingSta
 
   const navigationBase = record.documentId;
   const actions = [
-    { label: 'Open classification', to: AppRoutes.documentClassification.replace(':documentId', navigationBase), disabled: record.progress < 40 },
-    { label: 'Open extraction', to: AppRoutes.documentExtraction.replace(':documentId', navigationBase), disabled: record.progress < 30 },
-    { label: 'Open validation', to: AppRoutes.processingValidation, disabled: record.progress < 70 },
-    { label: 'Open review', to: AppRoutes.documentReview.replace(':documentId', navigationBase), disabled: record.progress < 80 },
+    { label: 'Open Classification', to: AppRoutes.documentClassification.replace(':documentId', navigationBase), disabled: record.progress < 40 },
+    { label: 'Open Extraction', to: AppRoutes.documentExtraction.replace(':documentId', navigationBase), disabled: record.progress < 30 },
+    { label: 'Open Validation', to: AppRoutes.processingValidation, disabled: record.progress < 70 },
+    { label: 'Open Review', to: AppRoutes.documentReview.replace(':documentId', navigationBase), disabled: record.progress < 80 },
   ];
 
   const metrics = [
-    { key: 'ocrConfidence', label: 'OCR confidence', value: `${record.metrics.ocrConfidence}%`, tone: toneForMetricLabel('OCR') },
-    { key: 'classificationConfidence', label: 'Classification confidence', value: `${record.metrics.classificationConfidence}%`, tone: toneForMetricLabel('Classification') },
-    { key: 'extractionConfidence', label: 'Extraction confidence', value: `${record.metrics.extractionConfidence}%`, tone: toneForMetricLabel('Extraction') },
+    { key: 'ocrConfidence', label: 'OCR Confidence', value: `${record.metrics.ocrConfidence}%`, tone: toneForMetricLabel('OCR') },
+    { key: 'classificationConfidence', label: 'Classification Confidence', value: `${record.metrics.classificationConfidence}%`, tone: toneForMetricLabel('Classification') },
+    { key: 'extractionConfidence', label: 'Extraction Confidence', value: `${record.metrics.extractionConfidence}%`, tone: toneForMetricLabel('Extraction') },
     { key: 'validationStatus', label: 'Validation', value: record.metrics.validationStatus, tone: record.metrics.validationStatus === 'Failed' ? 'danger' : record.metrics.validationStatus === 'Warning' ? 'warning' : 'success' },
   ] as ProcessingStatusPageModel['metrics'];
 

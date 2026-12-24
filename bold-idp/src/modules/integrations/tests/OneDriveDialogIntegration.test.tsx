@@ -39,15 +39,15 @@ describe('OneDrive dialog integration', () => {
   it('runs the complete auth and import flow', async () => {
     render(<OneDriveConfigModal isOpen={true} onClose={vi.fn()} onSuccess={onSuccess} />);
 
-    fireEvent.change(screen.getByLabelText('Source name'), { target: { value: 'AP OneDrive' } });
-    fireEvent.change(screen.getByLabelText('Microsoft Entra tenant'), { target: { value: 'contoso.onmicrosoft.com' } });
-    fireEvent.change(screen.getByLabelText('Application (client) id'), { target: { value: '11111111-1111-1111-1111-111111111111' } });
-    fireEvent.change(screen.getByLabelText('Credential reference'), { target: { value: 'ONEDRIVE_CLIENT_SECRET' } });
-    fireEvent.change(screen.getByLabelText('Drive id'), { target: { value: 'b!drive-id' } });
+    fireEvent.change(screen.getByLabelText('Source Name'), { target: { value: 'AP OneDrive' } });
+    fireEvent.change(screen.getByLabelText('Microsoft Entra Tenant'), { target: { value: 'contoso.onmicrosoft.com' } });
+    fireEvent.change(screen.getByLabelText('Application (Client) Id'), { target: { value: '11111111-1111-1111-1111-111111111111' } });
+    fireEvent.change(screen.getByLabelText('Credential Reference'), { target: { value: 'ONEDRIVE_CLIENT_SECRET' } });
+    fireEvent.change(screen.getByLabelText('Drive Id'), { target: { value: 'b!drive-id' } });
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    await waitFor(() => expect(screen.getByLabelText('Folder path')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Save & import' }));
+    await waitFor(() => expect(screen.getByLabelText('Folder Path')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Import' }));
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
   });

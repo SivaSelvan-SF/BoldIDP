@@ -57,7 +57,7 @@ Applied to `S-004R-Enterprise-Review-Experience.md`:
 
 **A6, Approve/Reject outcome contract (client behavior)**
 - *Approve 200 `ApproveReviewResponse`:* `{reviewId, reviewStatus: Approved, approvedBy, approvedAt, summary}`. Lock: released by the server; the client calls no unlock and stops renewal timers. Refresh: invalidate workspace (new `rowVersion`), queue and stats, then render the read-only Approved view; `approvedBy`/`approvedAt`/`summary` from the response are kept in session state for that view. Navigation: stay on the workspace; offer "Back to queue" and "Next review". Audit: `ReviewApproved` and per-field `FieldModified` entries exist server-side; the History tab refetches.
-- *Reject 200 `RejectReviewResponse`:* `{reviewId, reviewStatus: Rejected, rejectedBy, rejectedAt, reason, requiresReExtraction}`. Same lock, refresh and navigation rules; rejection details come from the response in session state.
+- *Reject 200 `RejectReviewResponse`:* `{reviewId, reviewStatus: Rejected, rejectedBy, rejectedAt, reason}`. Same lock, refresh and navigation rules; rejection details come from the response in session state.
 - *After reload/deep link:* the workspace response carries no approver/rejection fields (server spec 2.2). Those details are read from the audit trail (`ReviewApproved`/`ReviewRejected` entry) only when the user holds `Review.Audit.Read`; otherwise the fields are omitted without an error. No client spec invents them.
 
 # 5. Protected Component Registry

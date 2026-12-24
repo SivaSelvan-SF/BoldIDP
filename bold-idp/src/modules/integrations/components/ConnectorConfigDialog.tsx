@@ -121,7 +121,7 @@ export function ConnectorConfigDialog({ connector, onClose, onSave }: ConnectorC
           {connector.side === 'destination' && (
             <div className="connector-dialog-field">
               <label htmlFor="field-document-id" className="connector-dialog-label">
-                <span>Document ID to deliver now</span>
+                <span>Document ID to Deliver Now</span>
                 <span className="connector-dialog-help" style={{ fontWeight: 400 }}>(Optional)</span>
               </label>
               <input

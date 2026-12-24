@@ -1,7 +1,7 @@
 # Email sources: real Microsoft 365 and Gmail sign-in setup
 
 Spec: `openspec/specs/integrations/S-009C/spec.md` (v1.1). This guide turns on the real sign-in popups and the 5-minute background
-mailbox checks. Without it the server runs in **Fake** mode: simulated sign-in and simulated mailboxes.
+mailbox checks. In development the server runs in **Fake** mode by default: simulated sign-in and simulated mailboxes.
 
 ## 1. How it works
 
@@ -15,13 +15,13 @@ mailbox checks. Without it the server runs in **Fake** mode: simulated sign-in a
 
 ## 2. Server URL and redirect URIs
 
-Pick the public base URL of the API server. Development default: `https://localhost:56432` (the client's default API URL).
+Use the address of the web app, `App:PublicUrl` (development default: `http://localhost:5173`). It forwards `/api` to the server.
 The redirect URIs are:
 
 | Provider | Redirect URI |
 |---|---|
-| Microsoft | `{server}/api/v1/email-sources/oauth/microsoft/callback` |
-| Google | `{server}/api/v1/email-sources/oauth/google/callback` |
+| Microsoft | `{App:PublicUrl}/api/v1/email-sources/oauth/microsoft/callback` |
+| Google | `{App:PublicUrl}/api/v1/email-sources/oauth/google/callback` |
 
 Register **exactly** these (scheme, host, port and path must match). Add one per environment (dev, test, production).
 
@@ -31,7 +31,7 @@ Register **exactly** these (scheme, host, port and path must match). Add one per
 2. Name: `Bold IDP Email Intake`.
 3. Supported account types: **Accounts in any organizational directory (Multitenant)** so customer tenants can sign in.
    For your own tenant only, choose single tenant and set `Tenant` (below) to your tenant id.
-4. Redirect URI: platform **Web**, value `https://localhost:56432/api/v1/email-sources/oauth/microsoft/callback`. Register.
+4. Redirect URI: platform **Web**, value `http://localhost:5173/api/v1/email-sources/oauth/microsoft/callback`. Register.
 5. Copy the **Application (client) ID**.
 6. **Certificates & secrets > New client secret**. Copy the secret **value** (shown once). Note the expiry date and plan its rotation.
 7. **API permissions > Add a permission > Microsoft Graph > Delegated permissions**, add:
@@ -52,7 +52,7 @@ Register **exactly** these (scheme, host, port and path must match). Add one per
      `gmail.modify` is a restricted scope, a yearly **security assessment (CASA)**. Start this early; it takes weeks.
 4. Data access / scopes: add `openid`, `.../auth/userinfo.email` and `https://www.googleapis.com/auth/gmail.modify`.
 5. **Credentials > Create credentials > OAuth client ID**, type **Web application**.
-   Authorized redirect URI: `https://localhost:56432/api/v1/email-sources/oauth/google/callback`. Create.
+   Authorized redirect URI: `http://localhost:5173/api/v1/email-sources/oauth/google/callback`. Create.
 6. Copy the **Client ID** and **Client secret**.
 7. On the consent screen users must leave the Gmail permission ticked. If they untick it, Bold IDP refuses the sign-in and asks again.
 
@@ -63,7 +63,6 @@ Secrets never go in `appsettings.json` or source control. In development use use
 ```powershell
 cd D:\Bold-IDP\source\bold-idp-server
 dotnet user-secrets --project src/BoldIdp.Api set "EmailIntake:ConnectorMode" "Live"
-dotnet user-secrets --project src/BoldIdp.Api set "EmailIntake:OAuth:RedirectBaseUrl" "https://localhost:56432"
 dotnet user-secrets --project src/BoldIdp.Api set "EmailIntake:OAuth:Microsoft:ClientId" "<application id>"
 dotnet user-secrets --project src/BoldIdp.Api set "EmailIntake:OAuth:Microsoft:ClientSecret" "<secret value>"
 dotnet user-secrets --project src/BoldIdp.Api set "EmailIntake:OAuth:Google:ClientId" "<client id>.apps.googleusercontent.com"
@@ -75,22 +74,19 @@ key vault. Optional keys:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `EmailIntake:ConnectorMode` | `Fake` | `Live` turns on real sign-in and mailbox access |
+| `EmailIntake:ConnectorMode` | `Fake` in development | Development only: `Live` turns on real sign-in and mailbox access. Every other environment always uses `Live` |
 | `EmailIntake:OAuth:Microsoft:Tenant` | `organizations` | `organizations` (work accounts), `common`, or a tenant id |
-| `EmailIntake:Storage:Mode` | `File` in Live, `Memory` in Fake | Where sources and sign-ins are kept |
-| `EmailIntake:Storage:Path` | `%LOCALAPPDATA%\BoldIdp\email-intake` | Folder for `sources.json`, `connections.json` and the `keys` folder |
 | `EmailIntake:TickSeconds` | `30` | How often the scheduler looks for due sources |
-| `Cors:AllowedOrigins` | dev ports | The client origin must be listed, or sign-in is refused |
+| `App:PublicUrl` | `http://localhost:5173` in development | Address of the web app. Sign-in is allowed from it and always returns to it |
+| `Cors:AllowedOrigins` | dev ports | Further client origins that may sign in |
 
 The client needs no secrets. It reads `GET /api/v1/email-sources/settings` and shows real sign-in buttons in Live mode.
 
 ## 6. Storage and encryption
 
-- `sources.json`: source settings (no secrets). `connections.json`: signed-in accounts with the refresh token encrypted by
-  ASP.NET Core Data Protection. The key ring is in `{Storage:Path}\keys` (protected with DPAPI on Windows).
-- Back up the whole folder together. Losing `keys` makes saved sign-ins unreadable: sources show **Needs attention** and need **Sign in again**.
-- Give only the app's service account access to the folder.
-- Production: move the key ring to a key vault or shared store, and move sources/connections to a database (follow-up task).
+- Sources and sign-ins are saved in the database (`bold_entities`). With `Database:Provider` `InMemory` they are lost on restart.
+- The refresh token is encrypted by ASP.NET Core Data Protection. The key ring is in the folder `ApiIntake:DataProtectionKeysPath`
+  (protected with DPAPI on Windows). Set it to a lasting folder and back it up: without the keys, sources show **Needs attention** and need **Sign in again**.
 - Email activity is still kept in memory and is cleared on restart.
 
 ## 7. Keep the background checks running
@@ -100,7 +96,7 @@ The checks run inside the API process, not in the browser. The process must stay
 - **IIS**: application pool **Start Mode = AlwaysRunning**, **Idle Time-out = 0**, and the site's **Preload Enabled = True**
   (Application Initialization feature). Otherwise IIS stops the app after 20 idle minutes and checks stop.
 - **Windows service / Docker / Kubernetes**: keep one instance running (restart policy *always*).
-- **One instance only** for now: the poll lock and the sign-in state are in memory. Running several instances needs a shared
+- **One instance only** for now: the sign-in state, retry state and activity are in memory. Running several instances needs a shared
   lock and state store (follow-up task) or two servers could import the same email.
 
 ## 8. Try it
@@ -116,13 +112,13 @@ The checks run inside the API process, not in the browser. The process must stay
 | Symptom | Cause and fix |
 |---|---|
 | "Your browser blocked the sign-in window" | Allow pop-ups for the client site |
-| `AADSTS50011` / `redirect_uri_mismatch` | The redirect URI in Entra or Google differs from `{RedirectBaseUrl}/api/v1/...`. Match it exactly |
+| `AADSTS50011` / `redirect_uri_mismatch` | The redirect URI in Entra or Google differs from `{App:PublicUrl}/api/v1/...`. Match it exactly |
 | `AADSTS65001` / "Need admin approval" | A tenant admin must grant consent (section 3, step 8) |
 | "did not grant offline access" | Google: remove the app at myaccount.google.com > Security > Third-party access, then sign in again |
 | "needs permission to read and change mail" | The Gmail or Mail.ReadWrite permission was unticked; sign in again and allow it |
 | Google sources need sign-in every week | Consent screen is External in Testing; use Internal or complete verification |
 | "No permission ... Shared mailboxes need Full Access" | Grant the signed-in user Full Access to the shared mailbox |
-| "This client origin is not allowed" | Add the client URL to `Cors:AllowedOrigins` |
+| "This client origin is not allowed" | Set `App:PublicUrl` to the client URL, or add it to `Cors:AllowedOrigins` |
 | Checks stop after a while on IIS | See section 7 |
 
 ## 10. IMAP sources (Outlook or Gmail over IMAP)
@@ -133,8 +129,8 @@ settings below are added.
 
 | Provider | IMAP server | Redirect URI to add | Permission to add |
 |---|---|---|---|
-| Outlook | `outlook.office365.com:993` | `{server}/api/v1/email-sources/oauth/imap-microsoft/callback` | Office 365 Exchange Online > Delegated > `IMAP.AccessAsUser.All` |
-| Gmail | `imap.gmail.com:993` | `{server}/api/v1/email-sources/oauth/imap-google/callback` | Scope `https://mail.google.com/` |
+| Outlook | `outlook.office365.com:993` | `{App:PublicUrl}/api/v1/email-sources/oauth/imap-microsoft/callback` | Office 365 Exchange Online > Delegated > `IMAP.AccessAsUser.All` |
+| Gmail | `imap.gmail.com:993` | `{App:PublicUrl}/api/v1/email-sources/oauth/imap-google/callback` | Scope `https://mail.google.com/` |
 
 ### Outlook (Microsoft Entra)
 

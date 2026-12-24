@@ -5,8 +5,8 @@ Specification ID: S-009C
 Domain: integrations
 Repository: client (server counterpart: bold-idp-server `openspec/specs/integrations/S-009C/spec.md`)
 Work item: IDP-0000 (placeholder, replace with the ADO id before commit)
-Status: DRAFT
-Version: 1.1
+Status: IMPLEMENTED (v1.3, IMAP with username and password)
+Version: 1.3
 Depends on: S-009C server API, S-009 Integrations
 
 Design source: `Bold IDP - Email integration (updated).html` and `email-source-template.html`.
@@ -15,11 +15,11 @@ Design source: `Bold IDP - Email integration (updated).html` and `email-source-t
 - Route `/integrations/email-sources` (Email sources page), linked from the Integrations Sources card.
 - List of sources with connection, watched folder and schedule, after-import action and failure folder, status, last checked and actions (Sign in again, Edit, Pause/Resume, Delete).
 - Banner when one or more sources need attention.
-- Add/Edit dialog for Microsoft 365 (Outlook) and Gmail / Google Workspace.
+- Add/Edit dialog, in steps, for Microsoft 365 (Outlook), Gmail / Google Workspace and IMAP.
 - Email activity table (newest first).
 - Flag `VITE_BOLD_IDP_EMAIL_SOURCES_ENABLED` (on unless `false`). When off, the route redirects to Integrations and the Sources card shows "Coming Soon".
 
-Out of scope: real OAuth pop-ups (sign-in is simulated against the fake server connectors), activity filters, paging beyond the first 50 activity rows.
+Out of scope: activity filters other than by source, paging beyond the first 50 activity rows.
 
 ## 2. Dialog rules
 - Type choice only when adding. Changing type clears the account, mailbox, folder and sets default failure folder (`Failed` / `Bold IDP - Failed`).
@@ -58,7 +58,28 @@ Out of scope: real OAuth pop-ups (sign-in is simulated against the fake server c
 - Buttons are disabled with a note when the provider is not configured on the server.
 - Tests: `emailSignIn.test.ts`, Live and blocked-popup cases in `EmailSourcesPage.test.tsx`.
 
-# v1.2 IMAP sources (Outlook or Gmail)
+# v1.3 IMAP sources (any server) - current
+
+Replaces v1.2. Rules: `src/modules/integrations/email/emailSourceRules.ts`.
+
+- Three types: `Microsoft365`, `Gmail`, `Imap`. `ImapOutlook` and `ImapGmail` no longer exist.
+- IMAP takes any server name and port (default 993), over SSL/TLS only, with a username and a password. There is no OAuth for IMAP. The password can be typed or taken from an environment variable (`env:NAME`).
+- The password is write-only. Left empty on edit it keeps the saved one, but Test connection on edit needs it typed again.
+- Defaults: watched folder `INBOX`, only unread on, imported folder `Processed`, failure folder `Failed`.
+
+| Type | After import, only unread on | After import, only unread off | Check every |
+|---|---|---|---|
+| Microsoft365 | Mark read and move (default), Mark read, Move, Move to Deleted Items | Move (default), Move to Deleted Items | 5, 15, 60 min |
+| Gmail | Mark read and archive (default), Mark read, Archive, Move to Trash | Archive (default), Move to Trash | 5, 15, 60 min |
+| Imap | Mark read and move (default), Mark read, Move, Delete | Move (default), Delete | 1, 5, 15, 60 min |
+
+- A Microsoft 365 connection that the server marks read-only offers only "Leave in mailbox" and watches the signed-in mailbox.
+- The imported folder field shows for the two actions that move, for Microsoft 365 and IMAP.
+- Changing the type clears the account, server and folders and keeps the name, filters and schedule.
+- The page text still says "IMAP (Outlook or Gmail)" (CG-26).
+- AC-UI-10 and AC-UI-11 below are replaced by the table above.
+
+# v1.2 IMAP sources (Outlook or Gmail) - superseded by v1.3
 
 - Add dialog: third card **IMAP**. The IMAP server is chosen as **Outlook** (`outlook.office365.com`) or **Gmail** (`imap.gmail.com`);
   port 993 and SSL/TLS are fixed and shown read-only. Types `ImapOutlook` and `ImapGmail`; the server cannot change after saving.
@@ -82,3 +103,4 @@ Out of scope: real OAuth pop-ups (sign-in is simulated against the fake server c
 | IDP-0000 | 2026-11-29 | v1.2: IMAP sources (Outlook or Gmail), OAuth sign-in, same after-import actions as Gmail | Client type-check passes; integrations tests 107/108 pass (1 pre-existing WatchedFoldersPage failure, also on the unchanged code); lint NOT RUN (ESLint not installed) |
 | IDP-0011 | 2026-12-15 | BUG-0011: Sync success banner auto-clears after 5 s (errors stay); server now lists all Graph folders and creates a missing move-to folder | Email tests 36/36, type-check pass, lint 0 errors |
 | IDP-0006 | 2026-12-16 | Email source: small images skipped whether or not inline (server filter); REST destination HTTP method offers POST only (wizard + form) | Integrations tests 236/236 pass; server unit tests 2554/2555 (1 unrelated ClassificationEngine failure); EmailIntakeServiceTests.cs does not compile at baseline (MailAfterImport.Move) |
+| SPEC-REVIEW | 2026-12-22 | Docs only: v1.3 written from the code at 6f0fd84 (generic IMAP), v1.2 marked superseded, status and scope corrected | Tests NOT RUN |

@@ -3,10 +3,12 @@ import { AppRoutes } from '@/app/routing/RouteConstants';
 
 export function NotFoundPage() {
   return (
-    <div className="panel card" style={{ maxWidth: 640, margin: '64px auto' }}>
-      <h1>Page not found</h1>
-      <p className="muted">The requested route does not exist in the scaffold.</p>
-      <Link to={AppRoutes.dashboard}>Go to dashboard</Link>
+    <main className="status-main">
+    <div className="panel card placeholder-page status-page">
+      <h1>Page Not Found</h1>
+      <p className="muted">The page you are looking for does not exist or has moved.</p>
+      <Link className="button secondary" to={AppRoutes.dashboard}>Return to Dashboard</Link>
     </div>
+    </main>
   );
 }

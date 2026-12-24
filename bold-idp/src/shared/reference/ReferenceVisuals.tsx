@@ -40,7 +40,7 @@ export function LineChart({ values, labels, width = 360, height = 140 }: { value
   const path = points.map((point, index) => `${index ? 'L' : 'M'}${point[0].toFixed(1)} ${point[1].toFixed(1)}`).join(' ');
   const ticks = [mn, (mn + mx) / 2, mx].map((tick) => (
     <g key={tick}>
-      <line x1="34" x2={width - 14} y1={yAt(tick)} y2={yAt(tick)} stroke="var(--line)" />
+      <line x1="34" x2={width - 14} y1={yAt(tick)} y2={yAt(tick)} stroke="var(--bds-border-secondary)" />
       <text x="2" y={yAt(tick) + 3}>{Math.round(tick)}</text>
     </g>
   ));
@@ -48,9 +48,9 @@ export function LineChart({ values, labels, width = 360, height = 140 }: { value
   return (
     <svg className="ch" viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="Trend chart">
       {ticks}
-      <path d={`${path} L${points.at(-1)?.[0]} ${height - 24} L${points[0]?.[0]} ${height - 24}Z`} fill="var(--accent-soft)" />
-      <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.2" />
-      <circle cx={points.at(-1)?.[0]} cy={points.at(-1)?.[1]} r="4" fill="var(--accent)" />
+      <path d={`${path} L${points.at(-1)?.[0]} ${height - 24} L${points[0]?.[0]} ${height - 24}Z`} fill="var(--bds-bg-brand-light)" />
+      <path d={path} fill="none" stroke="var(--bds-text-brand)" strokeWidth="2.2" />
+      <circle cx={points.at(-1)?.[0]} cy={points.at(-1)?.[1]} r="4" fill="var(--bds-text-brand)" />
       {labels.map((label, index) => (index % Math.ceil(labels.length / 6) === 0 ? <text key={`${label}-${index}`} x={xAt(index) - 8} y={height - 8}>{label}</text> : null))}
     </svg>
   );
@@ -63,8 +63,8 @@ export function BarsChart({ items, width = 360, valueSuffix = '%' }: { items: Ar
     <svg className="ch" viewBox={`0 0 ${width} ${items.length * rowHeight + 6}`} width="100%" role="img" aria-label="Bar chart">
       {items.map((item, index) => (
         <g key={item[0]}>
-          <text x="0" y={index * rowHeight + 16} style={{ fill: 'var(--fg)' }}>{item[0]}</text>
-          <rect x="110" y={index * rowHeight + 5} width={(width - 160) * item[1] / maxValue} height="14" rx="4" fill={item[2] ?? 'var(--accent)'} />
+          <text x="0" y={index * rowHeight + 16} style={{ fill: 'var(--bds-text-primary)' }}>{item[0]}</text>
+          <rect x="110" y={index * rowHeight + 5} width={(width - 160) * item[1] / maxValue} height="14" rx="4" fill={item[2] ?? 'var(--bds-text-brand)'} />
           <text x={116 + (width - 160) * item[1] / maxValue} y={index * rowHeight + 16}>{item[1]}{valueSuffix}</text>
         </g>
       ))}
@@ -75,9 +75,15 @@ export function BarsChart({ items, width = 360, valueSuffix = '%' }: { items: Ar
 export function DonutChart({ items }: { items: Array<[string, number]>; }) {
   const total = items.reduce((sum, item) => sum + item[1], 0);
   let angleStart = -Math.PI / 2;
-  const colors = ['var(--accent)', 'var(--ai)', 'var(--ok)', 'var(--warn)', 'var(--bad)', 'var(--muted)'];
+  const colors = ['var(--bds-text-brand)', 'var(--bds-text-brand)', 'var(--bds-text-success)', 'var(--bds-text-warning)', 'var(--bds-text-error)', 'var(--bds-text-tertiary)'];
   const arcs = items.map((item, index) => {
-    const angleEnd = angleStart + item[1] / total * 2 * Math.PI;
+    const angleEnd = angleStart + (total > 0 ? item[1] / total : 0) * 2 * Math.PI;
+    // One source with the whole share is a full circle: an SVG arc whose start and end are the same point draws nothing,
+    // so it is drawn as a ring instead.
+    if (angleEnd - angleStart >= 2 * Math.PI - 0.0001) {
+      angleStart = angleEnd;
+      return <circle key={item[0]} cx={60} cy={60} r={41} fill="none" stroke={colors[index]} strokeWidth={18} />;
+    }
     const point = (angle: number, radius: number) => [60 + radius * Math.cos(angle), 60 + radius * Math.sin(angle)] as const;
     const [x0, y0] = point(angleStart, 50);
     const [x1, y1] = point(angleEnd, 50);
@@ -94,12 +100,12 @@ export function DonutChart({ items }: { items: Array<[string, number]>; }) {
       <svg viewBox="0 0 120 120" width="120" role="img" aria-label="Share by source">
         {arcs}
       </svg>
-      <div className="list" style={{ flex: 1, minWidth: 130 }}>
+      <div className="list" style={{ display: 'grid', gridTemplateColumns: 'auto auto auto', columnGap: 8, rowGap: 8, alignItems: 'center', justifyContent: 'start', minWidth: 130 }}>
         {items.map((item, index) => (
-          <div key={item[0]} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div key={item[0]} style={{ display: 'contents' }}>
             <i style={{ width: 10, height: 10, borderRadius: 3, background: colors[index], display: 'inline-block' }} />
-            {item[0]}
-            <b style={{ marginLeft: 'auto' }}>{item[1]}%</b>
+            <span>{item[0]}</span>
+            <b style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item[1]}%</b>
           </div>
         ))}
       </div>

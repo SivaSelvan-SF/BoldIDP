@@ -7,7 +7,8 @@ export const MISSING_TEXT = '—';
 export const CONFIDENCE_NOT_AVAILABLE = 'Not Available';
 
 /** Shown in an empty confidence threshold box: the field uses the review default threshold. */
-export const THRESHOLD_DEFAULT_LABEL = 'Default';
+export const THRESHOLD_DEFAULT_VALUE = 85;
+export const THRESHOLD_DEFAULT_LABEL = String(THRESHOLD_DEFAULT_VALUE);
 
 function text(value: string | null | undefined, placeholder: string): string {
   if (typeof value !== 'string') return placeholder;

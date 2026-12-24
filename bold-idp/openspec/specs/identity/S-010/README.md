@@ -154,3 +154,4 @@ The bottom of the sidebar shows the avatar letter, the name and the highest role
 | T-273473 | 2026-11-27 | Home dashboard blocks from all roles and permissions; Admin › Users notices close after 3 seconds. |
 | T-273473 | 2026-11-29 | Home blocks follow role changes at once; test role switch (S-RBAC-DEMO) added to the sidebar; verified in a browser that Admin › Users notices close after 3 s. |
 | T-273473 | 2026-11-30 | Menu, Admin tabs and Home blocks greyed out instead of hidden; profile shows avatar, name and highest role with an account menu. |
+| 0001 | 2026-12-23 | The login page showed demo sign-in details in production builds. They are shown in development builds only (`LoginPage.production.test.tsx`). |

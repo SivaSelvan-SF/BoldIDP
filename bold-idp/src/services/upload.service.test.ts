@@ -45,6 +45,16 @@ describe('uploadDocument', () => {
     expect(result.document.fileName).toBe('invoice-1002.pdf');
   });
 
+  it('does not send a user id: the server records the signed-in user', async () => {
+    vi.mocked(requestMultipart).mockResolvedValue({ uploadId: 'upl_789', documentId: 'UPL789', status: 'completed' });
+
+    await uploadDocument({ file: new File(['invoice'], 'invoice-1003.pdf', { type: 'application/pdf' }) });
+
+    const form = vi.mocked(requestMultipart).mock.calls[0].find((arg) => arg instanceof FormData) as unknown as FormData;
+    expect(form.get('SourceSystem')).toBe('bold-idp-web');
+    expect([...form.keys()].filter((key) => key.toLowerCase() === 'userid')).toEqual([]);
+  });
+
   it('increments the file name when the same document already exists', async () => {
     const file = new File(['invoice'], 'invoice-1001.pdf', { type: 'application/pdf' });
     setMockDocuments([

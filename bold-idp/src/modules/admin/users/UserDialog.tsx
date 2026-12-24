@@ -76,9 +76,9 @@ export function UserDialog({ user, onClose, onSaved }: Props) {
     errors[field]?.length ? <span className="error-text">{errors[field].join(' ')}</span> : null;
 
   return (
-    <ModalShell label={editing ? 'Edit user' : 'Invite user'} width="620px" onClose={save.isPending ? undefined : onClose}>
+    <ModalShell label={editing ? 'Edit User' : 'Invite User'} width="620px" onClose={save.isPending ? undefined : onClose}>
       <form onSubmit={submit} noValidate>
-        <h2 style={{ marginTop: 0 }}>{editing ? 'Edit user' : 'Invite user'}</h2>
+        <h2 style={{ marginTop: 0 }}>{editing ? 'Edit User' : 'Invite User'}</h2>
         {!editing ? <p className="note">The user gets an email with a link to set their password. The link is valid for 14 days.</p> : null}
 
         {errors.general?.length ? <div className="error-text" role="alert" style={{ marginBottom: 12 }}>{errors.general.join(' ')}</div> : null}
@@ -105,7 +105,7 @@ export function UserDialog({ user, onClose, onSaved }: Props) {
           {ROLE_ORDER.map((role) => {
             const state = roles[role];
             return (
-              <div key={role} className="card" style={{ padding: 10, marginBottom: 8 }}>
+              <div key={role} className="card" style={{ padding: 12, marginBottom: 8 }}>
                 <CheckBoxComponent cssClass="tog" label={ROLE_LABELS[role]} checked={state.selected} change={(e: { checked?: boolean }) => setRole(role, { selected: !!e.checked })} />
               </div>
             );

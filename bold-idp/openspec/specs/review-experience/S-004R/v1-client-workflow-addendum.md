@@ -99,7 +99,7 @@ The progress bar, the Approve button and the Approve dialog all read `liveReview
 
 ## 14. Review action dialogs (Approve / Reject / Assign)
 - **Shell:** the three dialogs use a React portal shell (`DialogShell` in `ReviewOutcomeDialogs.tsx`), not Syncfusion's `DialogComponent`. That component relocates its DOM outside React's tree, so React `onChange` / `onClick` handlers inside it never fire. Typed comments and the chosen reason never reached state, so **Reject stayed disabled**. The portal keeps events delegated through React and the shell provides the overlay, Escape, a focus trap and focus restore.
-- **Reject (spec 15):** Reject is enabled only when a reason (1-100) and comments (1-2000, with counter) are non-empty after trim. The "Request re-extraction" checkbox sets `requiresReExtraction`. Body: `{ reason, notes, requiresReExtraction, rowVersion, correlationId }`. A conflict, lost lock, permission or server error keeps the dialog open and says why.
+- **Reject (spec 15):** Reject is enabled only when a reason (1-100) and comments (1-2000, with counter) are non-empty after trim. There is no re-extraction option (flag retired in December 2026, work item 0001). Body: `{ reason, notes, rowVersion, correlationId }`. A conflict, lost lock, permission or server error keeps the dialog open and says why.
 - **Status after reject:** the review, queue, `documents` and `repository` queries are refreshed. `In Review` and `Rejected` now map to their own lifecycle states instead of falling through to `Processing`, so a rejected document shows the Rejected badge and is no longer polled as active.
 
 ## 15. Approve and Reject completion (T-14)

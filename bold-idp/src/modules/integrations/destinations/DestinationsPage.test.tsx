@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
@@ -27,7 +27,7 @@ describe('DestinationsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Enter a destination name.');
   });
 
-  it('offers "Create folder if it does not exist" for SFTP, off by default', async () => {
+  it('offers "Create Folder if It Does Not Exist" for SFTP, off by default', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }));
     vi.spyOn(envApi, 'fetchEnvironmentVariables').mockResolvedValue([]);
     render(
@@ -36,7 +36,7 @@ describe('DestinationsPage', () => {
       </QueryClientProvider></Provider>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Add SFTP' }));
-    const box = screen.getByRole('checkbox', { name: 'Create folder if it does not exist' });
+    const box = screen.getByRole('checkbox', { name: 'Create Folder if It Does Not Exist' });
     expect(box).not.toBeChecked();
     await userEvent.click(box);
     expect(box).toBeChecked();
@@ -64,6 +64,35 @@ describe('DestinationsPage errors', () => {
     const shown = await screen.findAllByText(message);
     expect(shown).toHaveLength(1);
     expect(screen.getByRole('dialog')).toContainElement(shown[0]);
+  });
+});
+
+describe('DestinationsPage save notice', () => {
+  const sftp = { id: 'd2', name: 'Partner SFTP', destinationType: 'SFTP', isEnabled: true, version: 1,
+    configurationJson: JSON.stringify({ host: 'h', port: '22', username: 'u', secret: 'S', destDir: '/in', authType: 'SSH Key', format: 'JSON' }) };
+  const setup = async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => ({ ok: true, status: 200, json: async () => (init?.method === 'PUT' ? sftp : [sftp]) })));
+    vi.spyOn(envApi, 'fetchEnvironmentVariables').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'listSchemaPackages').mockResolvedValue({ items: [] } as never);
+    render(
+      <Provider store={configureStore({ reducer: { auth: authSlice } })}><QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><DestinationsPage /></MemoryRouter>
+      </QueryClientProvider></Provider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Partner SFTP' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Partner SFTP saved.');
+  };
+
+  it('closes the saved notice by itself after 3 seconds', async () => {
+    await setup();
+    await waitFor(() => expect(screen.queryByText('Partner SFTP saved.')).toBeNull(), { timeout: 4500 });
+  }, 8000);
+
+  it('closes the saved notice with its close icon', async () => {
+    await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+    expect(screen.queryByText('Partner SFTP saved.')).toBeNull();
   });
 });
 

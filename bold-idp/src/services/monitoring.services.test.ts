@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchAnalyticsSummary, fetchCorrections, fetchSources, fetchTimeseries } from './analytics.service';
-import { downloadErrorLogCsv, fetchErrorLog, fetchMonitorOverview, fetchPipeline } from './monitor.service';
+import { downloadErrorLogCsv, fetchErrorLog, fetchMonitorOverview, fetchPipeline, fetchSchemaHealth } from './monitor.service';
 
 function mockFetch(body: unknown, init: { status?: number; headers?: Record<string, string> } = {}) {
   const spy = vi.fn(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), {
@@ -55,6 +55,12 @@ describe('S-011 monitor service', () => {
     spy = mockFetch({ rows: [], generatedAt: '2026-11-26T12:00:00Z' });
     await fetchMonitorOverview();
     expect(calledUrl(spy)).toMatch(/\/api\/v1\/monitor\/overview$/);
+  });
+
+  it('calls the schema health endpoint', async () => {
+    const spy = mockFetch([{ schemaPackageId: 'p1', label: 'Healthy' }]);
+    expect(await fetchSchemaHealth()).toEqual([{ schemaPackageId: 'p1', label: 'Healthy' }]);
+    expect(calledUrl(spy)).toMatch(/\/api\/v1\/monitor\/schema-health$/);
   });
 
   it('sends only the filters that are set', async () => {

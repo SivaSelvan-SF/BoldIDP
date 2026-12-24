@@ -62,9 +62,9 @@ describe('DatabaseMapping: one section for every table', () => {
     await userEvent.click(screen.getByLabelText('Include invoiceNumber'));
     expect(JSON.parse(cfgOf().excludedFields)).toEqual(['invoiceNumber']);
     expect(screen.getByLabelText('Column for invoiceNumber')).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Exclude all' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exclude All' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Include at least one field');
-    await userEvent.click(screen.getByRole('button', { name: 'Include all' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Include All' }));
     expect(JSON.parse(cfgOf().excludedFields)).toEqual([]);
   });
 
@@ -75,7 +75,7 @@ describe('DatabaseMapping: one section for every table', () => {
     await userEvent.tab();
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('Column vendorName already holds data');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename the column (recommended)' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename the Column (Recommended)' }));
     expect(pendingOf()).toEqual([{ kind: 'renameColumn', table: 'Invoices', from: 'vendorName', to: 'Supplier' }]);
     expect(screen.getByLabelText('Changes applied on save')).toHaveTextContent('Rename column vendorName to Supplier in Invoices');
     // A switch, not Undo: switched off it stays listed (so it can be switched on again) and is not sent on save.
@@ -94,7 +94,7 @@ describe('DatabaseMapping: one section for every table', () => {
     render(<Harness inspection={MANAGED} />);
     await userEvent.type(screen.getByLabelText('Column for vendorName'), 'Supplier');
     await userEvent.tab();
-    await userEvent.click(screen.getByRole('button', { name: 'Use a new column' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Use a New Column' }));
     expect(chosenOf().vendorName).toBe('Supplier');
     expect(pendingOf()).toEqual([]);
     expect(screen.getByLabelText('Column for vendorName').closest('tr')).toHaveTextContent('New column, added on the next export.');
@@ -143,16 +143,16 @@ describe('DatabaseMapping: one section for every table', () => {
   it("someone else's table: can be handed to Bold IDP on save, and columns can be matched by name", async () => {
     const info = inspect(table('Invoices', false, [col('InvoiceNumber'), col('vendor_name'), col('Total')]));
     render(<Harness inspection={info} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Match columns by name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Match Columns by Name' }));
     expect(chosenOf()).toEqual({ invoiceNumber: 'InvoiceNumber', vendorName: 'vendor_name' });
-    const sw = screen.getByRole('switch', { name: /Let Bold IDP manage this table/ });
+    const sw = screen.getByRole('switch', { name: /Let Bold IDP manage this table/i });
     expect(sw).not.toBeChecked();
     await userEvent.click(sw);
     expect(sw).toBeChecked();
     expect(pendingOf()).toEqual([{ kind: 'manage', table: 'Invoices' }]);
     // Switched off again: the switch stays where it is, and nothing is sent on save.
-    await userEvent.click(screen.getByRole('switch', { name: /Let Bold IDP manage this table/ }));
-    expect(screen.getByRole('switch', { name: /Let Bold IDP manage this table/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('switch', { name: /Let Bold IDP manage this table/i }));
+    expect(screen.getByRole('switch', { name: /Let Bold IDP manage this table/i })).not.toBeChecked();
     expect(changesToSave(pendingOf())).toEqual([]);
     expect(screen.queryByLabelText('Changes applied on save')).toBeNull();
   });
@@ -181,7 +181,7 @@ describe('DatabaseMapping: one section for every table', () => {
   it('shows only the state of the table, without the long explanation', () => {
     render(<Harness inspection={MANAGED} />);
     expect(screen.getByText('Managed by Bold IDP').closest('p')).toHaveTextContent(/^Managed by Bold IDP$/);
-    expect(screen.queryByText(/Columns for new fields are added for you/)).toBeNull();
+    expect(screen.queryByText(/Columns for new fields are added for you/i)).toBeNull();
   });
 
   it("a Bold IDP table suggests only columns no other field writes, and a field cannot take another field's column", async () => {
@@ -221,7 +221,7 @@ describe('the Note column', () => {
 
   it('has no hint about blank columns above the fields', () => {
     render(<Harness />);
-    expect(screen.queryByText(/Leave a column blank/)).toBeNull();
+    expect(screen.queryByText(/Leave a column blank/i)).toBeNull();
   });
 });
 

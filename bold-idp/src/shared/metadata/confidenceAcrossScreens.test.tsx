@@ -37,13 +37,13 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe('the same confidence on Home, Documents and Review', () => {
-  it('Home page: the "Needs your attention" list uses the server value', async () => {
+  it('Home page: the "Needs Your Attention" list uses the server value', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter><DashboardPage /></MemoryRouter>
       </QueryClientProvider>,
     );
-    const list = (await screen.findByText('Needs your attention')).closest('.card') as HTMLElement;
+    const list = (await screen.findByText('Needs Your Attention')).closest('.card') as HTMLElement;
     // S-011: Home lists only documents that need review (and failed ones); completed documents are not shown.
     const reviewNames = SERVER_DOCS.filter((d) => d.status === 'ReviewRequired').map((d) => d.displayFileName);
     for (const [name, text] of Object.entries(EXPECTED).filter(([name]) => reviewNames.includes(name))) {

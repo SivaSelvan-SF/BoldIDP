@@ -29,7 +29,7 @@ export type AiSettings = {
   apiKeyReference: string | null;
   lastTest: AiTestStatus | null;
   providers: AiProviderOption[];
-  /** On masks the values of fields marked Sensitive in the schema before text is sent to AI; Off masks nothing. */
+  /** On masks personal data found in the text (email, phone, SSN and so on) before it is sent to AI; Off masks nothing. */
   masking: AiMaskingMode;
 };
 
@@ -48,12 +48,6 @@ export type AiSettingsInput = {
 
 export type AiTestResult = { success: boolean; message: string };
 
-/** One model for the dropdown: the id sent to the provider, and a readable name when the provider gives one. */
-export type AiModelOption = { id: string; name: string };
-
-/** The provider's models, or why they could not be loaded (the model name can still be typed). */
-export type AiModelList = { success: boolean; message: string; models: AiModelOption[] };
-
 export type AiUsageRow = { day: string; provider: string; model: string; calls: number; inputTokens: number; outputTokens: number; failures: number };
 
 export const aiKeys = {
@@ -70,10 +64,6 @@ export const testAiConnection = (input: AiSettingsInput) =>
   requestJson<AiTestResult>(API_ENDPOINTS.ai.test, { method: 'POST', body: JSON.stringify(input) });
 
 /** Usage rows from `from` to `to` (yyyy-mm-dd, UTC days). */
-/** Loads the provider's models for the values in the form. POST because the body may carry a new key; nothing is saved. */
-export const listAiModels = (input: AiSettingsInput) =>
-  requestJson<AiModelList>(API_ENDPOINTS.ai.models, { method: 'POST', body: JSON.stringify(input) });
-
 export const listAiUsage = (range: { from: string; to: string }) =>
   requestJson<AiUsageRow[]>(`${API_ENDPOINTS.ai.usage}?from=${range.from}&to=${range.to}`);
 
@@ -93,6 +83,7 @@ export const AI_MESSAGES = {
   enterModel: 'Enter the model name.',
   invalidModel: 'The model name must not contain spaces and must be at most 100 characters.',
   enterApiKey: 'Enter an API key.',
+  enterKeyAgain: 'The provider or server URL changed. Enter the API key again.',
   invalidKeyReference: 'Use env:NAME, where NAME is upper-case letters, digits and underscores.',
   testBeforeTurningOn: 'Test the connection before turning AI on.',
 } as const;
@@ -165,6 +156,15 @@ export function connectionSignature(draft: AiDraft, option: AiProviderOption | u
   ]);
 }
 
+/** The saved key belongs to the saved provider and server URL; the server never sends it anywhere else. */
+export function isServerChanged(draft: AiDraft, saved: Pick<AiSettings, 'provider' | 'baseUrl'>, option: AiProviderOption | undefined): boolean {
+  const normal = (text: string) => {
+    const url = text.trim();
+    return (URL.canParse(url) ? new URL(url).href : url).replace(/\/+$/, '');
+  };
+  return draft.provider !== saved.provider || (Boolean(option?.baseUrlEditable) && normal(draft.baseUrl) !== normal(saved.baseUrl));
+}
+
 const ENV_REFERENCE = /^env:[A-Z][A-Z0-9_]{0,99}$/;
 
 function isValidServerUrl(text: string, allowHttp: boolean): boolean {
@@ -182,7 +182,7 @@ function isValidServerUrl(text: string, allowHttp: boolean): boolean {
  * Field messages for the draft. `complete` = everything a connection needs must be filled in (when testing, or saving with
  * AI on); otherwise only values that were entered are checked.
  */
-export function validateDraft(draft: AiDraft, option: AiProviderOption | undefined, hasSavedKey: boolean, complete: boolean): Partial<Record<AiField, string>> {
+export function validateDraft(draft: AiDraft, option: AiProviderOption | undefined, hasSavedKey: boolean, complete: boolean, serverChanged = false): Partial<Record<AiField, string>> {
   const errors: Partial<Record<AiField, string>> = {};
   if (option && !option.available) errors.provider = AI_MESSAGES.providerNotAvailable;
 
@@ -198,7 +198,7 @@ export function validateDraft(draft: AiDraft, option: AiProviderOption | undefin
     const url = draft.baseUrl.trim();
     if (url === '') {
       if (complete) errors.baseUrl = AI_MESSAGES.enterServerUrl;
-    } else if (!isValidServerUrl(url, option.id === 'Custom')) {
+    } else if (!isValidServerUrl(url, option.id === 'Ollama' || option.id === 'FoundryLocal')) {
       errors.baseUrl = AI_MESSAGES.invalidServerUrl;
     }
   }
@@ -208,6 +208,8 @@ export function validateDraft(draft: AiDraft, option: AiProviderOption | undefin
   const key = draft.clearApiKey ? '' : draft.apiKey.trim();
   if (key.toLowerCase().startsWith('env:') && !ENV_REFERENCE.test(key)) {
     errors.apiKey = AI_MESSAGES.invalidKeyReference;
+  } else if (key === '' && hasSavedKey && serverChanged && !draft.clearApiKey) {
+    errors.apiKey = AI_MESSAGES.enterKeyAgain;
   } else if (option?.requiresApiKey && complete && key === '' && (!hasSavedKey || draft.clearApiKey)) {
     errors.apiKey = AI_MESSAGES.enterApiKey;
   }

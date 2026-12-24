@@ -10,8 +10,8 @@ import { getSchemaDisplayName } from '../schemaDisplay';
 import { getPackageGovernancePolicy } from '../../governance/packageGovernancePolicy';
 
 const labelStyle = { display: 'block', marginBottom: 6, fontWeight: 500 } as const;
-const helpStyle = { margin: '4px 0 0', fontSize: 12, color: '#6b7280' } as const;
-const fieldErrorStyle = { margin: '4px 0 0', fontSize: 12, color: '#b91c1c' } as const;
+const helpStyle = { margin: '4px 0 0', fontSize: 12, color: 'var(--bds-text-tertiary)' } as const;
+const fieldErrorStyle = { margin: '4px 0 0', fontSize: 12, color: 'var(--bds-text-error)' } as const;
 
 /** "<source> - Copy", then "<source> - Copy (2)", ... until the name is free. */
 function defaultCopyName(sourceName: string, existingNames: string[]): string {
@@ -120,7 +120,7 @@ export function DuplicatePackageDialog({ packageItem, onDuplicate, onOpenPackage
 
   return <>
     {!controlled && <ButtonComponent type="button" onClick={() => setOpen(true)} disabled={!policy.isActionAllowed('duplicate')}>Duplicate</ButtonComponent>}
-    {open && <ModalShell label="Duplicate Existing Schema" width="640px"><section>
+    {open && <ModalShell label="Duplicate Existing Schema" width="640px" onClose={creating ? undefined : () => setOpen(false)}><section>
       <h2>Duplicate Existing Schema</h2>
       <form onSubmit={(event) => { event.preventDefault(); }} noValidate>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
@@ -132,10 +132,10 @@ export function DuplicatePackageDialog({ packageItem, onDuplicate, onOpenPackage
           </div>
 
           {sourcePackage && (
-            <section aria-label="Source Schema Information" style={{ padding: 12, background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 4 }}>
+            <section aria-label="Source Schema Information" style={{ padding: 12, background: 'var(--bds-bg-secondary)', border: '1px solid var(--bds-border-secondary)', borderRadius: 4 }}>
               <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, margin: 0 }}>
                 {info.map(([label, value]) => (
-                  <div key={label}><dt style={{ fontSize: 12, color: '#6b7280' }}>{label}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{value}</dd></div>
+                  <div key={label}><dt style={{ fontSize: 12, color: 'var(--bds-text-tertiary)' }}>{label}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{value}</dd></div>
                 ))}
               </dl>
             </section>
@@ -154,7 +154,7 @@ export function DuplicatePackageDialog({ packageItem, onDuplicate, onOpenPackage
           </div>
         </div>
 
-        {failure && <p role="alert" style={{ marginTop: 12, color: '#b91c1c' }}>{failure}</p>}
+        {failure && <p role="alert" style={{ marginTop: 12, color: 'var(--bds-text-error)' }}>{failure}</p>}
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 16 }}>
           <ButtonComponent type="button" cssClass="e-btn e-outline" disabled={creating} onClick={(event) => { event.preventDefault(); handleCancel(); }}>Cancel</ButtonComponent>

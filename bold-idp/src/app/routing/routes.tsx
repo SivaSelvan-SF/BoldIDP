@@ -36,15 +36,14 @@ import { ApiSourcesPage } from '@/modules/integrations/api-sources/ApiSourcesPag
 import { ApiSourceDetailPage } from '@/modules/integrations/api-sources/ApiSourceDetailPage';
 import { API_SOURCES_ENABLED } from '@/modules/integrations/api-sources/apiSourcesFlag';
 import { EmailSourcesPage } from '@/modules/integrations/email/EmailSourcesPage';
-import { WatchedFoldersPage } from '@/modules/integrations/folders/WatchedFoldersPage';
 import { EMAIL_SOURCES_ENABLED } from '@/modules/integrations/email/emailSourcesFlag';
-import { WATCHED_FOLDERS_ENABLED } from '@/modules/integrations/folders/watchedFoldersFlag';
 import { SftpSourcesPage } from '@/modules/integrations/sftp/SftpSourcesPage';
 import { SFTP_SOURCES_ENABLED } from '@/modules/integrations/sftp/sftpSourcesFlag';
 import { EXPORTS_ENABLED } from '@/features/review-workspace/fieldReview/exportsFlag';
 import { MonitorPage } from '@/modules/monitor/pages/MonitorPage';
 import { AdminPage } from '@/modules/admin/pages/AdminPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
+import { ServerErrorPage } from '@/shared/components/ServerErrorPage';
 import { UnauthorizedPage } from '@/shared/components/UnauthorizedPage';
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
 import { DocumentWorkspacePage } from '@/modules/document-repository/pages/DocumentWorkspacePage';
@@ -92,7 +91,7 @@ export function AppRoutesView() {
               <Route element={<IntegrationsLayout />}>
                 <Route path={AppRoutes.integrations} element={<IntegrationsPage />} />
                 <Route path={AppRoutes.integrationsEmailSources} element={EMAIL_SOURCES_ENABLED ? <EmailSourcesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsWatchedFolders} element={WATCHED_FOLDERS_ENABLED ? <WatchedFoldersPage /> : <Navigate to={AppRoutes.integrations} replace />} />
+                <Route path={AppRoutes.integrationsWatchedFolders} element={<Navigate to={AppRoutes.integrations} replace />} />
                 <Route path={AppRoutes.integrationsDestinations} element={<DestinationsPage />} />
                 <Route path={AppRoutes.integrationsEnvironmentVariables} element={<EnvironmentVariablesPage />} />
                 <Route path={AppRoutes.integrationsSftpSources} element={SFTP_SOURCES_ENABLED ? <SftpSourcesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
@@ -145,7 +144,7 @@ export function AppRoutesView() {
       </Route>
 
       <Route path={AppRoutes.notFound} element={<NotFoundPage />} />
-      <Route path={AppRoutes.serverError} element={<PlaceholderPage title="Server error" description="Server error handling is reserved for later phase implementation." />} />
+      <Route path={AppRoutes.serverError} element={<ServerErrorPage />} />
       <Route path="*" element={<Navigate to={AppRoutes.notFound} replace />} />
     </Routes>
   );

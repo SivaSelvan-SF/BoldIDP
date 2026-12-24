@@ -8,7 +8,7 @@ export function HomeKpis() {
 
   if (summary.isPending) {
     return (
-      <div className="grid k4" style={{ marginBottom: 14 }}>
+      <div className="grid k4">
         <SkeletonKpi /><SkeletonKpi /><SkeletonKpi /><SkeletonKpi />
       </div>
     );
@@ -16,7 +16,7 @@ export function HomeKpis() {
 
   if (summary.isError) {
     return (
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card">
         <CardError error={summary.error} onRetry={() => summary.refetch()} label="Today's numbers" />
       </div>
     );
@@ -24,7 +24,7 @@ export function HomeKpis() {
 
   const data = summary.data;
   return (
-    <div className="grid k4" style={{ marginBottom: 14 }}>
+    <div className="grid k4">
       <KpiCard label="Documents today" value={String(data.documentsToday)} delta={documentsDelta(data.documentsToday, data.documentsYesterday)} />
       <KpiCard
         label="Straight-through rate"

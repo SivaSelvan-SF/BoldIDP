@@ -14,6 +14,7 @@ vi.mock('@/services/analytics.service', async (importOriginal) => ({
 vi.mock('@/services/monitor.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/monitor.service')>()),
   fetchMonitorOverview: vi.fn(),
+  fetchSchemaHealth: vi.fn(),
   fetchTransactions: vi.fn(),
   fetchErrorLog: vi.fn(),
   downloadErrorLogCsv: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock('@/features/history/services/historyApi', () => ({
 vi.mock('@/features/review-workspace/api/resolveReviewForDocument', () => ({ resolveReviewIdForDocument: vi.fn(async () => 'R-9') }));
 
 import { fetchTimeseries } from '@/services/analytics.service';
-import { downloadErrorLogCsv, fetchErrorLog, fetchMonitorOverview, fetchTransactions } from '@/services/monitor.service';
+import { downloadErrorLogCsv, fetchErrorLog, fetchMonitorOverview, fetchSchemaHealth, fetchTransactions } from '@/services/monitor.service';
 import { MONITOR_REFRESH_MS } from '@/modules/monitoring/useMonitoringQueries';
 import { MonitorPage } from './MonitorPage';
 import { AnalyticsPage } from '@/modules/analytics/pages/AnalyticsPage';
@@ -67,6 +68,7 @@ const renderPage = (url = '/monitor', permissions = ['Review.Read', 'Analytics.R
 
 beforeEach(() => {
   vi.mocked(fetchMonitorOverview).mockReset().mockResolvedValue(OVERVIEW as never);
+  vi.mocked(fetchSchemaHealth).mockReset().mockResolvedValue([]);
   vi.mocked(fetchTimeseries).mockReset().mockImplementation(async (metric) => ({ metric, range: '6h', interval: 'hour', points: Array.from({ length: 7 }, (_, i) => ({ bucket: `2026-11-26T0${i}:00:00Z`, value: i })) }));
   vi.mocked(fetchTransactions).mockReset().mockResolvedValue(TX as never);
   vi.mocked(fetchErrorLog).mockReset().mockResolvedValue({ items: [{ date: '2026-11-26T10:00:00Z', transactionId: 'doc-1-aaaa-bbbb', transactionName: 'inv.pdf', event: 'Error', schema: 'Invoice Processing', step: 'OCR', description: 'OCR Failed: engine down' }], total: 1, page: 1, pageSize: 25 });
@@ -76,13 +78,35 @@ afterEach(() => vi.useRealTimers());
 
 // Monitor is now part of Analytics: every test starts from an old /monitor URL, so each one also covers the redirect.
 describe('Monitor tabs in Analytics (S-011)', () => {
+  it('does not call a classifier without data healthy (TASK-0013)', async () => {
+    vi.mocked(fetchMonitorOverview).mockResolvedValue({
+      rows: [{ schemaName: 'Document type classifier', kind: 'Classification', queue: 0, throughputPerHour: 0, stpRate: null, accuracy: null, health: 'Healthy' }],
+      generatedAt: '2026-11-26T12:00:00Z',
+    } as never);
+    renderPage();
+    const row = (await screen.findByText('Document type classifier')).closest('tr') as HTMLElement;
+    expect(within(row).getByText(/Insufficient Data/)).toBeInTheDocument();
+    expect(within(row).queryByText('Healthy')).toBeNull();
+  });
+
+  it('shows reviewed extraction accuracy and the schema health label in the existing health table (TASK-0013 R6)', async () => {
+    vi.mocked(fetchSchemaHealth).mockResolvedValue([
+      { schemaPackageId: 'p1', schemaName: 'Invoice Processing', documentType: 'Invoice', source: 'Prebuilt', accuracy: 62.5, reviewedDocuments: 7, label: 'NeedsAttention' },
+    ]);
+    renderPage();
+    const invoice = (await screen.findByRole('button', { name: 'Invoice Processing' })).closest('tr') as HTMLElement;
+    await waitFor(() => expect(within(invoice).getByText(/Needs Attention/)).toHaveClass('p-warn'));
+    expect(invoice).toHaveTextContent('62.5%');
+    expect(within(invoice).getByText('62.5%')).toHaveAttribute('title', '7 reviewed documents');
+  });
+
   it('/monitor opens Analytics on Live health with one row per schema, health pills and the last-updated time (R6.1, R6.3, R6.6)', async () => {
     renderPage();
-    expect(screen.getByRole('tab', { name: 'Live health' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Live Health' })).toHaveAttribute('aria-selected', 'true');
     const invoice = (await screen.findByRole('button', { name: 'Invoice Processing' })).closest('tr') as HTMLElement;
     expect(invoice).toHaveTextContent('42 / 118');
     expect(invoice).toHaveTextContent('71%');
-    expect(within(invoice).getByText('Healthy')).toBeInTheDocument();
+    expect(within(invoice).getByText(/Insufficient Data/)).toBeInTheDocument();
     const bank = screen.getByRole('button', { name: 'Bank Statements' }).closest('tr') as HTMLElement;
     expect(within(bank).getByText('Stuck, investigate')).toHaveClass('p-bad');
     expect(bank).toHaveTextContent('—');
@@ -92,7 +116,7 @@ describe('Monitor tabs in Analytics (S-011)', () => {
 
   it('shows the three six-hour charts (R6.5)', async () => {
     renderPage();
-    for (const title of ['Throughput', 'Queue', 'Average duration (s)']) expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    for (const title of ['Throughput', 'Queue', 'Average Duration (s)']) expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
     await waitFor(() => expect(fetchTimeseries).toHaveBeenCalledTimes(3));
     expect(vi.mocked(fetchTimeseries).mock.calls.map((c) => c.slice(0, 2))).toEqual([['throughput', '6h'], ['queue', '6h'], ['duration', '6h']]);
   });
@@ -117,6 +141,7 @@ describe('Monitor tabs in Analytics (S-011)', () => {
     renderPage('/monitor?tab=transactions&stage=Extract');
     await screen.findByText('inv.pdf');
     expect(fetchTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ stage: 'Extract', page: 1, pageSize: 25 }));
+    await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'Failed');
     expect(screen.getByTestId('location')).toHaveTextContent('status=Failed');
     await userEvent.selectOptions(screen.getByLabelText('Period'), '24h');
@@ -124,26 +149,33 @@ describe('Monitor tabs in Analytics (S-011)', () => {
     await waitFor(() => expect(fetchTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'Failed', stage: 'Extract', from: expect.any(String) })));
   });
 
+  it('Home Export link opens Transactions with the Export stage selected and queried (BUG-0026)', async () => {
+    renderPage('/monitor?tab=transactions&stage=Export');
+    await screen.findByText('inv.pdf');
+    expect(screen.getByLabelText('Stage')).toHaveValue('Export');
+    expect(fetchTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ stage: 'Export', page: 1, pageSize: 25 }));
+  });
+
   it('shows Stage, an event log and Open for review (R7.3, R7.4)', async () => {
     renderPage('/monitor?tab=transactions');
     const row = (await screen.findByRole('button', { name: 'inv.pdf' })).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('Review');
     expect(screen.getByRole('button', { name: 'stmt.pdf' }).closest('tr')).toHaveTextContent('Extract');
-    expect(screen.getByRole('button', { name: 'stmt.pdf' }).closest('tr')).toHaveTextContent('View only');
+    expect(screen.getByRole('button', { name: 'stmt.pdf' }).closest('tr')).toHaveTextContent('View Only');
 
     await userEvent.click(screen.getByRole('button', { name: 'inv.pdf' }));
     const dialog = await screen.findByRole('dialog', { name: 'Event log for inv.pdf' });
     expect(await within(dialog).findByText('OCR Failed')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Open for review' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Open for Review' }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/reviews/R-9/workspace'));
   });
 
   it('hides Open for review without review access', async () => {
     renderPage('/monitor?tab=transactions', ['Analytics.Read']);
     const row = (await screen.findByRole('button', { name: 'inv.pdf' })).closest('tr') as HTMLElement;
-    expect(within(row).queryByRole('button', { name: 'Open for review' })).toBeNull();
+    expect(within(row).queryByRole('button', { name: 'Open for Review' })).toBeNull();
   });
 
   it('says so when no transaction matches (R7.5)', async () => {
@@ -159,6 +191,7 @@ describe('Monitor tabs in Analytics (S-011)', () => {
     expect(row).toHaveTextContent('OCR');
     await userEvent.type(screen.getByLabelText('Search errors'), 'engine');
     await waitFor(() => expect(fetchErrorLog).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'engine', page: 1 })));
+    await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     await userEvent.selectOptions(screen.getByLabelText('Event'), 'Warning');
     await waitFor(() => expect(fetchErrorLog).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'Warning' })));
     await userEvent.click(within(row).getByRole('button', { name: 'doc-1-aaa' }));
@@ -171,6 +204,7 @@ describe('Monitor tabs in Analytics (S-011)', () => {
     vi.mocked(downloadErrorLogCsv).mockResolvedValueOnce({ blob: new Blob(['a']), truncated: true, total: 12000 });
     renderPage('/monitor?tab=errors');
     await screen.findByText('OCR Failed: engine down');
+    await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
     await userEvent.selectOptions(screen.getByLabelText('Event'), 'Error');
     await userEvent.click(screen.getByRole('button', { name: 'Export to CSV' }));
     expect(await screen.findByText(/Export truncated: the newest 10,000 of 12,000 rows/)).toBeInTheDocument();

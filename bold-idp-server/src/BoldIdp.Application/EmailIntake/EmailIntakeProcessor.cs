@@ -251,7 +251,6 @@ public sealed class EmailIntakeOptions
 {
     public const string SectionName = "EmailIntake";
 
-    public bool Enabled { get; set; } = true;
 
     /// <summary>How often the scheduler looks for due sources.</summary>
     public int TickSeconds { get; set; } = 30;
@@ -262,10 +261,8 @@ public sealed class EmailIntakeOptions
     public const string FakeMode = "Fake";
     public const string LiveMode = "Live";
 
-    /// <summary>"Fake" (simulated mailboxes, default) or "Live" (real Microsoft 365, Gmail and IMAP sign-in).</summary>
-    public string ConnectorMode { get; set; } = FakeMode;
-
-    public EmailIntakeStorageOptions Storage { get; set; } = new();
+    /// <summary>"Live" (default: real Microsoft 365, Gmail and IMAP sign-in) or "Fake" (simulated mailboxes). Outside development the server always uses Live.</summary>
+    public string ConnectorMode { get; set; } = LiveMode;
 
     public EmailIntakeOAuthOptions OAuth { get; set; } = new();
 
@@ -283,18 +280,9 @@ public sealed class EmailIntakeImapOptions
     public bool AllowPrivateHosts { get; set; }
 }
 
-public sealed class EmailIntakeStorageOptions
-{
-    /// <summary>"File" or "Memory". Empty means File in Live mode and Memory in Fake mode.</summary>
-    public string? Mode { get; set; }
-
-    /// <summary>Folder for sources, connections and the Data Protection key ring. Empty means %LOCALAPPDATA%/BoldIdp/email-intake.</summary>
-    public string? Path { get; set; }
-}
-
 public sealed class EmailIntakeOAuthOptions
 {
-    /// <summary>Public base URL of this server, used for the redirect URI, e.g. https://localhost:56432.</summary>
+    /// <summary>Base of the redirect URI. Set from App:PublicUrl by <see cref="PublicUrlDefaults"/>.</summary>
     public string? RedirectBaseUrl { get; set; }
 
     public OAuthClientOptions Microsoft { get; set; } = new() { Tenant = "organizations" };
@@ -384,8 +372,9 @@ public sealed class EmailIntakeScheduler
             _logger.LogWarning(ex, "Cleaning up unused mailbox sign-ins failed; polling continues.");
         }
 
-        foreach (var source in await _sources.ListAllAsync(cancellationToken))
+        foreach (var listed in await _sources.ListAllAsync(cancellationToken))
         {
+            var source = listed;
             if (!source.IsDue(now))
             {
                 continue;
@@ -399,6 +388,13 @@ public sealed class EmailIntakeScheduler
 
             try
             {
+                // Read again under the lock: another server may have finished this poll, or the source may have been changed or deleted.
+                if (await _sources.GetAsync(source.TenantId, source.Id, cancellationToken) is not { } current || !current.IsDue(now))
+                {
+                    continue;
+                }
+
+                source = current;
                 await _processor.RunAsync(source, cancellationToken);
                 polled++;
             }

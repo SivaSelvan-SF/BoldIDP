@@ -7,6 +7,8 @@ Status: Draft Baseline
 Repository: bold-idp  
 Purpose: Define the server-side mock contract list for the client API surface so a sample backend repo can return compatible mock data.
 
+> Historical. Sample payloads for an early mock server; the client no longer relies on this list. Current calls: `Api-Integration-Map.md`. Current shapes: the TypeScript types named there.
+
 ---
 
 # 1. Purpose

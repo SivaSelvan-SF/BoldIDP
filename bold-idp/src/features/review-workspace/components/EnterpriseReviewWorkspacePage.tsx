@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+  import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Inject, PdfViewerComponent, Magnification, Navigation, Toolbar } from '@syncfusion/ej2-react-pdfviewer';
 import { TabComponent, TabItemDirective, TabItemsDirective } from '@syncfusion/ej2-react-navigations';
@@ -20,9 +20,8 @@ import { HighlightOverlayLayer } from './HighlightOverlayLayer';
 import { WorkspaceViewerLoadFailed } from './WorkspaceErrorStates';
 import { useViewerSynchronization } from '../services/ViewerSynchronizationService';
 import type { SelectedFieldState } from '../store/reviewWorkspaceSelectionSlice';
+import { PDF_VIEWER_RESOURCE_URL } from '@/shared/syncfusion/pdfViewerResourceUrl';
 
-const rawPdfViewerResourceUrl = import.meta.env.VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL as string | undefined;
-const pdfViewerResourceUrl = rawPdfViewerResourceUrl && rawPdfViewerResourceUrl.trim() !== '' ? rawPdfViewerResourceUrl : undefined;
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(false);
@@ -132,7 +131,7 @@ function ReviewFieldCard({
 
 function SelectedFieldDetails({ field }: { field: ReviewWorkspaceExtractionFieldDto | null; }) {
   if (!field) {
-    return <EmptyState title="No field selected" description="Select a field to review its value and source highlight." />;
+    return <EmptyState title="No Field Selected" description="Select a field to review its value and source highlight." />;
   }
 
   return (
@@ -281,7 +280,7 @@ function ReviewDocumentViewerPanel({
         style={{ width: '100%', height: '100%' }}
         enableNavigationToolbar={false}
         toolbarSettings={{ showTooltip: true, toolbarItems: ['PageNavigationTool', 'MagnificationTool'] }}
-        resourceUrl={pdfViewerResourceUrl ?? 'https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib'}
+        resourceUrl={PDF_VIEWER_RESOURCE_URL}
         created={() => setViewerResourceLoaded(true)}
       >
         <Inject services={[Toolbar, Magnification, Navigation]} />
@@ -358,7 +357,7 @@ export function ReviewWorkspacePage() {
   }), [dispatch, extractionFields, selectedField?.fieldId]);
 
   if (!documentId) {
-    return <ErrorState title="Review workspace unavailable" description="A document identifier is required to open the review page." />;
+    return <ErrorState title="Review Workspace Unavailable" description="A document identifier is required to open the review page." />;
   }
 
   if (reviewWorkspaceQuery.isPending) {
@@ -370,7 +369,7 @@ export function ReviewWorkspacePage() {
       ? reviewWorkspaceQuery.error.message
       : 'Unable to load the review workspace.';
 
-    return <ErrorState title="Review workspace unavailable" description={message} />;
+    return <ErrorState title="Review Workspace Unavailable" description={message} />;
   }
 
   const documentTitle = document?.documentName || reviewWorkspace.document.documentId;
@@ -382,7 +381,7 @@ export function ReviewWorkspacePage() {
       <div className="review-station__details-header">
         <div>
           <div className="review-station__pane-title">PDF Viewer</div>
-          <h2>Review original document</h2>
+          <h2>Review Original Document</h2>
         </div>
       </div>
       <ReviewDocumentViewerPanel
@@ -403,17 +402,17 @@ export function ReviewWorkspacePage() {
       <div className="review-station__details-header">
         <div>
           <div className="review-station__pane-title">Extracted Fields</div>
-          <h2>Field validation</h2>
+          <h2>Field Validation</h2>
         </div>
         <Badge tone={extractionFields.length > 0 ? 'neutral' : 'warning'}>{extractionFields.length} fields</Badge>
       </div>
 
       {documentContentQuery.isPending ? (
         <div className="review-station__details-loading">
-          <LoadingState title="Loading document content" description="The viewer will load the file stream after content metadata is available." />
+          <LoadingState title="Loading Document Content" description="The viewer will load the file stream after content metadata is available." />
         </div>
       ) : extractionFields.length === 0 ? (
-        <EmptyState title="No extracted fields" description="The server did not return field-level extraction details for this document." />
+        <EmptyState title="Extraction Unavailable" />
       ) : (
         <div ref={fieldStackRef} className="review-station__field-stack" role="list" aria-label="Extracted fields">
           {reviewFieldCards}

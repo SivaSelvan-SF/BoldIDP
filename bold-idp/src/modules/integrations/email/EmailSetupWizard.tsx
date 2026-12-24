@@ -42,10 +42,10 @@ interface EmailSetupWizardProps {
 
 const STEPS: { step: WizardStep; title: string; hint: string }[] = [
   { step: 1, title: 'Connect', hint: 'Provider and sign-in' },
-  { step: 2, title: 'Folder and schedule', hint: 'What to read, how often' },
+  { step: 2, title: 'Folder and Schedule', hint: 'What to read, how often' },
   { step: 3, title: 'Filters', hint: 'Senders, subjects, files' },
-  { step: 4, title: 'After import', hint: 'Email handling' },
-  { step: 5, title: 'Review and test', hint: 'Check, then turn on' },
+  { step: 4, title: 'After Import', hint: 'Email handling' },
+  { step: 5, title: 'Review and Test', hint: 'Check, then turn on' },
 ];
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -234,7 +234,7 @@ export function EmailSetupWizard({
       <section className="email-card email-pane" aria-labelledby="email-step-title">
         {step === 1 && (
           <>
-            <h2 id="email-step-title">Connect a mailbox</h2>
+            <h2 id="email-step-title">Connect a Mailbox</h2>
             <p className="email-pane__hint">Choose where the mail lives. Bold IDP only reads mail; it never sends.</p>
             <div className="email-providers" role="group" aria-label="Mail provider">
               <button type="button" className="email-provider" aria-pressed={!gmail} onClick={() => chooseProvider('Microsoft365')}>
@@ -252,11 +252,11 @@ export function EmailSetupWizard({
             </div>
             <div className="email-grid">
               <label className="email-field">
-                <span>Source name</span>
+                <span>Source Name</span>
                 <input type="text" value={sourceName} onChange={(e) => onSourceNameChange(e.target.value)} placeholder="AP invoices inbox" />
               </label>
               <label className="email-field">
-                <span>Mailbox address</span>
+                <span>Mailbox Address</span>
                 <input type="text" value={config.mailbox} onChange={(e) => update({ mailbox: e.target.value })} placeholder="invoices@contoso.com" />
                 <em>
                   {gmail
@@ -266,24 +266,24 @@ export function EmailSetupWizard({
               </label>
               {gmail ? (
                 <label className="email-field">
-                  <span>Service account key variable</span>
+                  <span>Service Account Key Variable</span>
                   <input type="text" value={config.secretVariableName} onChange={(e) => update({ secretVariableName: e.target.value })} placeholder="GMAIL_SA_JSON" />
                   <em>Name of the server environment variable that holds the service account JSON key. Never paste the key here.</em>
                 </label>
               ) : (
               <>
               <label className="email-field">
-                <span>Directory (tenant) ID</span>
+                <span>Directory (Tenant) ID</span>
                 <input type="text" value={config.directoryTenantId} onChange={(e) => update({ directoryTenantId: e.target.value })} placeholder="tenant GUID" />
                 <em>Entra admin center → Overview.</em>
               </label>
               <label className="email-field">
-                <span>Application (client) ID</span>
+                <span>Application (Client) ID</span>
                 <input type="text" value={config.clientId} onChange={(e) => update({ clientId: e.target.value })} placeholder="app registration GUID" />
                 <em>Needs the Mail.ReadWrite application permission with admin consent.</em>
               </label>
               <label className="email-field">
-                <span>Client secret variable</span>
+                <span>Client Secret Variable</span>
                 <input type="text" value={config.secretVariableName} onChange={(e) => update({ secretVariableName: e.target.value })} placeholder="EMAIL_M365_SECRET" />
                 <em>Name of the server environment variable that holds the secret. Never paste the secret.</em>
               </label>
@@ -318,7 +318,7 @@ export function EmailSetupWizard({
 
         {step === 2 && (
           <>
-            <h2 id="email-step-title">Folder and schedule</h2>
+            <h2 id="email-step-title">Folder and Schedule</h2>
             <p className="email-pane__hint">
               {gmail
                 ? 'Gmail uses labels instead of folders. Use a label only Bold IDP reads, or the INBOX.'
@@ -347,7 +347,7 @@ export function EmailSetupWizard({
                 </select>
               </label>
               <label className="email-field">
-                <span>Check for new mail every</span>
+                <span>Check for New Mail Every</span>
                 <select value={config.pollMinutes} onChange={(e) => update({ pollMinutes: Number(e.target.value) })}>
                   {POLL_OPTIONS.map((minutes) => (
                     <option key={minutes} value={minutes}>{minutes === 60 ? '1 hour' : `${minutes} minute${minutes === 1 ? '' : 's'}`}</option>
@@ -355,12 +355,12 @@ export function EmailSetupWizard({
                 </select>
               </label>
               <label className="email-field">
-                <span>Emails per check (max)</span>
+                <span>Emails per Check (Max)</span>
                 <input type="number" min={1} max={200} value={config.maxEmailsPerRun} onChange={(e) => update({ maxEmailsPerRun: Number(e.target.value) })} />
                 <em>Oldest first. The rest wait for the next check.</em>
               </label>
               <label className="email-field">
-                <span>Start from</span>
+                <span>Start From</span>
                 <select value={config.startFrom} onChange={(e) => update({ startFrom: e.target.value as EmailSourceConfig['startFrom'] })}>
                   <option value="NewOnly">Emails that arrive after setup</option>
                   <option value="Last7Days">Last 7 days</option>
@@ -378,22 +378,22 @@ export function EmailSetupWizard({
             <p className="email-pane__hint">Only matching emails are imported. Leave a field empty to accept everything.</p>
             <div className="email-grid">
               <label className="email-field">
-                <span>Allowed senders or domains</span>
+                <span>Allowed Senders or Domains</span>
                 <textarea defaultValue={config.allowedSenders.join('\n')} onBlur={(e) => update({ allowedSenders: parseList(e.target.value) })} placeholder={'@supplier.com\nbilling@vendor.com'} />
                 <em>One per line.</em>
               </label>
               <label className="email-field">
-                <span>Blocked senders or domains</span>
+                <span>Blocked Senders or Domains</span>
                 <textarea defaultValue={config.blockedSenders.join('\n')} onBlur={(e) => update({ blockedSenders: parseList(e.target.value) })} placeholder="noreply@newsletter.com" />
                 <em>Blocked wins over allowed.</em>
               </label>
               <label className="email-field">
-                <span>Subject contains (any)</span>
+                <span>Subject Contains (Any)</span>
                 <input type="text" defaultValue={config.subjectKeywords.join(', ')} onBlur={(e) => update({ subjectKeywords: parseList(e.target.value) })} placeholder="invoice, bill, PO" />
                 <em>Comma-separated, not case-sensitive.</em>
               </label>
               <label className="email-field">
-                <span>Max file size</span>
+                <span>Max File Size</span>
                 <select value={config.maxFileSizeMb} onChange={(e) => update({ maxFileSizeMb: Number(e.target.value) })}>
                   {[10, 25, 50, 100].map((mb) => <option key={mb} value={mb}>{mb} MB</option>)}
                 </select>
@@ -422,9 +422,9 @@ export function EmailSetupWizard({
 
         {step === 4 && (
           <>
-            <h2 id="email-step-title">After import</h2>
+            <h2 id="email-step-title">After Import</h2>
             <p className="email-pane__hint">What happens to the email, and how its documents are processed.</p>
-            <div className="email-radio" role="radiogroup" aria-label="After import">
+            <div className="email-radio" role="radiogroup" aria-label="After Import">
               {([
                 ['MarkReadAndMove', gmail ? 'Mark as read and label it (removes it from the label being read)' : 'Mark as read and move to a folder', 'Recommended. Keeps the mailbox clean and easy to audit.'],
                 ['MarkRead', 'Mark as read only', ''],
@@ -436,7 +436,7 @@ export function EmailSetupWizard({
                 </label>
               ))}
             </div>
-            <div className="email-grid" style={{ marginTop: 14 }}>
+            <div className="email-grid" style={{ marginTop: 16 }}>
               <label className="email-field">
                 <span>{gmail ? 'Label imported emails' : 'Move imported emails to'}</span>
                 <select
@@ -458,7 +458,7 @@ export function EmailSetupWizard({
                 <em>Emails with no attachment that could be imported.</em>
               </label>
               <label className="email-field">
-                <span>Document type</span>
+                <span>Document Type</span>
                 <select value={config.documentType} onChange={(e) => update({ documentType: e.target.value })}>
                   {DOCUMENT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
@@ -472,7 +472,7 @@ export function EmailSetupWizard({
 
         {step === 5 && (
           <>
-            <h2 id="email-step-title">Review and test</h2>
+            <h2 id="email-step-title">Review and Test</h2>
             <p className="email-pane__hint">Test reads the {terms.folderLower} without importing anything.</p>
             <dl className="email-summary">
               <dt>Source</dt><dd>{sourceName || '—'}</dd>
@@ -486,7 +486,7 @@ export function EmailSetupWizard({
                 {config.blockedSenders.length > 0 && ` · blocking ${config.blockedSenders.join(', ')}`}
                 {config.subjectKeywords.length > 0 && ` · subject has ${config.subjectKeywords.join(' / ')}`}
               </dd>
-              <dt>After import</dt>
+              <dt>After Import</dt>
               <dd>
                 {config.afterImport === 'MarkReadAndMove' &&
                   (gmail
@@ -538,7 +538,7 @@ export function EmailSetupWizard({
               </button>
             ) : (
               <button type="button" className="email-btn email-btn--primary" onClick={() => void turnOn()} disabled={busy !== ''}>
-                {busy === 'activate' ? 'Turning on…' : source?.isEnabled ? 'Save and keep on' : 'Turn on'}
+                {busy === 'activate' ? 'Turning on…' : source?.isEnabled ? 'Save and keep on' : 'Turn On'}
               </button>
             )}
           </div>

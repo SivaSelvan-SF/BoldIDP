@@ -22,7 +22,7 @@ describe('login error feedback', () => {
     render(<Provider store={store}><MemoryRouter><LoginPage /></MemoryRouter></Provider>);
     expect(screen.getByLabelText('Email')).toHaveValue('john@bold-idp.local');
     expect(screen.getByLabelText('Password')).toHaveValue('demo1234');
-    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.getByRole('link', { name: 'Forgot Password?' })).toHaveAttribute('href', '/forgot-password');
   });
 
   it('announces a failed sign-in as an alert', async () => {

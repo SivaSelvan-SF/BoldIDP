@@ -52,12 +52,12 @@ describe('classification service', () => {
       },
     });
 
-    const result = await applyClassificationOverride('INV001', 'Purchase Order');
+    const result = await applyClassificationOverride('INV001', 'Purchase Order', 'Wrong type');
 
     expect(result.documentType).toBe('Purchase Order');
     expect(vi.mocked(requestJson)).toHaveBeenCalledWith('/api/v1/documents/INV001/classification/override', {
       method: 'POST',
-      body: JSON.stringify({ documentType: 'Purchase Order' }),
+      body: JSON.stringify({ documentType: 'Purchase Order', reason: 'Wrong type' }),
     });
   });
 });

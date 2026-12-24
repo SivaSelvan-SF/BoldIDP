@@ -33,11 +33,11 @@ describe('EnvironmentVariablesPage', () => {
       </QueryClientProvider></Provider>
     );
 
-    expect(screen.getByRole('tab', { name: 'Environment variables' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Environment Variables' })).toBeInTheDocument();
     expect(await screen.findByText('ERP_TOKEN')).toBeInTheDocument();
     expect(screen.getByText('••••••••')).toBeInTheDocument();
     expect(screen.getByText('ERP auth token')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create variable' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create Variable' })).toBeInTheDocument();
   });
 
   it('hides create, edit and delete without Integrations.Manage', async () => {
@@ -54,7 +54,7 @@ describe('EnvironmentVariablesPage', () => {
       </QueryClientProvider></Provider>
     );
     expect(await screen.findByText('ERP_TOKEN')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create variable' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create Variable' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit ERP_TOKEN' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete ERP_TOKEN' })).toBeNull();
   });

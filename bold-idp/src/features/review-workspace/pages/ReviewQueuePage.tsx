@@ -11,11 +11,12 @@
 //  - Confidence: 90-100 green, 70-89 amber, <70 red. Status chips: warning/info/success/danger.
 
 import { ConfidenceText, MISSING_TEXT, MetadataText, formatLifecycleStatus } from '@/shared/metadata';
+import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { DocumentNameCell } from '@/shared/components/DocumentNameCell';
 import { useStableGridKey } from '../hooks/useStableGridKey';
 import { useHoldHeight } from '../hooks/useHoldHeight';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PaginationFooter } from '@/shared/components/PaginationFooter';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { SplitButtonComponent, type MenuEventArgs } from '@syncfusion/ej2-react-splitbuttons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DocumentHistoryPanel } from '@/features/history';
@@ -44,6 +45,7 @@ import { usePermissions } from '../permissions/usePermissions';
 import { toPermissionMessage } from '../permissions/permissionErrors';
 import { toQueueItemViewModel, type ReviewQueueItemViewModel } from '../mappers/reviewMappers';
 import { repositoryConfidenceFor, useDocumentConfidenceIndex } from '../queries/documentConfidenceIndex';
+import { assignedToMeQuery } from '../queries/assignedToMe.queries';
 import { useReviewStatsQuery } from '../queries/reviewStats.queries';
 import type { ReviewStatus } from '../types/review';
 import { ExportStatusBadge } from '../fieldReview/ExportStatusBadge';
@@ -166,8 +168,6 @@ export function ReviewQueuePage() {
 function ReviewQueueWorkbench() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const statsQuery = useReviewStatsQuery();
-  const byStatus: Record<string, number> = (statsQuery.data?.byStatus ?? {}) as Record<string, number>;
 
   // URL is the source of truth for the selected filter: /reviews/queue?status=NeedsReview
   const urlStatus = searchParams.get('status') as ChipKey | null;
@@ -191,9 +191,11 @@ function ReviewQueueWorkbench() {
   };
 
   // Chip counts come from the same queue endpoint/filters as the list (pageSize 1 -> totalCount),
-  // so a chip count can never disagree with the rows shown under it. Stats are only a fallback.
-  const chipCountQueries = useQueries({
-    queries: CHIP_KEYS.map((key) => ({
+  // so a chip count can never disagree with the rows shown under it. Stats are only a fallback, requested when a count fails.
+  // "All" is Needs Review plus In Review, and "Assigned to me" comes from the list the sidebar already loads.
+  const refresh = { staleTime: 0, refetchOnMount: 'always' as const, refetchInterval: AUTO_REFRESH_MS };
+  const statusCountQueries = useQueries({
+    queries: OPEN_STATUSES.map((key) => ({
       queryKey: ['reviewQueue', 'count', key],
       queryFn: async ({ signal }: { signal?: AbortSignal }) => {
         const res = await getReviewQueue(
@@ -202,18 +204,26 @@ function ReviewQueueWorkbench() {
         );
         return res.data.totalCount;
       },
-      staleTime: 0,
-      refetchOnMount: 'always' as const,
-      refetchInterval: AUTO_REFRESH_MS,
+      ...refresh,
     })),
   });
-  const chipLabels: Record<ChipKey, string> = {
-    NeedsReview: 'Needs Review', InReview: 'In Review', Open: 'All', Approved: 'Completed', Rejected: 'Rejected', MyWork: 'Assigned to me',
+  const myWorkQuery = useQuery({ ...assignedToMeQuery, ...refresh });
+  const [needsReviewCount, inReviewCount] = statusCountQueries.map((q) => q.data);
+  const chipCounts: Partial<Record<ChipKey, number>> = {
+    NeedsReview: needsReviewCount,
+    InReview: inReviewCount,
+    Open: needsReviewCount != null && inReviewCount != null ? needsReviewCount + inReviewCount : undefined,
+    MyWork: myWorkQuery.data?.total,
   };
-  const chips: ChipDef[] = CHIP_KEYS.map((key, i) => ({
+  const statsQuery = useReviewStatsQuery({ needed: statusCountQueries.some((q) => q.isError && q.data === undefined) });
+  const byStatus: Record<string, number> = (statsQuery.data?.byStatus ?? {}) as Record<string, number>;
+  const chipLabels: Record<ChipKey, string> = {
+    NeedsReview: 'Needs Review', InReview: 'In Review', Open: 'All', Approved: 'Completed', Rejected: 'Rejected', MyWork: 'Assigned to Me',
+  };
+  const chips: ChipDef[] = CHIP_KEYS.map((key) => ({
     key,
     label: chipLabels[key],
-    count: chipCountQueries[i].data ?? (key === 'MyWork' ? 0 : key === 'Open' ? (byStatus.NeedsReview ?? 0) + (byStatus.InReview ?? 0) : byStatus[key] ?? 0),
+    count: chipCounts[key] ?? (key === 'MyWork' ? 0 : key === 'Open' ? (byStatus.NeedsReview ?? 0) + (byStatus.InReview ?? 0) : byStatus[key] ?? 0),
   }));
 
   // Primitive-only key: reloads on status / page / pageSize change.
@@ -260,7 +270,7 @@ function ReviewQueueWorkbench() {
   const gridHold = useHoldHeight<HTMLDivElement>(gridKey);
   const items = mappedItems;
   // Minimum pixel widths (Document, Type, Schema, Version, Classification Confidence, Status, [Export], Updated, Actions).
-  const qmin = (i: number) => (showExport ? [150, 80, 130, 140, 110, 120, 100, 120, 160] : [150, 90, 130, 140, 110, 120, 120, 160])[i];
+  const qmin = (i: number) => (showExport ? [150, 80, 130, 140, 190, 120, 100, 120, 160] : [140, 80, 120, 120, 190, 110, 110, 140])[i];
   const qw = (i: number) => `${(showExport ? QUEUE_COLUMN_WIDTHS.withExport : QUEUE_COLUMN_WIDTHS.base)[i]}%`;
   const totalCount = queueQuery.data?.totalCount ?? 0;
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -451,7 +461,7 @@ function ReviewQueueWorkbench() {
         )}
       </header>
 
-      <div className="review-queue__filters" role="tablist" aria-label="Filter by review status">
+      <OverflowTabs className="review-queue__filters" aria-label="Filter by review status">
         {chips.map((c) => (
             <button
               key={c.key}
@@ -467,7 +477,7 @@ function ReviewQueueWorkbench() {
               <span className="review-queue__filter-count">{c.count}</span>
             </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {queueQuery.isError ? (
         <CardComponent>
@@ -511,7 +521,7 @@ function ReviewQueueWorkbench() {
               aria-label="Review work items"
               aria-busy={queueQuery.isPlaceholderData}
               ref={gridHold.ref}
-              style={{ cursor: 'default', ...gridHold.style }}
+              style={{ cursor: 'default', '--grid-min-width': `${[0, 1, 2, 3, 4, 5, 6, 7, 8].slice(0, showExport ? 9 : 8).reduce((sum, i) => sum + qmin(i), 0) + 8}px`, ...gridHold.style } as CSSProperties}
             >
               <GridComponent
                 id="review-queue-grid"
@@ -529,7 +539,7 @@ function ReviewQueueWorkbench() {
                 allowSorting
                 height="auto"
                 gridLines="Horizontal"
-                rowHeight={58}
+                rowHeight={44}
               >
                 <ColumnsDirective>
                   <ColumnDirective field="name" headerText="Document" width={qw(0)} minWidth={qmin(0)} customAttributes={{ class: 'document-name-cell' }} template={renderDocumentNameCell} />
@@ -552,7 +562,7 @@ function ReviewQueueWorkbench() {
                     width={qw(4)} minWidth={qmin(4)}
                     template={renderStatusCell}
                   />
-                  <ColumnDirective field="assignee" headerText="Assigned to" width={qw(5)} minWidth={qmin(5)} allowSorting={false} template={renderAssigneeCell} />
+                  <ColumnDirective field="assignee" headerText="Assigned To" width={qw(5)} minWidth={qmin(5)} allowSorting={false} template={renderAssigneeCell} />
                   {showExport && <ColumnDirective field="exportStatus" headerText="Export" width={qw(6)} minWidth={qmin(6)} allowSorting={false} template={renderExportCell} />}
                   <ColumnDirective
                     field="updatedAt"

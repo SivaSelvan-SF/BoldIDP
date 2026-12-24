@@ -43,6 +43,22 @@ export function fetchMonitorOverview() {
   return requestJson<MonitorOverview>(API_ENDPOINTS.monitor.overview);
 }
 
+export type SchemaHealthLabel = 'Healthy' | 'NeedsAttention' | 'Unhealthy' | 'InsufficientData';
+
+export type SchemaHealth = {
+  schemaPackageId: string;
+  schemaName: string;
+  documentType: string;
+  source: 'Prebuilt' | 'Custom';
+  accuracy: number | null;
+  reviewedDocuments: number;
+  label: SchemaHealthLabel;
+};
+
+export function fetchSchemaHealth() {
+  return requestJson<SchemaHealth[]>(API_ENDPOINTS.monitor.schemaHealth);
+}
+
 export function fetchErrorLog(filter: ErrorLogFilter) {
   return requestJson<ErrorLogPage>(buildQuery(API_ENDPOINTS.monitor.errors, filter));
 }
@@ -88,10 +104,15 @@ export type TransactionItem = {
 };
 
 export async function fetchTransactions(filter: TransactionFilter): Promise<TransactionItem[]> {
-  // One extra row tells the page whether a next page exists (the list endpoint returns no total).
-  const response = await requestJson<{ data?: TransactionItem[] } | TransactionItem[]>(
-    buildQuery(API_ENDPOINTS.documents.list, { ...filter, pageSize: filter.pageSize + 1 }),
-  );
-  const items = Array.isArray(response) ? response : response.data ?? [];
-  return items;
+  const load = async (page: number, pageSize: number) => {
+    const response = await requestJson<{ data?: TransactionItem[] } | TransactionItem[]>(
+      buildQuery(API_ENDPOINTS.documents.list, { ...filter, page, pageSize }),
+    );
+    return Array.isArray(response) ? response : response.data ?? [];
+  };
+  const items = await load(filter.page, filter.pageSize);
+  if (items.length < filter.pageSize) return items;
+  // One extra row tells the page whether a next page exists (the list endpoint returns no total). It is asked for on its own:
+  // a larger page size would move the start of every later page.
+  return [...items, ...await load(filter.page * filter.pageSize + 1, 1)];
 }

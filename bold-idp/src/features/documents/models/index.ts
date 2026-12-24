@@ -34,6 +34,8 @@ export type DocumentRepositoryItemDto = {
   autoApproved?: boolean;
   /** Review state (NeedsReview / InReview) when the server reports it; shown next to, never instead of, documentStatus. */
   reviewStatus?: string | null;
+  /** Why processing failed (for example an empty or blank document). Sent only for Failed documents; absent on older servers. */
+  failureReason?: string | null;
   currentStage: WorkflowStage;
   progress: number;
   status?: DocumentLifecycleStatus;
@@ -53,13 +55,14 @@ export type DocumentRepositoryItemDto = {
   allowedActions?: string[];
   /** V1 export lifecycle (separate from document status). Absent on older servers = NotExported. */
   exportStatus?: string | null;
+  /** Where the document's exports stand, decided by the server. Absent on older servers. */
+  export?: import('@/features/review-workspace/fieldReview/documentExport').DocumentExport | null;
   exportDestination?: string | null;
   exportMappingName?: string | null;
   exportLastAttemptAt?: string | null;
   exportFailureMessage?: string | null;
   exportRetryAvailable?: boolean | null;
   /** Failed documents with a file-level reason (blank or corrupted file), decided by the server (IDP-273473). */
-  failureReason?: string | null;
   failureDescription?: string | null;
   /** What the user should do instead, e.g. "Upload a new valid document." */
   failureNextStep?: string | null;

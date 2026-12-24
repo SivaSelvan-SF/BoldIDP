@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DropDownButtonComponent, type MenuEventArgs } from '@syncfusion/ej2-react-splitbuttons';
 import { RepositoryApi, type DocumentExportFormat } from '@/services/document.service';
 
 const OPTIONS: { format: DocumentExportFormat; label: string; hint: string }[] = [
   { format: 'json', label: 'JSON', hint: 'Nested, tables as arrays' },
-  { format: 'xml', label: 'XML', hint: 'Nested, table rows as <Row>' },
+  { format: 'xml', label: 'XML', hint: 'Nested, table rows as Row elements' },
   { format: 'csv', label: 'CSV', hint: 'One row, table values as LineItems[1].Amount' },
   { format: 'xlsx', label: 'Excel', hint: 'Document sheet plus one sheet per table' },
 ];
@@ -16,6 +16,17 @@ type Props = { documentId: string | undefined; fileName: string; disabled?: bool
  * (REST API, SFTP, Database) are not applied. Approved values once approved; before that the current review or extracted values.
  */
 export function ExportDataMenu({ documentId, fileName, disabled }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // Escape closes the Syncfusion menu; hand focus back to the Export Data button once the viewer has settled.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !document.querySelector('.e-dropdown-popup.e-popup-open')) return;
+      window.setTimeout(() => wrapRef.current?.querySelector<HTMLElement>('button')?.focus(), 150);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
+
   const [busy, setBusy] = useState<DocumentExportFormat | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +51,7 @@ export function ExportDataMenu({ documentId, fileName, disabled }: Props) {
   };
 
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+    <div ref={wrapRef} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <DropDownButtonComponent
         cssClass="secondary-button"
         items={items}

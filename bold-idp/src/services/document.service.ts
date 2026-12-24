@@ -9,9 +9,12 @@ import { flattenWorkspacePayload } from './workspacePayload';
 import { resolveReceivedAt } from '@/modules/document-repository/documentFields';
 import { reportDocumentStatuses } from './liveDocumentActivity';
 
-const repositoryListeners = new Set<() => void>();
+/** `reviewDataRefreshed`: the caller already reloaded the document and review queries, so listeners must not reload them again. */
+export type RepositoryChange = { reviewDataRefreshed?: boolean };
 
-export function subscribeToDocumentRepositoryChanges(listener: () => void) {
+const repositoryListeners = new Set<(change: RepositoryChange) => void>();
+
+export function subscribeToDocumentRepositoryChanges(listener: (change: RepositoryChange) => void) {
   repositoryListeners.add(listener);
 
   return () => {
@@ -19,10 +22,10 @@ export function subscribeToDocumentRepositoryChanges(listener: () => void) {
   };
 }
 
-export function notifyDocumentRepositoryChanged() {
+export function notifyDocumentRepositoryChanged(change: RepositoryChange = {}) {
   repositoryListeners.forEach((listener) => {
     try {
-      listener();
+      listener(change);
     } catch {
       // Keep downstream refresh isolated from listener failures.
     }
@@ -163,6 +166,7 @@ export async function getDocumentWorkspace(documentId: string): Promise<Document
         fileSignature: document.fileSignature,
         uploadedAt: document.uploadedAt ?? receivedAt,
         pageCount: document.pageCount ?? 1,
+        export: document.export,
         previewUrl,
         documentUrl,
       };
@@ -219,7 +223,8 @@ export async function getWorkflowApprovalState() {
 
 export async function getProcessingStages() {
   if (isServerApiConfigured()) {
-    return requestJson<typeof mockProcessingStages>(API_ENDPOINTS.processing.stages);
+    const response = await requestJson<string[] | { items?: string[] }>(API_ENDPOINTS.processing.stages);
+    return Array.isArray(response) ? response : response.items ?? [];
   }
 
   return delay(mockProcessingStages);

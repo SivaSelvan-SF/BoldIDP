@@ -80,11 +80,15 @@ export function rowLabel(tableTitle: string, rowNoun: string, rowIndex: number, 
   return `${tableTitle} · ${rowNoun} ${rowIndex} · ${column}`;
 }
 
-/** Whether the data form shows the node: a field that was not extracted only when required, a table always, and a section only when it shows something. */
+/**
+ * Whether the data form shows the node: a field that was not extracted only when required, a table with no extracted rows
+ * only when required, and a section only when it shows something.
+ */
 export function isNodeShown(node: FormNode): boolean {
   if (node.kind === 'field') return Boolean(node.field) || node.node.required;
-  // A table is always shown: with no rows the reviewer can still add one.
-  if (node.kind === 'table') return true;
+  // An empty optional table is left out, like an optional field that was not extracted. A required one stays, so the
+  // reviewer sees that no rows were extracted and can add them.
+  if (node.kind === 'table') return node.rows.length > 0 || node.node.required;
   return node.children.some(isNodeShown);
 }
 

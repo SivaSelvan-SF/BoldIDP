@@ -177,7 +177,7 @@ public sealed class ReviewLockApiTests : IClassFixture<WebApplicationFactory<Pro
         var r = await SeedAsync();
         var u = Guid.NewGuid();
         r.AcquireLock(u, TimeSpan.FromMinutes(15), DateTime.UtcNow);
-        r.Reject(u, "x", false, "n", DateTime.UtcNow);
+        r.Reject(u, "x", "n", DateTime.UtcNow);
         await _factory.Services.GetRequiredService<IReviewRepository>().UpdateAsync(r);
         Assert.Equal(HttpStatusCode.Conflict, (await PostAsync(r.Id, "lock", u)).Response.StatusCode);
     }

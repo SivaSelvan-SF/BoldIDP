@@ -16,8 +16,8 @@ export function PipelineTracker({ canReview, canMonitor }: { canReview: boolean;
   const counts = new Map((pipeline.data ?? []).map((row) => [row.stage, row.count]));
 
   return (
-    <div className="card" style={{ marginBottom: 14 }}>
-      <h2>Pipeline right now</h2>
+    <div className="card">
+      <h2>Pipeline Right Now</h2>
       {pipeline.isError ? <CardError error={pipeline.error} onRetry={() => pipeline.refetch()} label="The pipeline" /> : (
         <div className="flow" aria-busy={pipeline.isPending}>
           {PIPELINE_STAGES.flatMap((stage, index) => {
