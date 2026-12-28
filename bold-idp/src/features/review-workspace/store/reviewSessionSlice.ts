@@ -65,6 +65,18 @@ export function causeFromLockReason(reason: string | undefined): ReviewSessionRe
 }
 
 /**
+ * Cause of a 423 for a tab that held a lock. After a take-over the server answers `session-replaced` whoever took the lock, so the
+ * holder it names decides: someone else means "under review by X", not "opened in another tab".
+ */
+export function causeFromLockProblem(
+  problem: { reason?: string; lockedBy?: string } | null | undefined,
+  previousHolder: string | undefined,
+): ReviewSessionReadOnlyCause {
+  if (problem?.lockedBy && previousHolder && problem.lockedBy !== previousHolder) return 'other-owner';
+  return causeFromLockReason(problem?.reason);
+}
+
+/**
  * True while the caller owns the lock and may edit / act. Editing a field moves the status from 'locked' to
  * 'editing', so both must count; checking 'locked' alone disabled every action after the first keystroke.
  */

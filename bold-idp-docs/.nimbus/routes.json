@@ -1,0 +1,476 @@
+{
+  "version": 3,
+  "base": "/",
+  "knownRoutes": [
+    "/",
+    "/.well-known/ai-catalog.json",
+    "/.well-known/ard.json",
+    "/404",
+    "/admin-guide/administration",
+    "/admin-guide/administration.md",
+    "/admin-guide/ai-settings",
+    "/admin-guide/ai-settings.md",
+    "/admin-guide/audit-log",
+    "/admin-guide/configuration",
+    "/admin-guide/configuration.md",
+    "/admin-guide/deployment/azure-app-service",
+    "/admin-guide/deployment/backup",
+    "/admin-guide/deployment/backup.md",
+    "/admin-guide/deployment/docker",
+    "/admin-guide/deployment/docker.md",
+    "/admin-guide/deployment/iis",
+    "/admin-guide/deployment/llms.txt",
+    "/admin-guide/deployment/prerequisites",
+    "/admin-guide/deployment/prerequisites.md",
+    "/admin-guide/deployment/run-locally",
+    "/admin-guide/deployment/run-locally.md",
+    "/admin-guide/deployment/windows",
+    "/admin-guide/deployment/windows.md",
+    "/admin-guide/email/gmail",
+    "/admin-guide/email/gmail-production",
+    "/admin-guide/email/gmail-production.md",
+    "/admin-guide/email/gmail.md",
+    "/admin-guide/email/imap",
+    "/admin-guide/email/imap.md",
+    "/admin-guide/email/llms.txt",
+    "/admin-guide/email/microsoft-365",
+    "/admin-guide/email/microsoft-365.md",
+    "/admin-guide/faq",
+    "/admin-guide/faq.md",
+    "/admin-guide/llms.txt",
+    "/admin-guide/organizations",
+    "/admin-guide/roles",
+    "/admin-guide/schemas",
+    "/admin-guide/schemas.md",
+    "/admin-guide/schemas/catalog",
+    "/admin-guide/schemas/classification",
+    "/admin-guide/schemas/edit-schema",
+    "/admin-guide/security",
+    "/admin-guide/security.md",
+    "/admin-guide/sources/azure-blob-sftp",
+    "/admin-guide/sources/azure-blob-sftp.md",
+    "/admin-guide/sources/llms.txt",
+    "/admin-guide/sources/openssh-test-server",
+    "/admin-guide/sources/openssh-test-server.md",
+    "/admin-guide/sources/watched-folders",
+    "/admin-guide/troubleshooting",
+    "/admin-guide/troubleshooting.md",
+    "/admin-guide/users",
+    "/api/api-source-endpoints",
+    "/api/api-source-endpoints.md",
+    "/api/api-source-setup",
+    "/api/api-source-setup.md",
+    "/api/authentication",
+    "/api/authentication.md",
+    "/api/batch-uploads",
+    "/api/batch-uploads.md",
+    "/api/errors",
+    "/api/errors.md",
+    "/api/llms.txt",
+    "/api/overview",
+    "/api/overview.md",
+    "/api/review-api",
+    "/api/review-api.md",
+    "/api/rotate-revoke",
+    "/api/rotate-revoke.md",
+    "/api/upload-document",
+    "/api/upload-document.md",
+    "/api/upload-policy",
+    "/api/upload-policy.md",
+    "/api/users-and-passwords",
+    "/api/users-and-passwords.md",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/glossary",
+    "/glossary.md",
+    "/index.md",
+    "/llms-full.txt",
+    "/llms.txt",
+    "/nimbus-api/coordinates.json",
+    "/og.png",
+    "/og/admin-guide/administration.png",
+    "/og/admin-guide/ai-settings.png",
+    "/og/admin-guide/configuration.png",
+    "/og/admin-guide/deployment/backup.png",
+    "/og/admin-guide/deployment/docker.png",
+    "/og/admin-guide/deployment/prerequisites.png",
+    "/og/admin-guide/deployment/run-locally.png",
+    "/og/admin-guide/deployment/windows.png",
+    "/og/admin-guide/email/gmail-production.png",
+    "/og/admin-guide/email/gmail.png",
+    "/og/admin-guide/email/imap.png",
+    "/og/admin-guide/email/microsoft-365.png",
+    "/og/admin-guide/faq.png",
+    "/og/admin-guide/schemas.png",
+    "/og/admin-guide/security.png",
+    "/og/admin-guide/sources/azure-blob-sftp.png",
+    "/og/admin-guide/sources/openssh-test-server.png",
+    "/og/admin-guide/troubleshooting.png",
+    "/og/api/api-source-endpoints.png",
+    "/og/api/api-source-setup.png",
+    "/og/api/authentication.png",
+    "/og/api/batch-uploads.png",
+    "/og/api/errors.png",
+    "/og/api/overview.png",
+    "/og/api/review-api.png",
+    "/og/api/rotate-revoke.png",
+    "/og/api/upload-document.png",
+    "/og/api/upload-policy.png",
+    "/og/api/users-and-passwords.png",
+    "/og/glossary.png",
+    "/og/overview.png",
+    "/og/quick-start.png",
+    "/og/release-notes/v1-0-0.png",
+    "/og/user-guide/analytics-and-monitoring.png",
+    "/og/user-guide/documents.png",
+    "/og/user-guide/getting-started.png",
+    "/og/user-guide/integrations/api-sources.png",
+    "/og/user-guide/integrations/database-destinations.png",
+    "/og/user-guide/integrations/deliveries.png",
+    "/og/user-guide/integrations/destinations.png",
+    "/og/user-guide/integrations/email-sources.png",
+    "/og/user-guide/integrations/environment-variables.png",
+    "/og/user-guide/integrations/overview.png",
+    "/og/user-guide/integrations/sftp-sources.png",
+    "/og/user-guide/review-and-approval.png",
+    "/overview",
+    "/overview.md",
+    "/quick-start",
+    "/quick-start.md",
+    "/release-notes",
+    "/release-notes/llms.txt",
+    "/release-notes/v1-0-0",
+    "/release-notes/v1-0-0.md",
+    "/robots.txt",
+    "/user-guide/accept-invitation",
+    "/user-guide/analytics",
+    "/user-guide/analytics-and-monitoring",
+    "/user-guide/analytics-and-monitoring.md",
+    "/user-guide/document-actions",
+    "/user-guide/document-viewer",
+    "/user-guide/documents",
+    "/user-guide/documents-list",
+    "/user-guide/documents.md",
+    "/user-guide/export",
+    "/user-guide/getting-started",
+    "/user-guide/getting-started.md",
+    "/user-guide/home",
+    "/user-guide/integrations/api-sources",
+    "/user-guide/integrations/api-sources.md",
+    "/user-guide/integrations/database-destinations",
+    "/user-guide/integrations/database-destinations.md",
+    "/user-guide/integrations/deliveries",
+    "/user-guide/integrations/deliveries.md",
+    "/user-guide/integrations/destinations",
+    "/user-guide/integrations/destinations.md",
+    "/user-guide/integrations/email-sources",
+    "/user-guide/integrations/email-sources.md",
+    "/user-guide/integrations/environment-variables",
+    "/user-guide/integrations/environment-variables.md",
+    "/user-guide/integrations/llms.txt",
+    "/user-guide/integrations/overview",
+    "/user-guide/integrations/overview.md",
+    "/user-guide/integrations/sftp-sources",
+    "/user-guide/integrations/sftp-sources.md",
+    "/user-guide/integrations/watched-folders",
+    "/user-guide/llms.txt",
+    "/user-guide/monitor",
+    "/user-guide/review-and-approval",
+    "/user-guide/review-and-approval.md",
+    "/user-guide/review-outcomes",
+    "/user-guide/review-queue",
+    "/user-guide/review-workspace",
+    "/user-guide/sign-in",
+    "/user-guide/upload-documents"
+  ],
+  "redirects": [
+    {
+      "from": "/admin-guide/deployment/iis",
+      "to": "/admin-guide/deployment/windows",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/deployment/azure-app-service",
+      "to": "/admin-guide/deployment/docker",
+      "status": 301
+    },
+    {
+      "from": "/",
+      "to": "/overview",
+      "status": 301
+    },
+    {
+      "from": "/index",
+      "to": "/overview",
+      "status": 301
+    },
+    {
+      "from": "/release-notes",
+      "to": "/release-notes/v1-0-0",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/upload-documents",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/documents-list",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/document-viewer",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/document-actions",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-queue",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-workspace",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-outcomes",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/export",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/integrations/watched-folders",
+      "to": "/user-guide/integrations/overview",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/sources/watched-folders",
+      "to": "/user-guide/integrations/overview",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/analytics",
+      "to": "/user-guide/analytics-and-monitoring",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/monitor",
+      "to": "/user-guide/analytics-and-monitoring",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/users",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/roles",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/organizations",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/ai-settings",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/audit-log",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/catalog",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/edit-schema",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/classification",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/sign-in",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/accept-invitation",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/home",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    }
+  ],
+  "redirectPages": [
+    {
+      "from": "/admin-guide/deployment/iis",
+      "to": "/admin-guide/deployment/windows",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/deployment/azure-app-service",
+      "to": "/admin-guide/deployment/docker",
+      "status": 301
+    },
+    {
+      "from": "/",
+      "to": "/overview",
+      "status": 301
+    },
+    {
+      "from": "/index",
+      "to": "/overview",
+      "status": 301
+    },
+    {
+      "from": "/release-notes",
+      "to": "/release-notes/v1-0-0",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/upload-documents",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/documents-list",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/document-viewer",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/document-actions",
+      "to": "/user-guide/documents",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-queue",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-workspace",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/review-outcomes",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/export",
+      "to": "/user-guide/review-and-approval",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/integrations/watched-folders",
+      "to": "/user-guide/integrations/overview",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/sources/watched-folders",
+      "to": "/user-guide/integrations/overview",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/analytics",
+      "to": "/user-guide/analytics-and-monitoring",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/monitor",
+      "to": "/user-guide/analytics-and-monitoring",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/users",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/roles",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/organizations",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/ai-settings",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/audit-log",
+      "to": "/admin-guide/administration",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/catalog",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/edit-schema",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/admin-guide/schemas/classification",
+      "to": "/admin-guide/schemas",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/sign-in",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/accept-invitation",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    },
+    {
+      "from": "/user-guide/home",
+      "to": "/user-guide/getting-started",
+      "status": 301
+    }
+  ],
+  "redirectRules": "cloudflare",
+  "mounts": {
+    "docs": ""
+  },
+  "opaqueNamespaces": [],
+  "builtAt": "2026-12-28T08:04:06.243Z"
+}

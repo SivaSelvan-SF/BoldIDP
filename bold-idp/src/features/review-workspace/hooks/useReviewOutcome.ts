@@ -7,7 +7,8 @@ import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
 import { refreshAfterReviewOutcome } from './reviewCompletion';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
-import { causeFromLockReason, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
+import { causeFromLockProblem, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
+import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import type { ApproveReviewRequest, ChooseReviewSchemaRequest, RejectReviewRequest } from '../types/review';
 
 export type OutcomeAction =
@@ -41,6 +42,11 @@ export function useReviewOutcome(reviewId: string | undefined) {
     await refreshAfterReviewOutcome(queryClient, reviewId);
   };
 
+  // Who holds the review now; the lock hook turns the page read-only when it is someone else.
+  const reloadWorkspace = () => {
+    if (reviewId) void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
+  };
+
   const mapError = (error: unknown): OutcomeAction => {
     if (error instanceof ReviewApiError) {
       switch (error.status) {
@@ -56,13 +62,15 @@ export function useReviewOutcome(reviewId: string | undefined) {
           };
         }
         case 409:
+          // The server checks rowVersion before the lock, so a take-over also arrives as 409.
+          reloadWorkspace();
           return { kind: 'conflict', currentStatus: error.problem?.currentStatus };
         case 423:
           {
-            const cause = causeFromLockReason(error.problem?.reason);
-            if (cause === 'other-owner') dispatch(reviewSessionActions.readOnly(cause));
-            else dispatch(reviewSessionActions.lockLost(cause));
-            return { kind: 'lock-lost', reason: error.problem?.reason, lockedByName: error.problem?.lockedByName };
+            const cause = causeFromLockProblem(error.problem, session.lock?.lockedBy);
+            dispatch(reviewSessionActions.lockLost(cause));
+            reloadWorkspace();
+            return { kind: 'lock-lost', reason: cause === 'other-owner' ? 'held-by-other' : error.problem?.reason, lockedByName: error.problem?.lockedByName };
           }
         case 403:
           dispatch(reviewSessionActions.readOnly('assigned-else'));

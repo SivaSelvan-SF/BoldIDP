@@ -58,12 +58,12 @@ Used only by tests or not at all: `status/` except `statusRegistry.ts`, `reconci
 3. Heartbeat every 30 s (`userActive` tells the server about activity). A failed heartbeat stops editing ("Connection lost"), retries after 5 s and resumes only when the server confirms the same session. 423 ends the session.
 4. Idle for 15 min: "Are you still reviewing?"; only Continue Reviewing dismisses it. Idle for 20 min: the lock is released. The server can send other timings.
 5. Release: leaving the page, `pagehide` (keepalive request), sign-out, inactivity. Unsaved edits are not saved by any of these.
-6. Read-only viewers refetch every 5 s and on focus. When the other lock is gone they are offered the hand-off for 30 s; the lock is never taken without a click.
+6. Every open workspace, the owner's too, refetches every 5 s and on focus while the tab is visible. When the owner's refetch names another holder (or no holder any more) the page sends a heartbeat at once, and its 423 ends the session; the refetch alone never does, because it can be older than the lock. When the other lock is gone they are offered the hand-off for 30 s; the lock is never taken without a click. A tab whose session ended never takes the lock back on its own either; the reviewer uses Re-open.
 7. The same user in a second tab gets "Continue here", which releases the first tab's lock and takes a new one.
 
 Editing needs `isLockOwnedAndActive`: an owned lock and status `locked` or `editing`. Checking `locked` alone disables everything after the first keystroke.
 
-423 reasons: `held-by-other`, `session-expired`, `session-replaced`, `released-by-admin`.
+423 reasons: `held-by-other`, `session-expired`, `session-replaced`, `released-by-admin`. After a take-over the server sends `session-replaced` whoever took the lock, so when `lockedBy` is another user the page treats it as `held-by-other`: "Document Under Review" with the holder's name, and Release Review Lock for `Review.ForceUnlock`.
 
 ## Editing and saving
 
@@ -86,7 +86,7 @@ Editing needs `isLockOwnedAndActive`: an owned lock and status `locked` or `edit
 | Status | Shown as |
 |---|---|
 | 403 | no permission; the page turns read-only |
-| 409 | with `currentStatus`: "already <status>"; otherwise "changed elsewhere, refresh" |
+| 409 | with `currentStatus`: "already <status>"; otherwise "changed elsewhere, refresh". The workspace is reloaded, because the server checks `rowVersion` before the lock and a take-over also arrives as 409 |
 | 422 | field errors `fields[Name]`, else the first message, else `detail` |
 | 423 | text by reason; the lock is dropped, edits stay visible |
 
@@ -322,3 +322,4 @@ These pages are not in the menu but still open by address. They are left as they
 | 0001 | 2026-12-23 | The retired re-extraction flag (`requiresReExtraction`) removed from the client documents; the reject dialog already had no such option (`v1FieldReview.test.tsx`) | (none: no code) |
 | 0001 | 2026-12-23 | Approve saves first; when that save is refused (for example text in a number field) the page now says why at the top: "Not approved. Draft not saved: ...". It stayed silent before (`ReviewCompletionFlow.test.tsx`) | (pending) |
 | 0001 | 2026-12-23 | Values filled by AI are marked, counted and filtered, and "Validate all" leaves them to the reviewer (`aiValues.test.tsx`) | (pending) |
+| TBD | 2026-12-24 | Lock taken over by another administrator: the previous reviewer's tab turns read-only within about 5 s (was up to 30 s) or at once after a refused save or approval, names the new holder, offers Release Review Lock, and never takes the lock back on its own (`useReviewLockTakeover.test.tsx`) | Vitest, lint, build NOT RUN |

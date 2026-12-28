@@ -9,9 +9,10 @@ import { acquireReviewLock, heartbeatReviewLock, releaseReviewLock, releaseRevie
 import { ReviewApiError } from '../api/reviewHttpClient';
 import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import {
-  causeFromLockReason,
+  causeFromLockProblem,
   isLockOwnedAndActive,
   reviewSessionActions,
+  SESSION_ENDED_CAUSES,
   type ReviewSessionReadOnlyCause,
 } from '../store/reviewSessionSlice';
 import type { RootState } from '@/store';
@@ -23,7 +24,7 @@ const DEFAULT_HEARTBEAT_S = 30;
 const DEFAULT_WARNING_S = 900; // 15 min idle -> "still reviewing?" dialog
 const DEFAULT_TIMEOUT_S = 1200; // 20 min idle -> lock released
 const HEARTBEAT_RETRY_MS = 5_000;
-const READ_ONLY_POLL_MS = 5_000; // read-only viewers see releases / new owners within seconds
+const LOCK_POLL_MS = 5_000; // viewers see releases / new owners, and an owner sees a take-over, within seconds
 const HANDOFF_TIMEOUT_MS = 30_000; // unanswered hand-off popup closes; never auto-acquires
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'scroll'] as const;
 
@@ -186,6 +187,9 @@ export function useReviewLock(options: {
       }
     }
     if (!initialLock || initialLock.isOwnedByCaller) {
+      // A tab whose session ended (released by an administrator, replaced, expired, inactive) must not take the lock back on
+      // its own: it would race the administrator who is taking over. The reviewer uses Re-open.
+      if (session.readOnlyCause && SESSION_ENDED_CAUSES.includes(session.readOnlyCause)) return;
       // A viewer who watched someone else review never takes the lock on its own: the server-confirmed release
       // only offers a hand-off, and the viewer must accept it (first accepted request wins on the server).
       if (viewedOtherHolderRef.current && !initialLock) {
@@ -214,6 +218,14 @@ export function useReviewLock(options: {
     setInactivitySecondsLeft(null);
     invalidateReviewLists(queryClient);
   }, [dispatch, queryClient]);
+
+  // Lost to another reviewer (told by a heartbeat, a save or a decision): from here on this tab watches them, so a later release
+  // is offered as a hand-off, never taken silently.
+  const wasOwnerRef = useRef(false);
+  useEffect(() => {
+    if (wasOwnerRef.current && !isOwner && session.readOnlyCause === 'other-owner') viewedOtherHolderRef.current = true;
+    wasOwnerRef.current = isOwner;
+  }, [isOwner, session.readOnlyCause]);
 
   // Heartbeat: every 30 s while this tab owns the lock; 5 s retry after a failure; stops on 423.
   useEffect(() => {
@@ -252,7 +264,8 @@ export function useReviewLock(options: {
         if (stopped) return;
         if (error instanceof ReviewApiError && error.status === 423) {
           stopped = true;
-          endSession(causeFromLockReason(error.problem?.reason));
+          endSession(causeFromLockProblem(error.problem, current.lockedBy));
+          void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) }); // who holds it now
           return;
         }
         if (error instanceof ReviewApiError && error.status === 401) {
@@ -387,20 +400,38 @@ export function useReviewLock(options: {
     await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
   }, [queryClient, reviewId]);
 
-  // Read-only viewers pick up a released lock: refetch on focus and every 5 s while the tab is visible. The lists are
-  // reloaded on focus and when the holder or status changed, not on every poll (the live heartbeat covers the rest).
-  const readOnlyWatch = !isOwner && (reviewStatus === 'NeedsReview' || reviewStatus === 'InReview');
+  const watchLock = reviewStatus === 'NeedsReview' || reviewStatus === 'InReview';
+  // The workspace says this tab's lock is gone: another reviewer holds it, or it was ours and now nobody does. The answer can
+  // also be older than our own lock, so it never ends the session itself: a heartbeat asks the server, and its 423 does.
+  const seenOwnLockRef = useRef(false);
+  useEffect(() => { seenOwnLockRef.current = false; }, [sessionId]);
+  const holderId = initialLock?.lockedBy;
+  const heldByCaller = Boolean(initialLock?.isOwnedByCaller);
+  const lockInDoubtRef = useRef(false);
   useEffect(() => {
-    if (!readOnlyWatch) return undefined;
-    const refresh = () => { void refetchWorkspace(); invalidateReviewLists(queryClient); };
+    if (isOwner && heldByCaller) seenOwnLockRef.current = true;
+    lockInDoubtRef.current = watchLock && isOwner && !heldByCaller && (Boolean(holderId) || seenOwnLockRef.current);
+    if (lockInDoubtRef.current) void beatNowRef.current?.();
+  }, [watchLock, isOwner, sessionId, holderId, heldByCaller]);
+
+  // Refetch on focus and every 5 s while the tab is visible: read-only viewers pick up a released lock, and an owner picks up a
+  // take-over without waiting for the 30 s heartbeat. The lists are reloaded for viewers on focus and when the holder or status
+  // changed, not on every poll (the live heartbeat covers the rest).
+  useEffect(() => {
+    if (!watchLock) return undefined;
+    const refresh = () => { void refetchWorkspace(); if (!isOwner) invalidateReviewLists(queryClient); };
     // A hidden tab needs no updates; showing it again refreshes at once (focus / visibilitychange).
-    const poll = () => { if (document.visibilityState !== 'hidden') void refetchWorkspace(); };
+    const poll = () => {
+      if (document.visibilityState === 'hidden') return;
+      void refetchWorkspace();
+      if (lockInDoubtRef.current) void beatNowRef.current?.(); // the last question got no answer; ask again
+    };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-    const id = window.setInterval(poll, READ_ONLY_POLL_MS);
+    const id = window.setInterval(poll, LOCK_POLL_MS);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refresh);
     return () => { window.clearInterval(id); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible); };
-  }, [readOnlyWatch, refetchWorkspace, queryClient]);
+  }, [watchLock, isOwner, refetchWorkspace, queryClient]);
   const observed = reviewStatus ? `${reviewId}|${reviewStatus}|${initialLock?.lockedBy ?? ''}` : null;
   const lastObservedRef = useRef<string | null>(null);
   useEffect(() => {

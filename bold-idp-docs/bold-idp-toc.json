@@ -1,0 +1,91 @@
+[
+  "overview",
+  "quick-start",
+  {
+    "label": "User Guide",
+    "items": [
+      "user-guide/getting-started",
+      "user-guide/documents",
+      "user-guide/review-and-approval",
+      {
+        "label": "Integrations",
+        "items": [
+          "user-guide/integrations/overview",
+          "user-guide/integrations/email-sources",
+          "user-guide/integrations/sftp-sources",
+          "user-guide/integrations/api-sources",
+          "user-guide/integrations/destinations",
+          "user-guide/integrations/database-destinations",
+          "user-guide/integrations/deliveries",
+          "user-guide/integrations/environment-variables"
+        ]
+      },
+      "user-guide/analytics-and-monitoring"
+    ]
+  },
+  {
+    "label": "Administrator Guide",
+    "items": [
+      "admin-guide/administration",
+      "admin-guide/schemas",
+      {
+        "label": "Connect email providers",
+        "items": [
+          "admin-guide/email/microsoft-365",
+          "admin-guide/email/gmail",
+          "admin-guide/email/gmail-production",
+          "admin-guide/email/imap"
+        ]
+      },
+      {
+        "label": "Set up file sources",
+        "items": [
+          "admin-guide/sources/openssh-test-server",
+          "admin-guide/sources/azure-blob-sftp"
+        ]
+      },
+      {
+        "label": "Deployment",
+        "items": [
+          "admin-guide/deployment/prerequisites",
+          "admin-guide/deployment/run-locally",
+          "admin-guide/deployment/docker",
+          "admin-guide/deployment/windows",
+          "admin-guide/deployment/backup"
+        ]
+      },
+      "admin-guide/configuration",
+      "admin-guide/security",
+      {
+        "label": "Troubleshooting",
+        "items": [
+          "admin-guide/troubleshooting",
+          "admin-guide/faq"
+        ]
+      }
+    ]
+  },
+  {
+    "label": "API Integration Guide",
+    "items": [
+      "api/overview",
+      "api/authentication",
+      "api/users-and-passwords",
+      "api/api-source-setup",
+      "api/review-api",
+      "api/upload-policy",
+      "api/upload-document",
+      "api/batch-uploads",
+      "api/api-source-endpoints",
+      "api/rotate-revoke",
+      "api/errors"
+    ]
+  },
+  {
+    "label": "Release notes",
+    "items": [
+      "release-notes/v1-0-0"
+    ]
+  },
+  "glossary"
+]

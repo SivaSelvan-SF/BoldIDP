@@ -11,7 +11,8 @@ import { ReviewApiError } from '../api/reviewHttpClient';
 import { newCorrelationId } from '../api/reviewHttpClient';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
-import { causeFromLockReason, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
+import { causeFromLockProblem, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
+import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 
 export type DraftSaveOutcome =
   | { kind: 'saved'; savedAt: string; rowVersion: string }
@@ -145,15 +146,17 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
           return { kind: 'validation', fieldErrors: error.problem?.errors ?? [] };
         }
         if (error.status === 409) {
-          // §22 state-conflict: keep dirty edits; show reload flow (page-level).
+          // §22 state-conflict: keep dirty edits; show reload flow (page-level). The server checks rowVersion before the lock, so
+          // a take-over also arrives as 409: reload the workspace now and the lock hook finds out who holds the review.
+          void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
           return { kind: 'conflict', currentStatus: error.problem?.currentStatus };
         }
         if (error.status === 423) {
           // §12.6 lock lost/expired: keep unsaved edits; read-only.
-          const cause = causeFromLockReason(error.problem?.reason);
-          if (cause === 'other-owner') dispatch(reviewSessionActions.readOnly(cause));
-          else dispatch(reviewSessionActions.lockLost(cause));
-          return { kind: 'lock-lost', reason: error.problem?.reason, lockedByName: error.problem?.lockedByName };
+          const cause = causeFromLockProblem(error.problem, session.lock?.lockedBy);
+          dispatch(reviewSessionActions.lockLost(cause));
+          void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
+          return { kind: 'lock-lost', reason: cause === 'other-owner' ? 'held-by-other' : error.problem?.reason, lockedByName: error.problem?.lockedByName };
         }
         if (error.status === 403) {
           dispatch(reviewSessionActions.readOnly('assigned-else'));
@@ -165,7 +168,7 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
     } finally {
       savingRef.current = false;
     }
-  }, [reviewId, session.dirtyFields, session.rowVersion, session.lock?.sessionId, session.lock?.lockGeneration, dispatch, queryClient, saveMutation]);
+  }, [reviewId, session.dirtyFields, session.rowVersion, session.lock?.sessionId, session.lock?.lockGeneration, session.lock?.lockedBy, dispatch, queryClient, saveMutation]);
 
   const setFieldValue = useCallback(
     (fieldId: string, fieldName: string, value: string | null) => {
