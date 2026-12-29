@@ -3,7 +3,7 @@
 // and that all protected components are untouched (git-diff based), plus full regression.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const root = 'src/features/review-workspace';
@@ -68,7 +68,7 @@ describe('Level 4 specification validation: S-004R coverage matrix', () => {
     expect(allReviewFiles.some((f) => f.includes('useReviewOutcome'))).toBe(true);
     expect(allReviewFiles.some((f) => f.includes('ReviewOutcomeDialogs'))).toBe(true);
     expect(allTestFiles.some((f) => f.includes('useReviewOutcome.test'))).toBe(true);
-    // Re-extraction on reject was removed (Dec 2026); the reject dialog sends only a reason.
+    expect(corpus).toMatch(/requiresReExtraction/);
   });
 
   it('R6 assignment: provider abstraction, phase-1 self-assign, notice', () => {
@@ -108,11 +108,10 @@ describe('Level 4 specification validation: S-004R coverage matrix', () => {
 
   it('protected components: no protected file modified in the program diff', () => {
     // Compare the program's first S-004R commit against HEAD for protected paths.
-    // No shell: cmd.exe on Windows does not understand the single quotes.
-    const base = execFileSync('git', ['log', '--reverse', '--grep=S-004R-WP01: foundations', '--format=%H'], { encoding: 'utf8' })
+    const base = execSync("git log --oneline --reverse --grep='S-004R-WP01: foundations' --format=%H", { encoding: 'utf8' })
       .split('\n')[0]?.trim();
     expect(base).toBeTruthy();
-    const changed = execFileSync('git', ['diff', '--name-only', `${base}~1..HEAD`, '--', 'src'], { encoding: 'utf8' })
+    const changed = execSync(`git diff --name-only ${base}~1..HEAD -- src`, { encoding: 'utf8' })
       .split('\n')
       .filter(Boolean);
     const protectedPaths = [

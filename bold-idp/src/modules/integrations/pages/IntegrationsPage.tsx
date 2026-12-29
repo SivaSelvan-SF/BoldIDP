@@ -1,35 +1,44 @@
-import { EMAIL_SOURCES_ENABLED } from '@/modules/integrations/email/emailSourcesFlag';
-import { API_SOURCES_ENABLED } from '@/modules/integrations/api-sources/apiSourcesFlag';
-import { SFTP_SOURCES_ENABLED } from '@/modules/integrations/sftp/sftpSourcesFlag';
-import { IntegrationsOverview } from '@/modules/integrations/overview/IntegrationsOverview';
-import { useHasQueryClient } from '@/modules/integrations/overview/useIntegrationHealth';
+import { Link } from 'react-router-dom';
+import { AppRoutes } from '@/app/routing/RouteConstants';
+import { EXPORTS_ENABLED } from '@/features/review-workspace/fieldReview/exportsFlag';
 
-const ANY_SOURCE_ENABLED = EMAIL_SOURCES_ENABLED || SFTP_SOURCES_ENABLED || API_SOURCES_ENABLED;
+const SOURCES = ['Upload', 'Email (Future)', 'SharePoint (Future)', 'Cloud Storage (Future)'];
+const DELIVERY_ITEMS = ['Export Job Status', 'Retry Failed Deliveries', 'Delivery History'];
+const DESTINATIONS = ['REST API', 'Database', 'CSV Export', 'Enterprise Connectors'];
 
-/**
- * All sources: the health of every configured source. Links to each source type, Destinations, Deliveries and
- * Environment variables are in the Integrations side navigation (IntegrationsLayout).
- */
+function PlannedCard({ title, description, items }: { title: string; description: string; items: string[] }) {
+  return (
+    <section className="card integrations-card" aria-labelledby={`integrations-${title}`}>
+      <h2 id={`integrations-${title}`}>{title}</h2>
+      <p className="muted">{description}</p>
+      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+      <p className="integrations-card__footer"><span className="pill p-warn">Coming Soon</span></p>
+    </section>
+  );
+}
+
 export function IntegrationsPage() {
-  // The health overview reads live data, so it needs the app's query client (some tests render this page without one).
-  const showOverview = useHasQueryClient();
-
   return (
     <>
       <div className="ph">
         <div>
           <h1>Integrations</h1>
-          <p className="sub">Manage document sources and export destinations.</p>
+          <p className="sub">Manage document sources, export destinations and delivery operations.</p>
         </div>
       </div>
 
-      {!ANY_SOURCE_ENABLED ? (
-        <section className="card integrations-card">
-          <p className="muted">No source types are switched on.</p>
+      <div className="integrations-cards">
+        <PlannedCard title="Sources" description="Configure how documents enter the platform." items={SOURCES} />
+        <PlannedCard title="Destinations" description="Configure where processed results are delivered." items={DESTINATIONS} />
+        <section className="card integrations-card" aria-labelledby="integrations-Deliveries">
+          <h2 id="integrations-Deliveries">Deliveries</h2>
+          <p className="muted">Track export jobs, retries and delivery execution.</p>
+          <ul>{DELIVERY_ITEMS.map((item) => <li key={item}>{item}</li>)}</ul>
+          <p className="integrations-card__footer">
+            {EXPORTS_ENABLED ? <Link className="button primary" to={AppRoutes.integrationsDeliveries}>Open Deliveries</Link> : <span className="pill p-warn">Coming Soon</span>}
+          </p>
         </section>
-      ) : showOverview ? (
-        <IntegrationsOverview />
-      ) : null}
+      </div>
     </>
   );
 }

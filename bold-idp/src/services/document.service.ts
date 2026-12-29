@@ -1,20 +1,15 @@
 import { delay } from './api.service';
 import { requestJson, isServerApiConfigured } from './apiClient';
 import { API_ENDPOINTS, buildApiUrl } from './apiRoutes';
-import { authorizationHeader } from './httpBase';
 import { mockDocuments, mockOcrResult, mockExtractionResult, mockClassificationResult, mockValidationResult, mockWorkflowApproval, mockProcessingStages, setMockDocuments } from './mockData';
 import type { DocumentWorkspaceDto } from '@/features/documents/models';
 import type { MockDocument } from './mockData';
 import { flattenWorkspacePayload } from './workspacePayload';
 import { resolveReceivedAt } from '@/modules/document-repository/documentFields';
-import { reportDocumentStatuses } from './liveDocumentActivity';
 
-/** `reviewDataRefreshed`: the caller already reloaded the document and review queries, so listeners must not reload them again. */
-export type RepositoryChange = { reviewDataRefreshed?: boolean };
+const repositoryListeners = new Set<() => void>();
 
-const repositoryListeners = new Set<(change: RepositoryChange) => void>();
-
-export function subscribeToDocumentRepositoryChanges(listener: (change: RepositoryChange) => void) {
+export function subscribeToDocumentRepositoryChanges(listener: () => void) {
   repositoryListeners.add(listener);
 
   return () => {
@@ -22,10 +17,10 @@ export function subscribeToDocumentRepositoryChanges(listener: (change: Reposito
   };
 }
 
-export function notifyDocumentRepositoryChanged(change: RepositoryChange = {}) {
+export function notifyDocumentRepositoryChanged() {
   repositoryListeners.forEach((listener) => {
     try {
-      listener(change);
+      listener();
     } catch {
       // Keep downstream refresh isolated from listener failures.
     }
@@ -56,30 +51,14 @@ function extractDocumentList(response: unknown) {
 }
 
 export async function getDashboardDocuments() {
-  const imported = readOneDriveImports();
   if (isServerApiConfigured()) {
     const response = await requestJson<unknown>(API_ENDPOINTS.documents.list);
     const documents = extractDocumentList(response) as typeof mockDocuments;
-    const merged = [...imported, ...documents.filter((document) => document.source !== 'OneDrive')];
-    setMockDocuments(merged);
-    reportDocumentStatuses(merged);
-    return merged;
+    setMockDocuments(documents);
+    return documents;
   }
 
-  return delay([...imported, ...mockDocuments.filter((document) => document.source !== 'OneDrive')]);
-}
-
-function readOneDriveImports() {
-  if (typeof localStorage === 'undefined') {
-    return [];
-  }
-
-  try {
-    const stored = localStorage.getItem('onedrive_imported_documents');
-    return stored ? JSON.parse(stored) as typeof mockDocuments : [];
-  } catch {
-    return [];
-  }
+  return delay(mockDocuments);
 }
 
 function extractWorkspaceDocument(response: unknown) {
@@ -166,7 +145,6 @@ export async function getDocumentWorkspace(documentId: string): Promise<Document
         fileSignature: document.fileSignature,
         uploadedAt: document.uploadedAt ?? receivedAt,
         pageCount: document.pageCount ?? 1,
-        export: document.export,
         previewUrl,
         documentUrl,
       };
@@ -223,8 +201,7 @@ export async function getWorkflowApprovalState() {
 
 export async function getProcessingStages() {
   if (isServerApiConfigured()) {
-    const response = await requestJson<string[] | { items?: string[] }>(API_ENDPOINTS.processing.stages);
-    return Array.isArray(response) ? response : response.items ?? [];
+    return requestJson<typeof mockProcessingStages>(API_ENDPOINTS.processing.stages);
   }
 
   return delay(mockProcessingStages);
@@ -253,7 +230,7 @@ async function downloadDocument(documentId: string, fallbackFileName: string): P
   // fall back to omitting credentials with token/headers, or direct blob fetch.
   let response: Response;
   try {
-    response = await fetch(buildDocumentDownloadUrl(documentId), { headers: authorizationHeader() });
+    response = await fetch(buildDocumentDownloadUrl(documentId));
   } catch (err) {
     throw new Error(err instanceof Error ? err.message : 'Download request failed');
   }
@@ -289,74 +266,4 @@ export async function requestReview(documentId: string): Promise<void> {
   // For mock mode, we don't need to do anything
 }
 
-/** Documents queued for reprocessing, and those skipped with the reason (approved, archived, already processing). */
-export type ReprocessResult = { queued: string[]; skipped: { documentId: string; reason: string }[] };
-
-/** A group of documents on the Documents list's Reprocess menu, across all pages. */
-export type ReprocessScope = 'unclassified' | 'failed' | 'notApproved';
-
-/** Which documents to reprocess: chosen documents, or a whole group. */
-export type ReprocessTarget = { documentIds: string[] } | { scope: ReprocessScope };
-
-/** How many documents a Reprocess menu group would reprocess now. */
-export async function getReprocessCandidateCount(scope: ReprocessScope): Promise<number> {
-  const result = await requestJson<{ count?: number }>(API_ENDPOINTS.documents.reprocessCandidates(scope));
-  return result?.count ?? 0;
-}
-
-/**
- * Reprocesses documents that are not approved (POST documents/reprocess). By default they are classified again against the current
- * schemas from the saved extraction (no OCR); reextract also runs OCR and extraction again.
- */
-export async function reprocessDocuments(target: ReprocessTarget, reextract: boolean): Promise<ReprocessResult> {
-  const result = await requestJson<ReprocessResult>(API_ENDPOINTS.documents.reprocess, { method: 'POST', body: JSON.stringify({ ...target, reextract }) });
-  const outcome = { queued: result?.queued ?? [], skipped: result?.skipped ?? [] };
-  // The status lists follow the documents through Processing back to review without a reload.
-  if (outcome.queued.length > 0) notifyDocumentRepositoryChanged();
-  return outcome;
-}
-
-
-/** Why a document was not deleted, as the server words it. */
-export type DeleteResult = { deleted: string[]; skipped: Array<{ documentId: string; reason: string }>; filesNotRemoved: string[] };
-
-/**
- * Permanently deletes documents (POST documents/delete, at most 500): their data in Bold IDP and their stored files.
- * Documents still processing or being reviewed are skipped with a reason. Review audit entries are kept by the server.
- */
-export async function deleteDocuments(documentIds: string[]): Promise<DeleteResult> {
-  const result = await requestJson<DeleteResult>(API_ENDPOINTS.documents.deleteMany, { method: 'POST', body: JSON.stringify({ documentIds }) });
-  const outcome = { deleted: result?.deleted ?? [], skipped: result?.skipped ?? [], filesNotRemoved: result?.filesNotRemoved ?? [] };
-  if (outcome.deleted.length > 0) notifyDocumentRepositoryChanged();
-  return outcome;
-}
-
-/** "Export Data" formats: the document's data shaped like its schema, without any destination field mapping. */
-export type DocumentExportFormat = 'json' | 'xml' | 'csv' | 'xlsx';
-
-/** Downloads the document's data in one format (GET documents/{id}/export/{format}). */
-async function exportDocumentData(documentId: string, format: DocumentExportFormat, fallbackBaseName: string): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch(buildApiUrl(`/api/v1/documents/${documentId}/export/${format}`), { headers: authorizationHeader() });
-  } catch (err) {
-    throw new Error(err instanceof Error ? err.message : 'Export request failed');
-  }
-  if (response.status === 404) throw new Error('This document has no data to export yet.');
-  if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
-  const fileName = filenameFromDisposition(response.headers.get('Content-Disposition')) ?? `${fallbackBaseName}.${format}`;
-  const objectUrl = URL.createObjectURL(await response.blob());
-  try {
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = fileName;
-    link.rel = 'noopener';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
-export const RepositoryApi = { downloadDocument, exportDocumentData, completeDocument, requestReview };
+export const RepositoryApi = { downloadDocument, completeDocument, requestReview };

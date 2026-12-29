@@ -105,8 +105,6 @@ export type RepositoryInboxDocument = Omit<RepositoryDocument, 'confidence'> & {
   schemaName: string;
   schemaVersion: string;
   assignedReviewer: string;
-  /** Review state when the server reports it (Needs Review / In Review); never replaces documentStatus. */
-  reviewStatus?: string | null;
 };
 
 export type RepositoryInboxMetrics = {
@@ -124,32 +122,11 @@ export type RepositoryInboxMetrics = {
   exportSummary?: Record<'Queued' | 'Exporting' | 'Exported' | 'ExportFailed', number>;
 };
 
-/** Choices for the Type, Schema and Source filters: every value present in the loaded documents, before any filter. */
-export type RepositoryFilterOptions = {
-  documentTypes: string[];
-  schemaNames: string[];
-  /** Raw source values as the server stores them (e.g. "bold-idp-web"); shown with sourceLabel(). */
-  sources: string[];
-};
-
-/** How a completed document was approved. The server decides autoApproved (S-012); every other completed document was approved by a reviewer. */
-export type ApprovalFilter = 'all' | 'auto' | 'reviewed';
-export function approvalOf(row: Pick<RepositoryInboxDocument, 'repositoryStatus' | 'autoApproved'>): Exclude<ApprovalFilter, 'all'> | null {
-  if (row.repositoryStatus !== 'Completed') return null;
-  return row.autoApproved ? 'auto' : 'reviewed';
-}
-
 export type RepositoryInboxViewModel = {
   items: RepositoryInboxDocument[];
-  /** Every document that matches the filters, on all pages (Export list). */
-  matchingItems?: RepositoryInboxDocument[];
-  /** Completed documents by how they were approved, over all pages and before the Approved by filter itself. */
-  approvalCounts?: Record<ApprovalFilter, number>;
   totalItems: number;
   page: number;
   pageSize: number;
   pageCount: number;
   metrics: RepositoryInboxMetrics;
-  /** Absent on view models built before the filters existed (e.g. the loading fallback). */
-  filterOptions?: RepositoryFilterOptions;
 };

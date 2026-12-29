@@ -26,7 +26,6 @@ export const reviewApiUrl = {
   draft: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/draft`),
   approve: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/approve`),
   reject: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/reject`),
-  schema: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/schema`),
   assign: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/assign`),
   reassign: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/reassign`),
   audit: (id: string) => buildApiUrl(`/api/v1/reviews/${id}/audit`),
@@ -91,6 +90,7 @@ export const reviewApiHandlers = [
       rejectedBy: 'u1000000-0000-0000-0000-000000000001',
       rejectedAt: new Date().toISOString(),
       reason: (request.headers.get('x-test-reason') ?? 'Rejected by reviewer'),
+      requiresReExtraction: false,
     }),
   ),
 

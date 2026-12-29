@@ -8,7 +8,7 @@ import authReducer from '@/store/authSlice';
 import tenantReducer from '@/store/tenantSlice';
 
 vi.mock('@/services/auth.service', () => ({
-  signIn: vi.fn().mockRejectedValue(new Error('Email or password is incorrect.')),
+  loginWithMockCredentials: vi.fn().mockRejectedValue(new Error('Invalid mock credentials')),
 }));
 vi.mock('@/app/providers/LocalizationProvider', () => ({
   useLocalization: () => ({ t: (key: string) => key, messages: new Proxy({}, { get: (_t, key) => String(key) }) }),
@@ -17,20 +17,10 @@ vi.mock('@/app/providers/LocalizationProvider', () => ({
 import { LoginPage } from './LoginPage';
 
 describe('login error feedback', () => {
-  it('pre-fills the development administrator in dev builds', () => {
-    const store = configureStore({ reducer: { auth: authReducer, tenant: tenantReducer } });
-    render(<Provider store={store}><MemoryRouter><LoginPage /></MemoryRouter></Provider>);
-    expect(screen.getByLabelText('Email')).toHaveValue('john@bold-idp.local');
-    expect(screen.getByLabelText('Password')).toHaveValue('demo1234');
-    expect(screen.getByRole('link', { name: 'Forgot Password?' })).toHaveAttribute('href', '/forgot-password');
-  });
-
   it('announces a failed sign-in as an alert', async () => {
     const store = configureStore({ reducer: { auth: authReducer, tenant: tenantReducer } });
     render(<Provider store={store}><MemoryRouter><LoginPage /></MemoryRouter></Provider>);
-    await userEvent.clear(screen.getByLabelText('Password'));
-    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
     await userEvent.click(screen.getByRole('button', { name: /./ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid mock credentials');
   });
 });

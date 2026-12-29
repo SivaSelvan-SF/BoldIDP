@@ -61,7 +61,7 @@ describe('P1: review API host strategy (no 404 class)', () => {
     await expect(assignReview(reviewId, { reviewerId: 'u', rowVersion: 'AAAA' })).resolves.toMatchObject({ status: 200 });
     await expect(saveReviewDraft(reviewId, { modifiedFields: [], rowVersion: 'AAAA', correlationId: 'c' })).resolves.toMatchObject({ status: 200 });
     await expect(approveReview(reviewId, { rowVersion: 'AAAA', correlationId: 'c' })).resolves.toMatchObject({ status: 200 });
-    await expect(rejectReview(reviewId, { reason: 'r', notes: 'n', rowVersion: 'AAAA', correlationId: 'c' })).resolves.toMatchObject({ status: 200 });
+    await expect(rejectReview(reviewId, { reason: 'r', notes: 'n', requiresReExtraction: false, rowVersion: 'AAAA', correlationId: 'c' })).resolves.toMatchObject({ status: 200 });
   });
 });
 
@@ -79,7 +79,7 @@ describe('P6: queue modernization surface', () => {
     expect(QUEUE_LOADING_STATE.skeletonTable).toBe(true);
   });
 
-  it('queue page renders the status filters with labels and back navigation', async () => {
+  it('queue page renders five stat cards with labels and back navigation', async () => {
     const s = makeStore();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -96,8 +96,7 @@ describe('P6: queue modernization surface', () => {
     );
     // Five KPI cards (tablist since HARDENING-02; labels on tab elements).
     const cards = await screen.findByRole('tablist', { name: 'Filter by review status' });
-    // Since 2026-12: three filters (Needs Review, In Review, All); Completed, Rejected and My Work were removed.
-    for (const label of ['Needs Review', 'In Review', 'All']) {
+    for (const label of ['Needs Review', 'In Review', 'Completed', 'Rejected', 'My Work']) {
       expect(cards.textContent).toContain(label);
     }
     // H03: header subtitle kept; Back To Repository REMOVED (duplicate of left nav).

@@ -1,15 +1,13 @@
-import { Navigate, useLocation } from 'react-router-dom';
-import { AppRoutes } from '@/app/routing/RouteConstants';
+import { UnderDevelopment } from '@/shared/components/UnderDevelopment';
 
-/**
- * Monitor is now part of Analytics (Live health, Transactions and Errors tabs). Old /monitor links and bookmarks land on the
- * same tab with the same filters: /monitor -> /analytics?tab=health, /monitor?tab=transactions&stage=Extract ->
- * /analytics?tab=transactions&stage=Extract.
- */
+// The sample layout is kept in MonitorPreview.tsx (mock data). Render it here again once monitoring is backed by real data.
 export function MonitorPage() {
-  const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const tab = params.get('tab');
-  if (!tab || tab === 'overview') params.set('tab', 'health');
-  return <Navigate to={`${AppRoutes.analytics}?${params.toString()}`} replace />;
+  return (
+    <UnderDevelopment
+      title="Monitor"
+      subtitle="Live health of every document type and transaction."
+      feature="Monitoring is"
+      upcoming="Live processing health"
+    />
+  );
 }

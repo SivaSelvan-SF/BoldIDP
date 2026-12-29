@@ -2,24 +2,15 @@ import { schemaPackageEndpoints } from '../api/schemaPackageEndpoints';
 import { schemaRequest } from '../api/schemaHttpClient';
 import type { PackageImportResponse, PackageImportValidationResult } from '../catalog/models';
 
-type ServerIssue = { code?: string; message?: string; target?: string };
-type ServerPreview = { documentType?: string; schemaName?: string; packageVersion?: string; schemaVersion?: string; fieldCount?: number; ruleCount?: number };
+type ServerIssue = { code?: string; message?: string };
 type ServerValidation = {
-  isValid?: boolean;
   errors?: ServerIssue[];
   warnings?: ServerIssue[];
-  conflicts?: Array<string | ServerIssue>;
-  package?: ServerPreview | null;
+  conflicts?: ServerIssue[];
+  preview?: { packageVersion?: string; schemaVersion?: string; fieldCount?: number; mappingCount?: number };
 };
-type ServerSummary = { id?: string; schemaName?: string; documentType?: string; source?: string; status?: string; packageVersion?: string; schemaVersion?: string; fieldCount?: number };
-type ServerImport = { package?: { summary?: ServerSummary; mappings?: unknown[] }; warnings?: ServerIssue[] };
 
-// Messages are shown to the user. Schema.md: implementation file names (the server's `target`) and internal codes are left out.
-// The server reports one issue per file, so the same message can arrive several times (for example a document type problem in
-// both package.json and schema.json). Without the file names those lines read identically, so each message is listed once.
-const unique = (messages: string[]) => [...new Set(messages)].map((message) => ({ message }));
-const toIssues = (items?: ServerIssue[]) => unique((items ?? []).map((item) => item.message?.trim() || 'Unknown issue'));
-const toConflicts = (items?: Array<string | ServerIssue>) => unique((items ?? []).map((item) => (typeof item === 'string' ? item : item.message)?.trim() || 'Unknown conflict'));
+const toIssues = (items?: ServerIssue[]) => (items ?? []).map((item) => ({ message: item.code ? `${item.code}: ${item.message ?? ''}`.trim() : (item.message ?? 'Unknown issue') }));
 
 function uploadForm(file: File) {
   const form = new FormData();
@@ -27,48 +18,23 @@ function uploadForm(file: File) {
   return form;
 }
 
-export type PackageImportPreview = PackageImportValidationResult & {
-  isValid: boolean;
-  schemaName: string;
-  documentType: string;
-  packageVersion: string;
-  schemaVersion: string;
-  ruleCount: number;
-};
+export type PackageImportPreview = PackageImportValidationResult & { packageVersion: string; schemaVersion: string };
 
-/** Advisory check. The server imports nothing here; it reports errors, warnings, name conflicts and what would be created. */
+/** Advisory check. The server imports nothing here; it reports coded errors, warnings, name conflicts and a preview. */
 export async function validateSchemaPackageImport(file: File): Promise<PackageImportPreview> {
   const result = await schemaRequest<ServerValidation>(schemaPackageEndpoints.importValidate, { method: 'POST', body: uploadForm(file) });
-  const preview = result.package ?? {};
   return {
-    isValid: Boolean(result.isValid),
     errors: toIssues(result.errors),
     warnings: toIssues(result.warnings),
-    conflicts: toConflicts(result.conflicts),
-    schemaName: preview.schemaName ?? '',
-    documentType: preview.documentType ?? '',
-    fieldCount: preview.fieldCount ?? 0,
-    ruleCount: preview.ruleCount ?? 0,
-    mappingCount: 0,
-    packageVersion: preview.packageVersion ?? '',
-    schemaVersion: preview.schemaVersion ?? '',
+    conflicts: toIssues(result.conflicts),
+    fieldCount: result.preview?.fieldCount ?? 0,
+    mappingCount: result.preview?.mappingCount ?? 0,
+    packageVersion: result.preview?.packageVersion ?? '',
+    schemaVersion: result.preview?.schemaVersion ?? '',
   };
 }
 
-/** The server validates again and creates the schema under a new id with the Imported source. */
-export async function importSchemaPackage(file: File): Promise<PackageImportResponse> {
-  const result = await schemaRequest<ServerImport>(schemaPackageEndpoints.import, { method: 'POST', body: uploadForm(file) });
-  const summary = result.package?.summary ?? {};
-  const packageId = summary.id ?? '';
-  return {
-    packageId,
-    packageName: summary.schemaName ?? '',
-    packageSource: 'Imported',
-    packageVersion: summary.packageVersion ?? '',
-    schemaVersion: summary.schemaVersion ?? '',
-    fileName: file.name,
-    status: summary.status === 'Enabled' ? 'Enabled' : 'Disabled',
-    workspaceRoute: packageId ? `/admin/schemas/${encodeURIComponent(packageId)}` : '',
-    validation: { errors: [], warnings: toIssues(result.warnings), fieldCount: summary.fieldCount ?? 0, mappingCount: result.package?.mappings?.length ?? 0 },
-  };
+/** The server validates again on import. The package arrives Imported and Disabled under a new id. */
+export function importSchemaPackage(file: File): Promise<PackageImportResponse> {
+  return schemaRequest<PackageImportResponse>(schemaPackageEndpoints.import, { method: 'POST', body: uploadForm(file) });
 }

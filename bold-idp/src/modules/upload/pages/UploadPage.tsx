@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { UploaderComponent, type SelectedEventArgs } from '@syncfusion/ej2-react-inputs';
 import { ProgressBarComponent } from '@syncfusion/ej2-react-progressbar';
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
@@ -6,188 +6,269 @@ import { MessageComponent } from '@syncfusion/ej2-react-notifications';
 import { useNavigate } from 'react-router-dom';
 
 import { AppRoutes } from '@/app/routing/RouteConstants';
-import { refreshRepositoryAfterUpload, uploadDocument, validateUploadFile } from '@/services/upload.service';
+import { refreshRepositoryAfterUpload, uploadDocument, validateUploadFile, type UploadProgressSnapshot } from '@/services/upload.service';
+import { toLifecycleState } from '@/models/LifecycleState';
+import { UploadSuccessCard } from '@/shared/components/lifecycle';
 import { buildDocumentWorkspaceRoute } from '@/modules/document-repository/routes';
 import { consumeQueuedUploadFile, queueRepositoryFocusDocumentId } from '@/services/uploadIntent.service';
 
-export const MAX_BATCH_FILES = 20;
-const CONCURRENCY = 3;
-
-type ItemStatus = 'Ready' | 'Invalid' | 'Uploading' | 'Processing' | 'Failed';
-
-type UploadItem = {
-  key: string;
-  file: File;
-  status: ItemStatus;
-  message?: string;
-  documentId?: string;
-};
-
-let itemCounter = 0;
-
-function toItem(file: File): UploadItem {
-  const error = validateUploadFile(file);
-  itemCounter += 1;
-  return { key: `${itemCounter}-${file.name}`, file, status: error ? 'Invalid' : 'Ready', message: error ?? undefined };
+export enum UploadState {
+  Ready = 'Ready',
+  Uploading = 'Uploading',
+  Success = 'Success',
+  Failed = 'Failed',
 }
+
+const emptyProgress: UploadProgressSnapshot = {
+  uploadId: '',
+  progressPercent: 0,
+  bytesSent: 0,
+  totalBytes: 0,
+  currentPhase: 'validating',
+  statusLabel: 'Validating',
+  retryable: false,
+};
 
 export function UploadPage() {
   const navigate = useNavigate();
-  const [items, setItems] = useState<UploadItem[]>([]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const [limitMessage, setLimitMessage] = useState<string | null>(null);
-  const itemsRef = useRef<UploadItem[]>([]);
-  itemsRef.current = items;
-
-  const patch = (key: string, change: Partial<UploadItem>) =>
-    setItems((current) => current.map((item) => (item.key === key ? { ...item, ...change } : item)));
-
-  const addFiles = (files: File[]) => {
-    if (files.length === 0 || busy) return;
-    const room = MAX_BATCH_FILES - itemsRef.current.length;
-    setLimitMessage(files.length > room ? `You can upload up to ${MAX_BATCH_FILES} files at a time. ${files.length - Math.max(room, 0)} file(s) were not added.` : null);
-    setFinished(false);
-    setItems((current) => [...current, ...files.slice(0, Math.max(room, 0)).map(toItem)]);
-  };
+  const [notes, setNotes] = useState('');
+  const [documentTypeHint, setDocumentTypeHint] = useState('');
+  const [status, setStatus] = useState<UploadState>(UploadState.Ready);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [uploadSummary, setUploadSummary] = useState<{ documentId: string; name: string; status: string; stage?: string; progress?: number; submittedAt: string } | null>(null);
+  const [progress, setProgress] = useState<UploadProgressSnapshot>(emptyProgress);
 
   useEffect(() => {
     const queuedFile = consumeQueuedUploadFile();
-    if (queuedFile) addFiles([queuedFile]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (queuedFile) {
+      setSelectedFile(queuedFile);
+      resetUploadState();
+    }
   }, []);
 
-  const removeItem = (key: string) => setItems((current) => current.filter((item) => item.key !== key));
+  const validationMessage = useMemo(() => (selectedFile ? validateUploadFile(selectedFile) : null), [selectedFile]);
 
-  const startOver = () => {
-    setItems([]);
-    setFinished(false);
-    setLimitMessage(null);
+  const resetUploadState = () => {
+    setStatus(UploadState.Ready);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setUploadSummary(null);
+    setProgress(emptyProgress);
   };
 
-  /** Uploads one file; true when it was accepted. */
-  const uploadOne = async (item: UploadItem): Promise<boolean> => {
-    patch(item.key, { status: 'Uploading', message: undefined });
-    try {
-      const result = await uploadDocument({ file: item.file, sourceChannel: 'web' });
-      patch(item.key, { status: 'Processing', documentId: result.document.documentId, message: 'Uploaded. Processing in the background; it moves to review when ready.' });
-      return true;
-    } catch (error) {
-      patch(item.key, { status: 'Failed', message: error instanceof Error ? error.message : 'Upload failed.' });
-      return false;
-    }
+  const handleFile = (file?: File | null) => {
+    if (!file) return;
+    setSelectedFile(file);
+    resetUploadState();
+  };
+
+  const uploadAnother = () => {
+    setSelectedFile(null);
+    setNotes('');
+    setDocumentTypeHint('');
+    resetUploadState();
   };
 
   const handleSubmit = async () => {
-    if (busy) return;
-    const queue = itemsRef.current.filter((item) => item.status === 'Ready' || item.status === 'Failed');
-    if (queue.length === 0) return;
-    setBusy(true);
-    setFinished(false);
-    let next = 0;
-    let failures = 0;
-    const worker = async () => {
-      while (next < queue.length) {
-        const item = queue[next];
-        next += 1;
-        if (!(await uploadOne(item))) failures += 1;
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
-    await refreshRepositoryAfterUpload();
-    const firstId = itemsRef.current.find((item) => item.documentId)?.documentId;
-    if (firstId) queueRepositoryFocusDocumentId(firstId);
-    setBusy(false);
-    // Every file in the batch uploaded: go to the Documents tab, where the queued document is focused. With any failure the
-    // person stays here to retry, with the summary and Go to Repository / Upload More as before.
-    if (failures === 0) {
-      navigate(AppRoutes.documentsRepository);
+    if (status === UploadState.Uploading) return;
+    if (!selectedFile) {
+      setErrorMessage('Choose a file before uploading.');
+      setStatus(UploadState.Failed);
       return;
     }
-    setFinished(true);
+
+    const validationError = validateUploadFile(selectedFile);
+    if (validationError) {
+      setErrorMessage(validationError);
+      setStatus(UploadState.Failed);
+      return;
+    }
+
+    setStatus(UploadState.Uploading);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setProgress({
+      ...emptyProgress,
+      statusLabel: 'Validating',
+    });
+
+    let animation: number | undefined;
+
+    try {
+      setProgress({
+        uploadId: `upl_${Date.now()}`,
+        progressPercent: 10,
+        bytesSent: Math.round(selectedFile.size * 0.1),
+        totalBytes: selectedFile.size,
+        currentPhase: 'validating',
+        statusLabel: 'Validating',
+        retryable: false,
+      });
+
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+      setProgress((current) => ({ ...current, progressPercent: 35, currentPhase: 'uploading', statusLabel: 'Uploading' }));
+
+      const uploadPromise = uploadDocument({
+        file: selectedFile,
+        notes,
+        documentTypeHint: documentTypeHint.trim() || undefined,
+        sourceChannel: 'web',
+      });
+
+      animation = window.setInterval(() => {
+        setProgress((current) => {
+          if (current.progressPercent >= 88) {
+            return current;
+          }
+
+          const nextPercent = Math.min(88, current.progressPercent + 9);
+          return {
+            ...current,
+            progressPercent: nextPercent,
+            bytesSent: Math.round((selectedFile.size * nextPercent) / 100),
+            currentPhase: 'uploading',
+            statusLabel: 'Uploading',
+          };
+        });
+      }, 220);
+
+      const result = await uploadPromise;
+      window.clearInterval(animation);
+
+      setProgress({
+        uploadId: result.uploadId,
+        progressPercent: 100,
+        bytesSent: selectedFile.size,
+        totalBytes: selectedFile.size,
+        currentPhase: result.status === 'processing' ? 'processing' : 'completed',
+        statusLabel: result.status === 'processing' ? 'Processing' : 'Completed',
+        retryable: false,
+      });
+
+      await refreshRepositoryAfterUpload();
+      setStatus(UploadState.Success);
+      setSuccessMessage('Document uploaded successfully. Processing started in the background.');
+      setUploadSummary({
+        documentId: result.document.documentId,
+        name: result.document.displayFileName ?? result.document.fileName ?? '',
+        status: result.document.documentStatus ?? result.document.status,
+        stage: result.currentStage ?? result.document.currentStage,
+        progress: result.progress ?? result.document.progress,
+        submittedAt: new Date().toISOString(),
+      });
+      queueRepositoryFocusDocumentId(result.document.documentId);
+    } catch (error) {
+      setStatus(UploadState.Failed);
+      setProgress((current) => ({ ...current, currentPhase: 'failed', statusLabel: 'Failed', retryable: true }));
+      setErrorMessage(error instanceof Error ? error.message : 'Upload failed.');
+    } finally {
+      if (animation) {
+        window.clearInterval(animation);
+      }
+    }
   };
 
-  const uploaded = items.filter((item) => item.status === 'Processing').length;
-  const failed = items.filter((item) => item.status === 'Failed').length;
-  const pending = items.filter((item) => item.status === 'Ready' || item.status === 'Failed').length;
+  const fileLabel = selectedFile?.name ?? 'document';
+  const busy = status === UploadState.Uploading;
 
   return (
     <div className="upload-page">
-      <section className="e-card upload-card upload-card--fade" aria-label="Upload documents">
-        <header className="upload-header">
-          <h1>Upload Documents</h1>
-          <p>Submit files for extraction, classification, validation and review.</p>
-          <dl className="upload-header__meta">
-            <div><dt>Supported Formats</dt><dd>PDF · JPG · PNG</dd></div>
-            <div><dt>Maximum File Size</dt><dd>50 MB each</dd></div>
-            <div><dt>Files per Upload</dt><dd>Up to {MAX_BATCH_FILES}</dd></div>
-          </dl>
-        </header>
-        <MessageComponent severity="Info" variant="Outlined" cssClass="upload-banner" showCloseIcon={false}>
-          Documents uploaded here enter the processing pipeline automatically and may appear in Review Queue if manual verification is required.
-        </MessageComponent>
-
-        {finished ? (
-          <div className="upload-batch-summary" role="status" aria-live="polite">
-            <b>{uploaded} of {items.length} file(s) uploaded.</b>{' '}
-            {failed > 0 ? <span className="upload-validation">{failed} failed; retry them below.</span> : 'Processing has started in the background.'}
-            <div className="row">
-              <ButtonComponent cssClass="e-primary" onClick={() => navigate(AppRoutes.documentsRepository)}>Go to Repository</ButtonComponent>
-              <ButtonComponent cssClass="e-outline" onClick={startOver}>Upload More</ButtonComponent>
+      {status === UploadState.Success && uploadSummary ? (
+        <UploadSuccessCard
+          documentId={uploadSummary.documentId}
+          name={uploadSummary.name}
+          state={toLifecycleState(uploadSummary.status, uploadSummary.stage)}
+          submittedAt={uploadSummary.submittedAt}
+          onViewDocument={() => navigate(buildDocumentWorkspaceRoute(uploadSummary.documentId))}
+          onGoToRepository={() => navigate(`${AppRoutes.documentsRepository}?highlight=${encodeURIComponent(uploadSummary.documentId)}`)}
+          onUploadAnother={uploadAnother}
+        />
+      ) : status === UploadState.Uploading ? (
+        <section className="e-card upload-card upload-card--fade" role="status" aria-live="polite" aria-label="Uploading document">
+          <div className="e-card-content">
+            <h2>Uploading Document</h2>
+            <p className="upload-filename">{fileLabel}</p>
+            <ProgressBarComponent
+              type="Linear"
+              height="20"
+              value={Math.round(progress.progressPercent)}
+              trackThickness={12}
+              progressThickness={12}
+              animation={{ enable: true, duration: 300 }}
+              aria-label="Upload progress"
+            />
+            <p className="muted">{progress.statusLabel} · {Math.round(progress.progressPercent)}% — please wait...</p>
+          </div>
+        </section>
+      ) : status === UploadState.Failed ? (
+        <section className="e-card upload-card upload-card--fade upload-failed-card" role="alert" aria-label="Upload failed">
+          <div className="e-card-content">
+            <h2>⚠ Upload Failed</h2>
+            <dl className="upload-success__facts">
+              <div><dt>File</dt><dd>{fileLabel}</dd></div>
+              <div><dt>Reason</dt><dd>{errorMessage ?? 'Unable to upload document.'}</dd></div>
+            </dl>
+            <footer className="upload-footer">
+              <ButtonComponent cssClass="e-primary" disabled={!selectedFile || Boolean(validationMessage)} onClick={handleSubmit}>Try Again</ButtonComponent>
+              <ButtonComponent cssClass="e-outline" onClick={() => setStatus(UploadState.Ready)}>Choose Another File</ButtonComponent>
+            </footer>
+          </div>
+        </section>
+      ) : (
+        <section className="e-card upload-card upload-card--fade" aria-label="Upload documents">
+          <header className="upload-header">
+            <h1>Upload Documents</h1>
+            <p>Submit files for extraction, classification, validation and review.</p>
+            <dl className="upload-header__meta">
+              <div><dt>Supported Formats</dt><dd>PDF · JPG · PNG</dd></div>
+              <div><dt>Maximum File Size</dt><dd>50 MB</dd></div>
+            </dl>
+          </header>
+          <MessageComponent severity="Info" variant="Outlined" cssClass="upload-banner" showCloseIcon={false}>
+            Documents uploaded here enter the processing pipeline automatically and may appear in Review Queue if manual verification is required.
+          </MessageComponent>
+          <div className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
+            onDragEnter={() => setIsDragging(true)}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={() => setIsDragging(false)}>
+            <span className="upload-dropzone__icon" aria-hidden="true">📄</span>
+            <strong>Drag &amp; Drop Files</strong>
+            <span className="muted">PDF, JPG, PNG</span>
+            <span className="upload-dropzone__or">OR</span>
+            <UploaderComponent
+              id="upload-page-uploader"
+              multiple={false}
+              autoUpload={false}
+              showFileList={false}
+              dropArea=".upload-dropzone"
+              buttons={{ browse: 'Browse Files' }}
+              allowedExtensions=".pdf,.jpg,.jpeg,.png"
+              selected={(args: SelectedEventArgs) => handleFile(args.filesData?.[0]?.rawFile as File | undefined)}
+            />
+            <div className="upload-selected" aria-live="polite">
+              {selectedFile ? <>Selected file: <b>{selectedFile.name}</b></> : 'No file selected'}
+              {validationMessage ? <span className="upload-validation" role="alert"> {validationMessage}</span> : null}
             </div>
           </div>
-        ) : null}
-
-        <div className={`upload-dropzone${isDragging ? ' is-dragging' : ''}`}
-          onDragEnter={() => setIsDragging(true)}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={() => setIsDragging(false)}>
-          <span className="upload-dropzone__icon" aria-hidden="true">📄</span>
-          <strong>Drag &amp; Drop Files</strong>
-          <span className="muted">PDF, JPG, PNG · up to {MAX_BATCH_FILES} files</span>
-          <span className="upload-dropzone__or">or</span>
-          <UploaderComponent
-            id="upload-page-uploader"
-            multiple
-            autoUpload={false}
-            showFileList={false}
-            dropArea=".upload-dropzone"
-            buttons={{ browse: 'Browse Files' }}
-            allowedExtensions=".pdf,.jpg,.jpeg,.png"
-            selected={(args: SelectedEventArgs) => addFiles((args.filesData ?? []).map((f) => f.rawFile as File).filter(Boolean))}
-          />
-          <div className="upload-selected" aria-live="polite">
-            {items.length === 0 ? 'No files selected' : `${items.length} of ${MAX_BATCH_FILES} files selected`}
-            {limitMessage ? <span className="upload-validation" role="alert"> {limitMessage}</span> : null}
-          </div>
-        </div>
-
-        {items.length > 0 ? (
-          <ul className="upload-file-list" aria-label="Selected files">
-            {items.map((item) => (
-              <li key={item.key} className={`upload-file upload-file--${item.status.toLowerCase()}`}>
-                <div className="upload-file__main">
-                  <span className="upload-file__name">{item.file.name}</span>
-                  {item.message ? <small className={item.status === 'Failed' || item.status === 'Invalid' ? 'upload-validation' : 'muted'}>{item.message}</small> : null}
-                </div>
-                <span className="upload-file__status">{item.status}</span>
-                {item.documentId ? (
-                  <ButtonComponent type="button" cssClass="secondary-button" onClick={() => navigate(buildDocumentWorkspaceRoute(item.documentId as string))}>View</ButtonComponent>
-                ) : (
-                  <ButtonComponent type="button" cssClass="secondary-button" aria-label={`Remove ${item.file.name}`} disabled={busy} onClick={() => removeItem(item.key)}>Remove</ButtonComponent>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <footer className="upload-footer">
-          <ButtonComponent cssClass="e-primary e-large" disabled={busy || pending === 0} onClick={handleSubmit}>
-            {busy ? 'Uploading…' : failed > 0 && pending === failed ? `Retry ${failed} Failed` : `Upload ${pending || ''} Document${pending === 1 ? '' : 's'}`.replace('  ', ' ')}
-          </ButtonComponent>
-        </footer>
-      </section>
+          <section className="upload-info" aria-label="Document information">
+            <h2>Document Information</h2>
+            <div className="upload-fields">
+              <label>Document Type
+                <input type="text" value={documentTypeHint} placeholder="e.g. Invoice" disabled={busy} onChange={(e) => setDocumentTypeHint(e.target.value)} />
+              </label>
+              <label>Notes
+                <input type="text" value={notes} placeholder="Optional notes" disabled={busy} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+            </div>
+          </section>
+          <footer className="upload-footer">
+            <ButtonComponent cssClass="e-primary e-large" disabled={!selectedFile || Boolean(validationMessage)} onClick={handleSubmit}>Upload Document</ButtonComponent>
+          </footer>
+        </section>
+      )}
     </div>
   );
 }

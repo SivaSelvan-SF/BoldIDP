@@ -185,6 +185,8 @@ describe('Level 2 Feature validation: WP-CS004R-05..07 (queue + workspace + lock
     const banner = render(
       <ReviewLockBanner
         banner={{ mode: 'conflict', lockedByName: 'Reviewer Two', expiresAt: '14:00' }}
+        onRetry={() => {}}
+        onReturnToQueue={() => {}}
         onRefresh={() => {}}
       />,
     );

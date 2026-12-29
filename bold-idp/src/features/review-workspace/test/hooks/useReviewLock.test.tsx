@@ -140,22 +140,19 @@ describe('ReviewLockBanner (WP-CS004R-07)', () => {
     const ownerRender = render(
       <ReviewLockBanner banner={{ mode: 'owner', lockedByName: 'you', expiresAt: '14:05' }} />,
     );
-    expect(ownerRender.container.textContent).toContain('Locked by You');
-    expect(ownerRender.container.textContent).not.toContain('expires');
+    expect(ownerRender.container.textContent).toContain('Locked by you · expires 14:05');
     ownerRender.unmount();
 
     const conflictRender = render(
       <ReviewLockBanner
         banner={{ mode: 'conflict', lockedByName: 'another reviewer', expiresAt: '14:05' }}
+        onRetry={() => {}}
+        onReturnToQueue={() => {}}
         onRefresh={() => {}}
-        onReleaseLock={() => {}}
       />,
     );
     expect(screen.getByRole('alert').textContent).toContain('another reviewer');
-    expect(screen.getByText('Refresh')).toBeInTheDocument();
-    expect(screen.getByText('Release Review Lock')).toBeInTheDocument();
-    expect(screen.queryByText('Return To Queue')).toBeNull();
-    expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.getByText('Return To Queue')).toBeInTheDocument();
     conflictRender.unmount();
 
     const readOnlyRender = render(

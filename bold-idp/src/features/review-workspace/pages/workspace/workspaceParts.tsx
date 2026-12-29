@@ -5,7 +5,6 @@ import { ConfidenceBadge } from '../../components/ConfidenceIndicator';
 import { AppPage } from '@/shared/components/Shell';
 import { Badge } from '@/shared/components/SyncfusionWrappers';
 import { EmptyState } from '@/shared/components/StateViews';
-import { humanizeStatus } from '@/modules/processing-status/humanize';
 import type { ReviewWorkspaceExtractionFieldDto } from '../../models';
 import { formatBusinessFieldName, formatConfidenceLabel, formatFieldValue } from './workspaceHelpers';
 
@@ -71,7 +70,7 @@ export function ReviewFieldCard({
       <div className="review-station__field-card-head">
         <div className="review-station__field-copy">
           <span className="review-station__field-label">{fieldLabel}</span>
-          <span className="review-station__field-meta">Source Page {field.pageNumber}</span>
+          <span className="review-station__field-meta">Source page {field.pageNumber}</span>
         </div>
         <ConfidenceBadge value={field.confidence} label={`${field.fieldName} confidence`} />
       </div>
@@ -87,7 +86,7 @@ export function ReviewFieldCard({
 
 export function SelectedFieldDetails({ field, accentColor }: { field: ReviewWorkspaceExtractionFieldDto | null; accentColor?: string; }) {
   if (!field) {
-    return <EmptyState title="No Field Selected" description="Select a business field to review its value and source highlight." />;
+    return <EmptyState title="No field selected" description="Select a business field to review its value and source highlight." />;
   }
 
   const fieldLabel = formatBusinessFieldName(field.fieldName);
@@ -96,10 +95,10 @@ export function SelectedFieldDetails({ field, accentColor }: { field: ReviewWork
     <section className="review-station__selected-field" aria-label="Selected field details" style={accentColor ? { borderColor: accentColor } : undefined}>
       <div className="review-station__details-header">
         <div>
-          <div className="review-station__pane-title">Field Details</div>
+          <div className="review-station__pane-title">Field details</div>
           <h2>{fieldLabel}</h2>
         </div>
-        <Badge tone={field.locationMetadata ? 'success' : 'warning'}>{field.locationMetadata ? 'Annotation Ready' : 'Annotation Unavailable'}</Badge>
+        <Badge tone={field.locationMetadata ? 'success' : 'warning'}>{field.locationMetadata ? 'Annotation ready' : 'Annotation unavailable'}</Badge>
       </div>
 
       <dl className="review-station__selected-grid">
@@ -112,12 +111,12 @@ export function SelectedFieldDetails({ field, accentColor }: { field: ReviewWork
           <dd>{formatFieldValue(field.fieldValue)}</dd>
         </div>
         <div>
-          <dt>Source Page</dt>
+          <dt>Source page</dt>
           <dd>{field.pageNumber}</dd>
         </div>
         <div>
-          <dt>Validation Status</dt>
-          <dd>{humanizeStatus(field.validationStatus)}</dd>
+          <dt>Validation status</dt>
+          <dd>{field.validationStatus}</dd>
         </div>
       </dl>
 
@@ -131,8 +130,8 @@ export function ReviewMobileTabs({ viewer, extraction }: { viewer: React.ReactNo
     <div className="review-station__mobile-tabs panel">
       <TabComponent heightAdjustMode="Auto">
         <TabItemsDirective>
-          <TabItemDirective header={{ text: 'Viewer' }} content={() => viewer} />
-          <TabItemDirective header={{ text: 'Extracted Fields' }} content={() => extraction} />
+          <TabItemDirective header={{ text: 'Viewer' }} content={viewer} />
+          <TabItemDirective header={{ text: 'Extracted Fields' }} content={extraction} />
         </TabItemsDirective>
       </TabComponent>
     </div>

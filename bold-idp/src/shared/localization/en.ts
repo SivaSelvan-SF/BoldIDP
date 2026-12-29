@@ -1,8 +1,8 @@
 export const en = {
   appTitle: 'Bold IDP',
-  loginTitle: 'Sign In to Bold IDP',
-  loginSubtitle: 'Sign in with your work email and password.',
-  loginButton: 'Sign In',
+  loginTitle: 'Sign in to Bold IDP',
+  loginSubtitle: 'Use mock credentials for the project scaffold.',
+  loginButton: 'Sign in',
   logoutButton: 'Sign out',
   dashboardTitle: 'Dashboard',
   uploadTitle: 'Upload',

@@ -11,7 +11,7 @@ const presentation: Record<
   ReviewRequired: { label: 'Review Required', icon: '🟡', toneClass: 'lifecycle-status-badge--warning' },
   Approved: { label: 'Completed', icon: '✔', toneClass: 'lifecycle-status-badge--success' }, // legacy value, V1 shows Completed
   Completed: { label: 'Completed', icon: '🟢', toneClass: 'lifecycle-status-badge--success' },
-  InReview: { label: 'In Review', icon: '🟣', toneClass: 'lifecycle-status-badge--brand' },
+  InReview: { label: 'In Review', icon: '🟦', toneClass: 'lifecycle-status-badge--brand' },
   Rejected: { label: 'Rejected', icon: '🔴', toneClass: 'lifecycle-status-badge--danger' },
   Failed: { label: 'Failed', icon: '🔴', toneClass: 'lifecycle-status-badge--danger' },
 };

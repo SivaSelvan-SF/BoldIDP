@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@syncfusion/ej2-react-splitbuttons', () => ({
-  SplitButtonComponent: ({ content, items, click, select, disabled }: { disabled?: boolean; content?: string; items?: { id: string; text: string; disabled?: boolean }[]; click?: () => void; select?: (a: { item: { id: string } }) => void }) => (
-    <div><button type="button" disabled={disabled} onClick={click}>{content}</button>{items?.map((i) => <button key={i.id} type="button" disabled={i.disabled} onClick={() => select?.({ item: { id: i.id } })}>{i.text}</button>)}</div>
+  SplitButtonComponent: ({ content, items, click, select, disabled }: { disabled?: boolean; content?: string; items?: { id: string; text: string }[]; click?: () => void; select?: (a: { item: { id: string } }) => void }) => (
+    <div><button type="button" disabled={disabled} onClick={click}>{content}</button>{items?.map((i) => <button key={i.id} type="button" onClick={() => select?.({ item: { id: i.id } })}>{i.text}</button>)}</div>
   ),
 }));
 vi.mock('@syncfusion/ej2-react-notifications', async () => {
@@ -15,9 +15,8 @@ vi.mock('@syncfusion/ej2-react-notifications', async () => {
   }
   return { ToastComponent };
 });
-vi.mock('@syncfusion/ej2-react-dropdowns', async () => (await import('@/test/utils/syncfusionDropDownMock')).dropDownsModule);
 vi.mock('@syncfusion/ej2-react-buttons', () => ({
-  ButtonComponent: ({ children, onClick, disabled }: { children?: React.ReactNode; onClick?: () => void; disabled?: boolean }) => <button type="button" disabled={disabled} onClick={onClick}>{children}</button>,
+  ButtonComponent: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button type="button" onClick={onClick}>{children}</button>,
   SwitchComponent: ({ checked, disabled, change, htmlAttributes }: { checked?: boolean; disabled?: boolean; change?: (a: { checked: boolean }) => void; htmlAttributes?: Record<string, string> }) => <input type="checkbox" role="switch" defaultChecked={checked} disabled={disabled} onChange={(e) => change?.({ checked: e.target.checked })} {...htmlAttributes} />,
 }));
 vi.mock('@syncfusion/ej2-react-grids', async () => {
@@ -60,19 +59,6 @@ describe('SchemaCatalogGrid', () => {
     expect(calls[0].query.get('page')).toBe('1');
   });
 
-  it('filters the catalog by document type and shows every schema again for All', async () => {
-    await renderReady();
-    const filter = screen.getByLabelText('Document Type') as HTMLSelectElement;
-    const all = screen.getAllByRole('row').length;
-    const type = Array.from(filter.options).map((o) => o.value).find((v) => v !== 'All')!;
-    fireEvent.change(filter, { target: { value: type } });
-    const filtered = screen.getAllByRole('row').length;
-    expect(filtered).toBeGreaterThan(0);
-    expect(filtered).toBeLessThan(all);
-    fireEvent.change(filter, { target: { value: 'All' } });
-    expect(screen.getAllByRole('row')).toHaveLength(all);
-  });
-
   it('renders the catalog shell with primary actions and informational messages', async () => {
     await renderReady();
     expect(screen.getByRole('heading', { name: 'Schema Catalog' })).toBeInTheDocument();
@@ -82,6 +68,19 @@ describe('SchemaCatalogGrid', () => {
     expect(screen.getByText('Disabled types are not offered in the classifier or in Review. Documents of a disabled type go to review as Unknown.')).toBeInTheDocument();
   });
 
+  it('renders the reference columns with service-derived rows, field and rule counts', async () => {
+    await renderReady();
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Package Name', 'Source', 'Version', 'Fields', 'Rules', 'Status', 'Actions']);
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(5);
+    const invoice = rows[0];
+    expect(invoice).toHaveTextContent('Invoice');
+    const cells = Array.from(invoice.querySelectorAll('[role="gridcell"]')).map((c) => c.textContent);
+    expect(cells[3]).toBe(String(schemaPackageDefinitions['invoice-processing'].fields.length));
+    expect(cells[4]).toBe(String(schemaPackageDefinitions['invoice-processing'].rules.length));
+    expect(screen.getAllByRole('switch')).toHaveLength(6);
+  });
+
   it('shows the review-style card and pagination footer driven by the server total', async () => {
     await renderReady();
     expect(screen.getByRole('heading', { name: 'Schema Packages' })).toBeInTheDocument();
@@ -89,7 +88,7 @@ describe('SchemaCatalogGrid', () => {
     expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-    fireEvent.change(within(screen.getByRole('navigation', { name: 'schema packages pagination' })).getByRole('combobox'), { target: { value: '25' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '25' } });
     await waitFor(() => expect(server.calls.some((c) => c.query.get('pageSize') === '25')).toBe(true));
   });
 
@@ -122,7 +121,7 @@ describe('SchemaCatalogGrid', () => {
   it('wires New Schema, Import Package, Edit, Export and Delete', async () => {
     await renderReady();
     fireEvent.click(screen.getByRole('button', { name: 'New Schema' }));
-    expect(screen.getByRole('dialog', { name: 'Create New Schema' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create Schema Package' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Import Package' }));
     expect(screen.getByRole('dialog', { name: 'Import Dialog' })).toBeInTheDocument();
@@ -136,9 +135,8 @@ describe('SchemaCatalogGrid', () => {
     expect(await screen.findByRole('button', { name: 'Download Package' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
-    // No reason is asked for: the dialog confirms straight away.
-    expect(screen.queryByLabelText('Reason')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Confirm Delete' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Confirm Delete' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Replaced by v2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(4));
     await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Schema package was removed successfully.'));
@@ -156,44 +154,6 @@ describe('SchemaCatalogGrid', () => {
     await waitFor(() => expect(screen.getAllByTestId('toast')[1]).toHaveTextContent('Schema package activated successfully.'));
     expect(screen.getAllByTestId('toast')[0]).toHaveTextContent('Schema Deactivated');
     await waitFor(() => expect(screen.getByLabelText('Enable Invoice Processing')).toBeChecked());
-  });
-
-  it('shows the documents still on a schema before deactivating it, and Cancel keeps it active', async () => {
-    await renderReady();
-    const invoice = 'invoice-processing';
-    server.setUsage(invoice, { underReview: 3, openNow: 1, processing: 2 });
-    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Deactivate Package Dialog' });
-    expect(dialog).toHaveTextContent('3 documents are under review (1 open by a reviewer now) and 2 documents are still processing');
-    expect(dialog).toHaveTextContent('They are not reprocessed. They finish with this schema as it is now');
-    expect(dialog).toHaveTextContent('New documents are no longer matched to this schema after you deactivate it.');
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('alertdialog', { name: 'Deactivate Package Dialog' })).toBeNull();
-    expect(server.callsTo('POST', /\/disable$/)).toHaveLength(0);
-    await waitFor(() => expect(screen.getByLabelText('Enable Invoice Processing')).toBeChecked());
-
-    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Deactivate Package Dialog' })).getByRole('button', { name: 'Deactivate' }));
-    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Schema package deactivated successfully.'));
-    expect(server.callsTo('POST', /\/disable$/)).toHaveLength(1);
-  });
-
-  it('deactivates straight away when no document uses the schema', async () => {
-    await renderReady();
-    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Schema package deactivated successfully.'));
-    expect(screen.queryByRole('alertdialog', { name: 'Deactivate Package Dialog' })).toBeNull();
-  });
-
-  it('shows the documents still on a schema in the delete dialog', async () => {
-    await renderReady();
-    server.setUsage('purchase-orders', { underReview: 1, processing: 0 });
-    const purchase = screen.getAllByRole('row').find((r) => r.textContent?.includes('Purchase'))!;
-    fireEvent.click(within(purchase).getByRole('button', { name: 'Delete' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete Package Dialog' });
-    await waitFor(() => expect(dialog).toHaveTextContent('1 document is under review with the'));
-    expect(dialog).toHaveTextContent('after you delete it.');
   });
 
   it('updates the row in place without reloading the package list', async () => {
@@ -216,32 +176,23 @@ describe('SchemaCatalogGrid', () => {
     await waitFor(() => expect(screen.getByLabelText('Enable Invoice Processing')).toBeChecked());
   });
 
-  it('shows the server reason in a warning toast when activation is rejected and restores the switch', async () => {
+  it('shows a warning toast with the active schema on a 409 activation conflict and restores the switch', async () => {
     await renderReady();
-    server.failNext('POST', /\/receipt-processing\/enable$/, 409, 'A schema needs at least one field.');
+    server.failNext('POST', /\/receipt-processing\/enable$/, 409, "Another enabled package already handles document type 'Receipt' (pkg-abc).");
     fireEvent.click(screen.getByLabelText('Enable Receipt Processing'));
     const toast = await screen.findByTestId('toast');
     expect(toast).toHaveAttribute('data-kind', 'e-toast-warning');
     expect(toast).toHaveTextContent('Schema Activation Blocked');
-    expect(toast).toHaveTextContent('A schema needs at least one field.');
+    expect(toast).toHaveTextContent("An active schema already exists for this document type.");
+    expect(toast).not.toHaveTextContent('pkg-abc');
     await waitFor(() => expect(screen.getByLabelText('Enable Receipt Processing')).not.toBeChecked());
   });
 
-  it('shows the conflict reason when a delete is rejected', async () => {
-    await renderReady();
-    const rows = screen.getAllByRole('row');
-    const purchase = rows.find((r) => r.textContent?.includes('Purchase'))!;
-    fireEvent.click(within(purchase).getByRole('button', { name: 'Delete' }));
-    server.failNext('DELETE', /\/purchase-orders$/, 409, 'The package changed. Reload and try again.');
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
-    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Unable to delete schema. The package changed. Reload and try again.'));
-  });
-
-  it('keeps Edit open for an inactive schema (it is configured before activation) and locks Duplicate and Export', async () => {
+  it('locks Edit, Duplicate, Export and Delete for a disabled schema', async () => {
     await renderReady();
     const rows = screen.getAllByRole('row');
     const receipt = rows.find((r) => r.textContent?.includes('Receipt'))!;
-    expect(within(receipt).getByRole('button', { name: 'Edit' })).toBeEnabled();
+    expect(within(receipt).getByRole('button', { name: 'Edit' })).toBeDisabled();
     ['Duplicate', 'Export', 'Delete'].forEach((name) => expect(within(receipt).queryByRole('button', { name })).toBeNull());
     const invoice = rows.find((r) => r.textContent?.includes('Invoice'))!;
     expect(within(invoice).getByRole('button', { name: 'Edit' })).toBeEnabled();
@@ -263,9 +214,23 @@ describe('SchemaCatalogGrid', () => {
     fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
     await waitFor(() => expect(server.callsTo('POST', /\/invoice-processing\/disable$/)).toHaveLength(1));
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Replaced by v2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
     await waitFor(() => expect(server.callsTo('DELETE', /\/purchase-orders$/)).toHaveLength(1));
-    expect(server.callsTo('DELETE', /\/purchase-orders$/)[0].query.get('reason')).toBeNull();
+    expect(server.callsTo('DELETE', /\/purchase-orders$/)[0].query.get('reason')).toBe('Replaced by v2');
+  });
+
+  it('hides deleted packages by default and lists them when Show archived is enabled', async () => {
+    await renderReady();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Retired' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
+    await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(4));
+    expect(server.callsTo('GET', /schema-packages$/).at(-1)?.query.get('includeArchived')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Show archived'));
+    await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(5));
+    expect(server.callsTo('GET', /schema-packages$/).at(-1)?.query.get('includeArchived')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
   });
 
   it('shows the error state when the list request fails', async () => {
@@ -286,6 +251,7 @@ describe('SchemaCatalogGrid', () => {
 
     server.failNext('DELETE', /\/purchase-orders$/, 500, 'boom');
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
     await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Unable to delete schema.'));
     expect(screen.getByTestId('toast')).not.toHaveTextContent('boom');
@@ -325,25 +291,15 @@ describe('SchemaCatalogGrid', () => {
     expect(server.callsTo('GET', /\/api\/v1\/schema-packages$/).length).toBe(before);
   });
 
-  it('an inactive prebuilt schema never opens an empty menu: Duplicate and Export stay listed, disabled', async () => {
+  it('locks the row actions as soon as it is deactivated and unlocks them when activated again', async () => {
     await renderReady();
     const rowOf = () => screen.getAllByRole('row').find((r) => r.textContent?.includes('Invoice Processing'))!;
-    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    await waitFor(() => expect(within(rowOf()).getByText('Inactive')).toBeInTheDocument());
-    ['Duplicate', 'Export'].forEach((name) => expect(within(rowOf()).getByRole('button', { name })).toBeDisabled());
-    expect(within(rowOf()).queryByRole('button', { name: 'Delete' })).toBeNull();
-  });
-
-  it('locks Duplicate and Export as soon as it is deactivated and unlocks them when activated again; Edit stays open', async () => {
-    await renderReady();
-    const rowOf = () => screen.getAllByRole('row').find((r) => r.textContent?.includes('Invoice Processing'))!;
-    expect(within(rowOf()).getByRole('button', { name: 'Export' })).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    await waitFor(() => expect(within(rowOf()).getByRole('button', { name: 'Export' })).toBeDisabled());
     expect(within(rowOf()).getByRole('button', { name: 'Edit' })).toBeEnabled();
+    fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
+    await waitFor(() => expect(within(rowOf()).getByRole('button', { name: 'Edit' })).toBeDisabled());
     expect(within(rowOf()).getByText('Inactive')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Enable Invoice Processing'));
-    await waitFor(() => expect(within(rowOf()).getByRole('button', { name: 'Export' })).toBeEnabled());
+    await waitFor(() => expect(within(rowOf()).getByRole('button', { name: 'Edit' })).toBeEnabled());
     expect(within(rowOf()).getByText('Active')).toBeInTheDocument();
   });
 });

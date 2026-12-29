@@ -1,4 +1,3 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 // One-shot success notice shown on the Review Queue after an approve / reject. It travels in the router state
 // (the workspace page that raised it is already gone) and is removed from history so a reload does not repeat it.
 import { useEffect, useState } from 'react';
@@ -29,7 +28,7 @@ export function ReviewOutcomeNotice() {
     <div className="review-notice review-notice--success" role="status" aria-live="polite">
       <span aria-hidden="true">✅</span>
       <span>{notice.message}</span>
-      <ButtonComponent type="button" cssClass="review-notice__close" aria-label="Dismiss notification" onClick={() => setNotice(null)}>×</ButtonComponent>
+      <button type="button" className="review-notice__close" aria-label="Dismiss notification" onClick={() => setNotice(null)}>×</button>
     </div>
   );
 }

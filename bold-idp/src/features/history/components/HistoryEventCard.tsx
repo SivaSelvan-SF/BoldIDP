@@ -11,14 +11,6 @@ function metadataValue(value: unknown) {
 }
 
 
-// A review is replaced by a schema change or by a manual reprocess; the event's reason says which.
-function supersededLabel(reason: unknown) {
-  const text = typeof reason === 'string' ? reason.toLowerCase() : '';
-  if (text.includes('re-extracted manually')) return 'Review Replaced (Re-extracted)';
-  if (text.includes('reprocessed manually')) return 'Review Replaced (Reprocessed)';
-  return 'Review Replaced (Schema Changed)';
-}
-
 function eventLabel(eventType: string) {
   switch (eventType) {
     case 'ClassificationCompleted': return 'Document Classified';
@@ -29,13 +21,6 @@ function eventLabel(eventType: string) {
     // V1: approving completes the review; there is no Approved state to name.
     case 'ReviewApproved': return 'Review Completed';
     case 'ReviewRejected': return 'Review Rejected';
-    // A schema change closes the review without a decision and sends the document back for processing.
-    case 'ReviewSuperseded': return 'Review Replaced (Schema Changed)';
-    case 'ReprocessRequested': return 'Reprocessing Requested';
-    // After a schema change the saved extraction is matched to the new schema; no OCR or re-extraction.
-    case 'SchemaRematched': return 'Matched to Updated Schema';
-    case 'SchemaPicked': return 'Schema Picked';
-    case 'SavedExtractionReused': return 'Classified Again (Saved Extraction)';
     case 'FieldValidated': return 'Field Validated';
     case 'FieldCorrected': return 'Field Corrected';
     case 'ExportQueued': return 'Export Queued';
@@ -59,6 +44,7 @@ function metadataRows(event: DocumentHistoryEvent) {
       return metadataValue(m.failureReason) ? [{ label: 'Failure Reason', value: metadataValue(m.failureReason) }] : [];
     case 'SchemaAssigned':
       if (metadataValue(m.schemaName)) rows.push({ label: 'Schema Name', value: metadataValue(m.schemaName) });
+      if (metadataValue(m.schemaVersion)) rows.push({ label: 'Schema Version', value: metadataValue(m.schemaVersion) });
       if (metadataValue(m.documentType)) rows.push({ label: 'Document Type', value: metadataValue(m.documentType) });
       return rows;
     case 'ClassificationOverridden':
@@ -78,7 +64,7 @@ function metadataRows(event: DocumentHistoryEvent) {
 
 export const HistoryEventCardBody = memo(function HistoryEventCardBody({ event }: { event: DocumentHistoryEvent }) {
   const changes = fieldChangeLines(event);
-  const title = event.eventType === 'ReviewSuperseded' ? supersededLabel(event.additionalMetadata?.reason) : eventLabel(event.eventType);
+  const title = eventLabel(event.eventType);
   return (
     <article className="e-card history-event__card" aria-label={`${title}, ${formatHistoryDate(event.timestamp)}`}>
       <div className="e-card-header history-event__head">

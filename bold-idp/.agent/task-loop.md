@@ -2,7 +2,7 @@
 
 One loop for every factory session. Host-agnostic. Proof is always the Python harness.
 
-Referenced by [`.agent/ONBOARDING.md`](AGENTS.md). Workflows plug into phases 2–5; nothing bypasses CLOSE.
+Referenced by [`.agent/AGENTS.md`](AGENTS.md). Workflows plug into phases 2–5; nothing bypasses CLOSE.
 
 This file orchestrates the **7-phase workflow** for all Bold IDP work: bug fixes, features, refactors, API changes, and phase completions. Each task enters at ORIENT and exits at CLOSE. The task state machine (`task.py`) enforces one task at a time (`maxActive=1`), preserves the immutable audit trail, and validates gate evidence before marking done.
 
@@ -13,7 +13,7 @@ This file orchestrates the **7-phase workflow** for all Bold IDP work: bug fixes
 **Goal:** Understand the current project state, establish naming, resolve the active task lane, and verify the harness health.
 
 1. **Read the control plane:**
-   - Read [`.agent/ONBOARDING.md`](AGENTS.md) (foundational rules; if not read this session, required now).
+   - Read [`.agent/AGENTS.md`](AGENTS.md) (foundational rules; if not read this session, required now).
    - Read [`.agent/PROJECT-STATE.md`](PROJECT-STATE.md) — measured gates, phase status, tier, debt, parked decisions.
    - Read [`.agent/DECISIONS-REQUIRED.md`](DECISIONS-REQUIRED.md) — parking lot for human decisions.
 
@@ -32,7 +32,7 @@ This file orchestrates the **7-phase workflow** for all Bold IDP work: bug fixes
    - Run: `git branch --show-current`
    - If the current branch is **not** `IDP-<ID>`, it must become that.
    - `<ID>` = ADO work item ID (digits only, e.g., `12345`) **or** GitHub issue number (e.g., `456`).
-   - Apply the **Naming & PR Standard** from [`.agent/ONBOARDING.md`](AGENTS.md):
+   - Apply the **Naming & PR Standard** from [`.agent/AGENTS.md`](AGENTS.md):
      - Branch: `IDP-<ID>`
      - Commit: `<ID>: <summary>`
      - PR Title: `Bug(<ID>):` / `Feature(<ID>):` / `Refactor(<ID>):` / `ClassViewer(<ID>):` / `ExtViewer(<ID>):` / `DocRepo(<ID>):`
@@ -347,7 +347,7 @@ python .agent/tools/harness.py gate run --lane all --task <T-id>
 - After 3 failed runs, ask the user how to proceed instead of trying another fix.
 - Policy: [`policies/gate-failure-ask-user.md`](policies/gate-failure-ask-user.md).
 
-**Evidence storage:** `.agent/evidence/<T-id>/gate-summary.json` (read by `task.py done`); raw test results in `.agent/evidence/tests/test-results.xml`.
+**Evidence storage:** `.agent/evidence/<T-id>/gate-summary.json` (read by `task.py done`); raw test results in `.agent/runtime/test-results.xml`.
 
 **Policy:** [`policies/gate-integrity.md`](policies/gate-integrity.md) — never weaken thresholds. If a gate fails:
 - Max 3 substantively different fix hypotheses.

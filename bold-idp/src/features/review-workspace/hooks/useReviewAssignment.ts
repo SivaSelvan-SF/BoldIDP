@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignReview, reassignReview } from '../api/reviewApi';
 import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
+import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import { usePermissions } from '../permissions/usePermissions';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
@@ -32,10 +33,11 @@ export type AssignmentApi = {
   assignToMe: () => Promise<AssignmentOutcome | null>;
   reassignToMe: (reason: string) => Promise<AssignmentOutcome | null>;
   reassignToOther: (reviewerId: string, reason: string) => Promise<AssignmentOutcome | null>;
-  /** Assign (or, when the review has an assignee, reassign) to anyone from the reviewer directory, with an optional comment. */
-  assignTo: (reviewerId: string, options: { reassign: boolean; notes?: string; reason?: string }) => Promise<AssignmentOutcome | null>;
   submitting: boolean;
 };
+
+const PHASE_1_NOTICE =
+  'Reviewer directory is not available. You can assign reviews to yourself only.';
 
 export function useReviewAssignment(
   reviewId: string | undefined,
@@ -57,7 +59,7 @@ export function useReviewAssignment(
 
   const invalidate = async () => {
     if (!reviewId) return;
-    // The prefix covers this review's workspace too.
+    await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
     await queryClient.invalidateQueries({ queryKey: ['reviews'] });
   };
 
@@ -76,16 +78,16 @@ export function useReviewAssignment(
   }, [dispatch]);
 
   const assignMutation = useMutation({
-    mutationFn: async ({ reviewerId, reassign, reason, notes }: { reviewerId: string; reassign?: boolean; reason?: string; notes?: string }) => {
+    mutationFn: async ({ reviewerId, reassign, reason }: { reviewerId: string; reassign?: boolean; reason?: string }) => {
       if (!reviewId) throw new Error('reviewId is required');
       return reassign
-        ? reassignReview(reviewId, { toReviewerId: reviewerId, reason: reason ?? '', notes: notes || undefined, rowVersion: session.rowVersion ?? '', correlationId: newCorrelationId() })
-        : assignReview(reviewId, { reviewerId, notes: notes || undefined, rowVersion: session.rowVersion ?? '', correlationId: newCorrelationId() });
+        ? reassignReview(reviewId, { toReviewerId: reviewerId, reason: reason ?? '', rowVersion: session.rowVersion ?? '', correlationId: newCorrelationId() })
+        : assignReview(reviewId, { reviewerId, rowVersion: session.rowVersion ?? '', correlationId: newCorrelationId() });
     },
   });
 
   const submit = useCallback(
-    async (reviewerId: string, opts: { reassign?: boolean; reason?: string; notes?: string } = {}): Promise<AssignmentOutcome | null> => {
+    async (reviewerId: string, opts: { reassign?: boolean; reason?: string } = {}): Promise<AssignmentOutcome | null> => {
       if (!assignMutation.isPending) void assignMutation.isPending; // track via state below
       try {
         const res = await assignMutation.mutateAsync({ reviewerId, ...opts });
@@ -108,8 +110,7 @@ export function useReviewAssignment(
     canManage,
     pickerAvailable: lookupProvider?.isAvailable() ?? false,
     selfReviewer: selfOption,
-    // The reviewer directory (GET /reviews/reviewers) replaced the Phase 1 self-only picker, so no limitation is shown.
-    limitationNotice: null,
+    limitationNotice: canAssign && !(lookupProvider?.isAvailable() ?? false) ? PHASE_1_NOTICE : null,
     assignToMe: async () => {
       if (!canAssign || !selfOption) return null;
       return submit(selfOption.id);
@@ -120,16 +121,9 @@ export function useReviewAssignment(
       if (session.lock && !session.lock.isOwnedByCaller && !canManage) return { kind: 'forbidden' };
       return submit(selfOption.id, { reassign: true, reason });
     },
-    reassignToOther: async (reviewerId: string, reason: string) => {
-      if (!canAssign) return null;
-      if (session.lock && !session.lock.isOwnedByCaller && !canManage) return { kind: 'forbidden' };
-      return submit(reviewerId, { reassign: true, reason });
-    },
-    assignTo: async (reviewerId, { reassign, notes, reason }) => {
-      if (!canAssign) return null;
-      // §9.4: reassigning a review someone else has open requires Review.Manage.
-      if (reassign && session.lock && !session.lock.isOwnedByCaller && !canManage) return { kind: 'forbidden' };
-      return submit(reviewerId, { reassign, notes, reason: reassign ? (reason || 'Reassigned from the review workspace') : undefined });
+    reassignToOther: async (_reviewerId: string, _reason: string): Promise<AssignmentOutcome> => {
+      // Phase 1: directory not available — picker to others is disabled (never invented data).
+      return { kind: 'not-available' };
     },
     submitting: assignMutation.isPending,
   };

@@ -1,4 +1,3 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 // Bottom Activity History strip: latest 3 events of the shared document history; "View Full History"
 // opens the one shared DocumentHistoryPanel.
 import { useState } from 'react';
@@ -19,7 +18,7 @@ export function ReviewActivityTimeline({ documentId, lifecycleStage }: { documen
           <h2>Activity History</h2>
           <p className="activity-history__sub muted">Latest {latest.length} of {history.allEvents.length} events</p>
         </div>
-        <ButtonComponent type="button" cssClass="secondary-button" onClick={() => setOpen(true)}>View Full History</ButtonComponent>
+        <button type="button" className="secondary-button" onClick={() => setOpen(true)}>View Full History</button>
       </div>
       {history.isLoading ? (
         <div className="activity-history__skeleton" role="status" aria-label="Loading activity history">

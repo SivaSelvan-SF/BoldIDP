@@ -68,13 +68,12 @@ export const QUEUE_EMPTY_STATE =
 
 export const QUEUE_HEADER_SUBTITLE =
   'Documents awaiting review and validation';
-export type QueueEmptyChip = 'NeedsReview' | 'InReview' | 'Open' | 'Approved' | 'Rejected' | 'MyWork';
+export type QueueEmptyChip = 'NeedsReview' | 'InReview' | 'Approved' | 'Rejected' | 'MyWork';
 
 /** Empty-state copy per queue filter, so an empty Approved/Rejected tab never reads like a review backlog. */
 export const QUEUE_EMPTY_MESSAGES: Record<QueueEmptyChip, { title: string; description: string }> = {
   NeedsReview: { title: 'No documents currently require review.', description: 'All review items have been processed or assigned.' },
   InReview: { title: 'No documents are currently in review.', description: 'Documents appear here once a reviewer starts working on them.' },
-  Open: { title: 'Nothing to review.', description: 'No documents need review or are in review right now.' },
   Approved: { title: 'No completed documents yet.', description: 'Documents appear here after a reviewer approves them.' },
   Rejected: { title: 'No rejected documents.', description: 'Documents appear here after a reviewer rejects them.' },
   MyWork: { title: 'No documents are assigned to you.', description: 'Documents you claim or that are assigned to you will appear here.' },

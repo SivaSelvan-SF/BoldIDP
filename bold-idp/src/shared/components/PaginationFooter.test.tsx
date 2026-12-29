@@ -2,8 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PaginationFooter, getPaginationState } from './PaginationFooter';
 
-vi.mock('@syncfusion/ej2-react-dropdowns', async () => (await import('@/test/utils/syncfusionDropDownMock')).dropDownsModule);
-
 const base = { page: 2, pageCount: 3, pageSize: 10, totalCount: 25, itemCount: 10, noun: 'documents' };
 const state = (o: Partial<Parameters<typeof getPaginationState>[0]> = {}) => getPaginationState({ ...base, ...o });
 
@@ -52,7 +50,7 @@ describe('PaginationFooter', () => {
     render(<PaginationFooter {...base} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
-    fireEvent.change(screen.getByLabelText('Page Size'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Page size'), { target: { value: '25' } });
     expect(onPageChange).toHaveBeenNthCalledWith(1, 3);
     expect(onPageChange).toHaveBeenNthCalledWith(2, 1);
     expect(onPageSizeChange).toHaveBeenCalledWith(25);

@@ -20,8 +20,6 @@ export type ServerSchemaPackage = {
   schemaVersion: string;
   fieldCount?: number;
   ruleCount?: number;
-  description?: string;
-  category?: string;
   canEdit?: boolean;
   allowedActions?: string[];
   updatedBy?: string;
@@ -70,8 +68,6 @@ export function mapServerPackage(raw: ServerSchemaPackage): SchemaPackageDto {
     packagePath: item.packagePath,
     fieldCount: item.fieldCount,
     ruleCount: item.ruleCount,
-    description: item.description ?? '',
-    category: item.category ?? '',
     permissions: { canEdit, allowedActions },
     // Include artifact content
     schema: schemaFromServer(item.schema),

@@ -12,7 +12,7 @@ describe('ErrorState retry', () => {
   it('shows Try again and calls the handler once per click', async () => {
     const onRetry = vi.fn();
     render(<ErrorState title="Failed" onRetry={onRetry} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

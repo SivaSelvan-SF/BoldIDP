@@ -28,7 +28,7 @@ export function useApplyClassificationOverrideMutation(documentId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ documentType, reason }: { documentType: string; reason: string }) => applyClassificationOverride(documentId ?? '', documentType, reason),
+    mutationFn: (documentType: string) => applyClassificationOverride(documentId ?? '', documentType),
     onSuccess: async () => {
       if (!documentId) {
         return;

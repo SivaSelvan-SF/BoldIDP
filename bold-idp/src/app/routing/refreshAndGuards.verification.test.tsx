@@ -29,8 +29,7 @@ async function freshApp(initialPath: string) {
 }
 
 describe('browser refresh and protected routes', () => {
-  // A real sign-in stores the bearer token next to the session; a session without it is not restored.
-  beforeEach(() => { window.sessionStorage.clear(); window.localStorage.setItem('bold-idp-auth-token', 'test-token'); });
+  beforeEach(() => window.sessionStorage.clear());
 
   it('refresh while signed in keeps the user on a deep link (classification)', async () => {
     window.sessionStorage.setItem(KEY, JSON.stringify(saved));

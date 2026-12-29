@@ -12,18 +12,10 @@ export type ReviewLockState = {
   acquiredAt: string;
   expiresAt: string;
   isOwnedByCaller: boolean;
-  /** Phase 1: this tab's lock session; sent with saves/decisions/heartbeats. */
-  sessionId?: string;
-  lockGeneration?: number;
-  /** Server timings in seconds (defaults apply when the server omits them). */
-  heartbeatSeconds?: number;
-  inactivityWarningSeconds?: number;
-  inactivityTimeoutSeconds?: number;
 } | null;
 
 export type ReviewSessionReadOnlyCause =
-  | 'other-owner' | 'no-permission' | 'assigned-else' | 'terminal' | 'expired'
-  | 'session-expired' | 'session-replaced' | 'released-by-admin' | 'inactive' | 'connection-lost';
+  | 'other-owner' | 'no-permission' | 'assigned-else' | 'terminal' | 'expired';
 
 export type ReviewSessionState = {
   reviewId: string | null;
@@ -48,33 +40,6 @@ const initialSessionState: ReviewSessionState = {
   lastSavedAt: null,
   saving: false,
 };
-
-/** Causes that mean "this tab's lock session ended" (as opposed to never having had the lock). */
-export const SESSION_ENDED_CAUSES: ReadonlyArray<ReviewSessionReadOnlyCause> = [
-  'session-expired', 'session-replaced', 'released-by-admin', 'inactive',
-];
-
-/** Maps the 423 problem `reason` to the session cause. */
-export function causeFromLockReason(reason: string | undefined): ReviewSessionReadOnlyCause {
-  switch (reason) {
-    case 'held-by-other': return 'other-owner';
-    case 'session-replaced': return 'session-replaced';
-    case 'released-by-admin': return 'released-by-admin';
-    default: return 'session-expired';
-  }
-}
-
-/**
- * Cause of a 423 for a tab that held a lock. After a take-over the server answers `session-replaced` whoever took the lock, so the
- * holder it names decides: someone else means "under review by X", not "opened in another tab".
- */
-export function causeFromLockProblem(
-  problem: { reason?: string; lockedBy?: string } | null | undefined,
-  previousHolder: string | undefined,
-): ReviewSessionReadOnlyCause {
-  if (problem?.lockedBy && previousHolder && problem.lockedBy !== previousHolder) return 'other-owner';
-  return causeFromLockReason(problem?.reason);
-}
 
 /**
  * True while the caller owns the lock and may edit / act. Editing a field moves the status from 'locked' to
@@ -107,28 +72,7 @@ const reviewSessionSlice = createSlice({
     },
     lockAcquired(state, action: PayloadAction<ReviewLockState>) {
       state.lock = action.payload;
-      state.readOnlyCause = undefined;
-      // Unsaved edits survive a lock loss; keep 'editing' when they are still pending.
-      state.status = action.payload?.isOwnedByCaller
-        ? (state.dirtyFields.length > 0 || state.notesDirty ? 'editing' : 'locked')
-        : 'viewing';
-    },
-    /** The server no longer recognises this session (or the client stopped it): editing off, unsaved edits kept. */
-    lockLost(state, action: PayloadAction<ReviewSessionReadOnlyCause>) {
-      state.lock = null;
-      state.readOnlyCause = action.payload;
-      state.status = 'viewing';
-    },
-    /** Heartbeat failed (network/5xx): editing off but the same session may resume once the server confirms it. */
-    connectionLost(state) {
-      state.readOnlyCause = 'connection-lost';
-      state.status = 'viewing';
-    },
-    /** Heartbeat succeeded again for the same session: resume editing. */
-    connectionRestored(state) {
-      if (state.readOnlyCause !== 'connection-lost' || !state.lock?.isOwnedByCaller) return;
-      state.readOnlyCause = undefined;
-      state.status = state.dirtyFields.length > 0 || state.notesDirty ? 'editing' : 'locked';
+      state.status = action.payload?.isOwnedByCaller ? 'locked' : 'viewing';
     },
     lockReleased(state) {
       state.lock = null;

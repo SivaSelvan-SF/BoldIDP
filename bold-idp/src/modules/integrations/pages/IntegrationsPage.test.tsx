@@ -4,26 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { IntegrationsPage } from './IntegrationsPage';
 
-describe('IntegrationsPage (All sources)', () => {
-  it('shows only source health, without the Sources and Destinations tabs or cards', () => {
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><IntegrationsPage /></MemoryRouter></QueryClientProvider>);
+describe('IntegrationsPage', () => {
+  it('shows the Sources, Destinations and Deliveries cards only, with a primary Open Deliveries action', () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><IntegrationsPage /></MemoryRouter></QueryClientProvider>);
     expect(screen.getByRole('heading', { level: 1, name: 'Integrations' })).toBeInTheDocument();
-    expect(screen.getByText('Manage document sources and export destinations.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Source Health' })).toBeInTheDocument();
-
-    // Links to the source types, Destinations, Deliveries and Environment variables now live in the side navigation.
-    expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Sources' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Destinations' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Deliveries' })).toBeNull();
-    expect(screen.queryByRole('heading', { level: 2, name: 'Sources' })).toBeNull();
-    expect(screen.queryByRole('heading', { level: 2, name: 'Destinations' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open Sources' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open Destinations' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Open Environment variables' })).toBeNull();
-    expect(screen.queryByText(/Upload is always/i)).toBeNull();
-
-    expect(screen.queryByRole('link', { name: 'Open Deliveries' })).toBeNull();
+    expect(screen.getByText('Manage document sources, export destinations and delivery operations.')).toBeInTheDocument();
+    ['Sources', 'Destinations', 'Deliveries'].forEach((name) => expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument());
+    expect(screen.getAllByText('Coming Soon').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('link', { name: 'Open Deliveries' })).toHaveAttribute('href', '/integrations/deliveries');
+    expect(screen.getByRole('link', { name: 'Open Deliveries' })).toHaveClass('button', 'primary');
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
     expect(screen.queryByText('Operational Summary')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open Monitor' })).toBeNull();
     expect(screen.queryByText(/under development/i)).toBeNull();

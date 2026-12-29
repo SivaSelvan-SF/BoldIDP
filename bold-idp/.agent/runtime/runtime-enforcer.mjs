@@ -303,7 +303,7 @@ function buildImplementationChecklist(report) {
     ],
     evidenceArtifacts: [
       '.agent/runtime/gate-summary.json',
-      '.agent/evidence/gates/validation-report.json',
+      '.agent/runtime/validation-report.json',
       '.agent/runtime/implementation-checklist.json',
     ],
   };
@@ -611,7 +611,7 @@ function main() {
     },
     requiredArtifacts: [
       '.agent/runtime/gate-summary.json',
-      '.agent/evidence/gates/validation-report.json',
+      '.agent/runtime/validation-report.json',
       '.agent/runtime/implementation-checklist.json',
     ],
     source: '.agent/runtime/runtime-enforcer.mjs',
@@ -687,7 +687,7 @@ function main() {
     duplicateIdentifiers: [...duplicateIds.keys()],
     artifacts: {
       gateSummary: '.agent/runtime/gate-summary.json',
-      validationReport: '.agent/evidence/gates/validation-report.json',
+      validationReport: '.agent/runtime/validation-report.json',
       implementationChecklist: '.agent/runtime/implementation-checklist.json',
       evidenceManifest: '.agent/runtime/EVIDENCE-MANIFEST.yaml',
       runtimeState: '.agent/runtime/RUNTIME-STATE.yaml',

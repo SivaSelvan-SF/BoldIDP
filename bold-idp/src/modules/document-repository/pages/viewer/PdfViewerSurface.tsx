@@ -1,13 +1,11 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Inject, PdfViewerComponent, Annotation, FormFields, LinkAnnotation, Magnification, Navigation, Toolbar } from '@syncfusion/ej2-react-pdfviewer';
+import { Inject, PdfViewerComponent, Annotation, BookmarkView, FormFields, LinkAnnotation, Magnification, Navigation, Print, ThumbnailView, TextSearch, Toolbar } from '@syncfusion/ej2-react-pdfviewer';
 import type { ExtractedFieldDto } from '@/features/documents/models';
 import { getFieldAccentColor, getPageSize, toAnnotationBounds, type CoordinateUnit } from '@/features/review-workspace/services/AnnotationMappingService';
 import { navigateToPage } from '@/features/review-workspace/services/DocumentNavigationService';
-import { authorizationHeader } from '@/services/httpBase';
 import { useDocumentDownload } from './documentWorkspaceHelpers';
-import { PDF_VIEWER_RESOURCE_URL } from '@/shared/syncfusion/pdfViewerResourceUrl';
 
+const pdfViewerResourceUrl = import.meta.env.VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL as string | undefined;
 
 export type FieldLocation = { pageNumber: number; x: number; y: number; width: number; height: number };
 
@@ -41,21 +39,9 @@ export function getPdfViewer(): PdfViewerApi | undefined {
   return (document.getElementById('document-viewer-pdf') as unknown as { ej2_instances?: PdfViewerApi[] } | null)?.ej2_instances?.[0];
 }
 
-type DocumentLoad = { status: 'loading' } | { status: 'ready'; data: string } | { status: 'error'; message: string };
+type DocumentLoad = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-/**
- * Downloads the original file with the bearer token before the PDF viewer is initialised. The viewer cannot send an
- * Authorization header when it loads a URL itself, so it is given the downloaded content instead.
- */
+/** Verifies the original file is retrievable before the PDF viewer is initialised. */
 export function useDocumentAvailability(documentUrl: string | undefined) {
   const [state, setState] = useState<DocumentLoad>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -67,14 +53,10 @@ export function useDocumentAvailability(documentUrl: string | undefined) {
     }
     const controller = new AbortController();
     setState({ status: 'loading' });
-    fetch(documentUrl, { signal: controller.signal, headers: authorizationHeader() })
-      .then(async (response) => {
-        if (!response.ok) {
-          setState({ status: 'error', message: `The server responded with status ${response.status}.` });
-          return;
-        }
-        const data = await blobToDataUrl(await response.blob());
-        if (!controller.signal.aborted) setState({ status: 'ready', data });
+    fetch(documentUrl, { signal: controller.signal })
+      .then((response) => {
+        controller.abort();
+        setState(response.ok ? { status: 'ready' } : { status: 'error', message: `The server responded with status ${response.status}.` });
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -177,11 +159,11 @@ export function PdfViewerSurface({ documentUrl, documentId, documentName, onText
   if (state.status === 'error') {
     return (
       <div className="document-viewer__pdf-shell document-viewer__pdf-error" role="alert">
-        <h3>Unable to Load Document.</h3>
+        <h3>Unable to load document.</h3>
         <p className="muted">The original file could not be retrieved.</p>
         <div className="document-viewer__command-bar">
-          <ButtonComponent type="button" cssClass="button" onClick={retry}>Retry</ButtonComponent>
-          {documentUrl ? <ButtonComponent type="button" cssClass="secondary-button" disabled={dl.downloading} aria-busy={dl.downloading} onClick={() => void dl.download()}>{dl.downloading ? 'Downloading…' : 'Download Original'}</ButtonComponent> : null}
+          <button type="button" className="button" onClick={retry}>Retry</button>
+          {documentUrl ? <button type="button" className="secondary-button" disabled={dl.downloading} aria-busy={dl.downloading} onClick={() => void dl.download()}>{dl.downloading ? 'Downloading…' : 'Download Original'}</button> : null}
         </div>
       </div>
     );
@@ -192,15 +174,13 @@ export function PdfViewerSurface({ documentUrl, documentId, documentName, onText
       <PdfViewerComponent
         id="document-viewer-pdf"
         style={{ height: '100%', minHeight: '72vh' }}
-        documentPath={state.data}
-        enableNavigationToolbar={false}
-        toolbarSettings={{ showTooltip: true, toolbarItems: ['PageNavigationTool', 'MagnificationTool'] }}
-        resourceUrl={PDF_VIEWER_RESOURCE_URL}
+        documentPath={documentUrl}
+        resourceUrl={pdfViewerResourceUrl ?? 'https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib'}
         documentLoad={handleDocumentLoad}
         annotationSelect={handleAnnotationSelect}
         textSelectionEnd={(args: { textContent?: string }) => { if (args?.textContent) onTextSelected(args.textContent); }}
       >
-        <Inject services={[Toolbar, Magnification, Navigation, LinkAnnotation, Annotation, FormFields]} />
+        <Inject services={[Toolbar, Magnification, Navigation, LinkAnnotation, BookmarkView, ThumbnailView, Print, TextSearch, Annotation, FormFields]} />
       </PdfViewerComponent>
     </div>
   );

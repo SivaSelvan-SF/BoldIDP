@@ -1,5 +1,4 @@
 import { buildApiUrl } from '@/services/apiRoutes';
-import { authorizationHeader } from '@/services/httpBase';
 import type {
   DocumentReviewWorkspaceDto,
   ReviewWorkspaceClassificationSummaryDto,
@@ -123,7 +122,6 @@ async function requestReviewWorkspace(documentId: string): Promise<ReviewWorkspa
     const response = await fetch(buildApiUrl(`/api/v1/documents/${documentId}/review-workspace`), {
       headers: {
         Accept: 'application/json',
-        ...authorizationHeader(),
       },
       signal: controller.signal,
     });

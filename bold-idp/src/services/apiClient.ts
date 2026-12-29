@@ -1,5 +1,5 @@
 import { buildApiUrl, isExternalApiConfigured } from './apiRoutes';
-import { authorizationHeader, reportUnauthorized } from './httpBase';
+import { reportUnauthorized } from './httpBase';
 
 export function isServerApiConfigured() {
   return isExternalApiConfigured();
@@ -41,17 +41,6 @@ export function describeErrorBody(data: unknown, fallback: string): { message: s
   return { message, fieldErrors, correlationId: text(body.correlationId) };
 }
 
-/**
- * Short text for showing an error to a person: the server's own messages without repeats (a ProblemDetails body
- * often carries the same sentence in `detail` and in `errors[]`).
- */
-export function errorText(error: unknown, fallback = 'Something went wrong. Try again.'): string {
-  if (error instanceof ApiError && error.fieldErrors.length > 0) {
-    return Array.from(new Set(error.fieldErrors.map((e) => e.message))).join(' ');
-  }
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 async function toApiError(response: Response): Promise<ApiError> {
   const fallback = `Request failed with status ${response.status}`;
   try {
@@ -72,7 +61,6 @@ export async function requestJson<T>(path: string, init: RequestInit = {}, timeo
       headers: {
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...authorizationHeader(),
         ...(init.headers ?? {}),
       },
       signal: controller.signal,
@@ -110,7 +98,6 @@ export async function requestMultipart<T>(path: string, formData: FormData, init
       body: formData,
       headers: {
         Accept: 'application/json',
-        ...authorizationHeader(),
         ...(init.headers ?? {}),
       },
       signal: controller.signal,

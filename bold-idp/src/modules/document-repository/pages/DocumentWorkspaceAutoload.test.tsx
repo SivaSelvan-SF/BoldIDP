@@ -1,7 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import authSlice from '@/store/authSlice';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -68,11 +65,11 @@ describe('DocumentWorkspacePage auto-load', () => {
     });
 
     render(
-      <Provider store={configureStore({ reducer: { auth: authSlice } })}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={['/documents/DOC1']}>
           <Routes><Route path="/documents/:documentId" element={<DocumentWorkspacePage />} /></Routes>
         </MemoryRouter>
-      </QueryClientProvider></Provider>,
+      </QueryClientProvider>,
     );
 
     expect(await screen.findByText('Extraction in progress')).toBeInTheDocument();

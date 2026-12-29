@@ -36,10 +36,4 @@ describe('package context for the editor header', () => {
     expect(pkg.testAssets).toEqual([{ sampleFileName: 'a.pdf' }]);
     expect(pkg.classifier).toEqual({ keywords: [] });
   });
-
-  it('maps the business details: description and category', () => {
-    const pkg = mapServerPackage({ summary: { id: 'p', documentType: 'Invoice', schemaName: 'Invoice Processing', source: 'TenantDefined', status: 'Disabled', packageVersion: '1.0.0', schemaVersion: '1.0', description: 'AP invoices', category: 'Invoice' } } as never);
-    expect(pkg.description).toBe('AP invoices');
-    expect(pkg.category).toBe('Invoice');
-  });
 });

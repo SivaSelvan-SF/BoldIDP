@@ -32,11 +32,6 @@ export type ExtractionFieldViewModel = {
   originalValue: string | null;
   hasLocation: boolean;
   locationMetadata: ExtractionField['locationMetadata'];
-  schemaPath: string | null;
-  rowIndex: number | null;
-  required: boolean;
-  sourceLabel: string | null;
-  filledByAi: boolean;
 };
 
 /** Bands per client spec §8.8: >=90 high, >=75 medium, else low; missing -> none. */
@@ -60,8 +55,8 @@ export function toExtractionFieldViewModel(
     confidencePct: confidencePct(field.confidence),
     confidenceBand: confidenceBand(field.confidence, field.validationStatus === 'Missing'),
     pageNumber: field.pageNumber,
-    validationStatusLabel: enumLabel(field.reviewState ?? field.validationStatus),
-    reviewStatus: toFieldReviewStatus(field.reviewState ?? field.validationStatus),
+    validationStatusLabel: enumLabel(field.validationStatus),
+    reviewStatus: toFieldReviewStatus(field.validationStatus),
     reviewReason: reviewReasonLabel(field.reviewReason),
     reviewedBy: field.reviewedBy ?? null,
     reviewedAt: field.reviewedAt ?? null,
@@ -70,11 +65,6 @@ export function toExtractionFieldViewModel(
     originalValue: field.originalValue ?? field.fieldValue,
     hasLocation: field.locationMetadata !== null,
     locationMetadata: field.locationMetadata,
-    schemaPath: field.schemaPath ?? null,
-    rowIndex: field.rowIndex ?? null,
-    required: field.required ?? false,
-    sourceLabel: field.sourceLabel ?? null,
-    filledByAi: field.filledByAi ?? false,
   };
 }
 
@@ -100,11 +90,7 @@ export type ReviewQueueItemViewModel = {
   statusLabel: string;
   updatedAt: string;
   assignee: string | null;
-  /** Id of the assigned person, to tell "you" from others. */
-  assigneeId: string | null;
   isLocked: boolean;
-  /** Who has the document open now, when the server sends the name. */
-  lockedByName: string | null;
   /** Reserved for a later work package (S-005R validation summary). Always null here. */
   futureValidationSummary: null;
   /** Reserved for a later work package (S-005R confidence warning). Always null here. */
@@ -133,9 +119,7 @@ export function toQueueItemViewModel(item: ReviewQueueItem, repositoryConfidence
     statusLabel: enumLabel(item.reviewStatus),
     updatedAt: item.updatedAt,
     assignee: item.assignedToName ?? item.assignedTo ?? null,
-    assigneeId: item.assignedTo ?? null,
-    isLocked: item.lockedBy != null,
-    lockedByName: item.lockedByName ?? null,
+    isLocked: item.lockedBy !== undefined,
     futureValidationSummary: null,
     futureConfidenceWarning: null,
   };

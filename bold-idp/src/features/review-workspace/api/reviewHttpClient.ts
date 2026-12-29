@@ -20,11 +20,6 @@ export type ProblemDetailsError = {
   lockedBy?: string;
   expiresAt?: string;
   currentStatus?: string;
-  lockedByName?: string;
-  /** 423 reason: held-by-other | session-expired | session-replaced | released-by-admin. */
-  reason?: string;
-  /** Validation rules that blocked an approval (422 ValidationRulesFailed). */
-  ruleIssues?: Array<{ fieldName: string; ruleId: string; code: string; severity: string; message: string }>;
 };
 
 function stripQuotes(value: string | null): string | null {
@@ -71,12 +66,9 @@ export function parseProblemDetails(payload: unknown): ProblemDetailsError | und
             code: String(e.code ?? ''),
           }))
       : undefined,
-    ruleIssues: Array.isArray(p.ruleIssues) ? (p.ruleIssues as ProblemDetailsError['ruleIssues']) : undefined,
     lockedBy: typeof p.lockedBy === 'string' ? p.lockedBy : undefined,
     expiresAt: typeof p.expiresAt === 'string' ? p.expiresAt : undefined,
     currentStatus: typeof p.currentStatus === 'string' ? p.currentStatus : undefined,
-    lockedByName: typeof p.lockedByName === 'string' ? p.lockedByName : undefined,
-    reason: typeof p.reason === 'string' ? p.reason : undefined,
   };
 }
 

@@ -13,7 +13,7 @@ export interface ExportConfiguration {
 export interface ExportSchemaField { name: string; displayName?: string; required?: boolean }
 
 const ENDPOINT_REQUIRED = 'API Endpoint URL is required.';
-const errorColor = 'var(--bds-text-error)';
+const errorColor = '#b91c1c';
 const isTransform = (value: unknown): value is ExportTransform => EXPORT_TRANSFORMS.includes(value as ExportTransform);
 
 function readSaved(content: unknown): Partial<ExportMapping>[] {
@@ -136,8 +136,8 @@ export function ExportMappingPanel({ content, schemaFields, editable, onChange }
     });
     emit({ mappings });
   };
-  const cell = { padding: '6px 12px', borderBottom: '1px solid var(--bds-border-secondary)', textAlign: 'left' as const };
-  const section = { marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--bds-border-secondary)' };
+  const cell = { padding: '6px 12px', borderBottom: '1px solid #e5e7eb', textAlign: 'left' as const };
+  const section = { marginTop: 24, paddingTop: 16, borderTop: '1px solid #e5e7eb' };
 
   return (
     <div className="schema-editor__mapping">
@@ -173,7 +173,7 @@ export function ExportMappingPanel({ content, schemaFields, editable, onChange }
       <section aria-label="Field Mapping" style={section}>
         <h3>Field Mapping</h3>
         {config.mappings.length === 0 ? (
-          <p className="note">The schema has no fields yet. Add fields on the Fields tab to create export mappings.</p>
+          <p className="note">The schema has no fields yet. Add fields in schema.json to create export mappings.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table role="grid" aria-label="Export field mapping" className="schema-editor__grid e-grid" style={{ width: '100%', borderCollapse: 'collapse' }}>

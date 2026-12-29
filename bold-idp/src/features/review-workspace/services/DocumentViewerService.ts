@@ -1,4 +1,4 @@
-import { authorizationHeader, readAuthToken } from '@/services/httpBase';
+import { readAuthToken } from '@/services/httpBase';
 import { buildApiUrl } from '@/services/apiRoutes';
 import type { ReviewWorkspaceDocumentContentDto } from '../models';
 
@@ -20,7 +20,6 @@ export async function getDocumentContent(documentId: string): Promise<ReviewWork
   const response = await fetch(buildApiUrl(`/api/v1/documents/${documentId}/content`), {
     headers: {
       Accept: 'application/json',
-      ...authorizationHeader(),
     },
   });
 

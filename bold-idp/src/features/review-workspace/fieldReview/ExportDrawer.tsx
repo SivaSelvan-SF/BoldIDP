@@ -1,5 +1,3 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
-import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExportStatusBadge } from './ExportStatusBadge';
@@ -53,7 +51,7 @@ export function ExportDrawer({ exportId, onClose }: { exportId: string | null; o
   }
 
   const data = detail.data;
-  const retryable = canRetryExport(data?.status) && data?.canRetry !== false;
+  const retryable = canRetryExport(data?.status);
 
   async function doRetry() {
     // A ref, not isPending: a fast double click runs both handlers before React re-renders.
@@ -81,25 +79,25 @@ export function ExportDrawer({ exportId, onClose }: { exportId: string | null; o
           </div>
           <div className="export-drawer__actions">
             {retryable ? (
-              <ButtonComponent type="button" cssClass="primary-button" disabled={retry.isPending} onClick={() => void doRetry()}>
+              <button type="button" className="primary-button" disabled={retry.isPending} onClick={() => void doRetry()}>
                 {retry.isPending ? 'Retrying…' : 'Retry'}
-              </ButtonComponent>
+              </button>
             ) : null}
-            <ButtonComponent type="button" cssClass="review-dialog__close" aria-label="Close export details" onClick={onClose}>×</ButtonComponent>
+            <button type="button" className="review-dialog__close" aria-label="Close export details" onClick={onClose}>×</button>
           </div>
         </header>
 
         {retryMessage ? <p role={retryMessage.tone === 'error' ? 'alert' : 'status'} className={`review-save-notice review-save-notice--${retryMessage.tone}`}>{retryMessage.text}</p> : null}
 
-        <OverflowTabs className="tabs" aria-label="Export sections">
+        <div className="tabs" role="tablist" aria-label="Export sections">
           {TABS.map((name) => (
             <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>
           ))}
-        </OverflowTabs>
+        </div>
 
         <div className="export-drawer__body">
           {detail.isError ? (
-            <p role="alert">{detail.error instanceof Error ? detail.error.message : 'Unable to load this export.'} <ButtonComponent type="button" cssClass="secondary-button" onClick={() => void detail.refetch()}>Try Again</ButtonComponent></p>
+            <p role="alert">{detail.error instanceof Error ? detail.error.message : 'Unable to load this export.'} <button type="button" className="secondary-button" onClick={() => void detail.refetch()}>Try again</button></p>
           ) : !data ? <p>Loading…</p> : null}
 
           {data && tab === 'Summary' ? (
@@ -148,8 +146,8 @@ export function ExportDrawer({ exportId, onClose }: { exportId: string | null; o
               : (
                 <>
                   <p className="muted">Immutable snapshot. Hash: <span className="mono">{dash(attempts.data?.payloadHash)}</span></p>
-                  <h3>Payload Snapshot</h3>
-                  <pre className="mono export-drawer__pre" aria-label="Payload Snapshot">{formatPayload(attempts.data?.payloadSnapshot) || 'No payload stored.'}</pre>
+                  <h3>Payload snapshot</h3>
+                  <pre className="mono export-drawer__pre" aria-label="Payload snapshot">{formatPayload(attempts.data?.payloadSnapshot) || 'No payload stored.'}</pre>
                   {(attempts.data?.attempts ?? []).map((attempt) => (
                     <details key={attempt.attemptNumber}>
                       <summary>Attempt {attempt.attemptNumber}: request and response</summary>

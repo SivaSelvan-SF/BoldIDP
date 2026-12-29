@@ -32,6 +32,7 @@ export type UploadRequest = {
   notes?: string;
   documentTypeHint?: string;
   tenantId?: string;
+  userId?: string;
 };
 
 const SUPPORTED_TYPES = new Set([
@@ -207,6 +208,7 @@ export async function uploadDocument(request: UploadRequest): Promise<UploadResu
   }
 
   const tenantId = request.tenantId ?? mockTenant.tenantId;
+  const userId = request.userId ?? mockUser.userId;
   const preparedUpload = buildUniqueUploadFile(request.file, tenantId);
   const { file: uploadFile, fileSignature, wasRenamed } = preparedUpload;
 
@@ -219,7 +221,7 @@ export async function uploadDocument(request: UploadRequest): Promise<UploadResu
   // TEMPORARY
   // Remove when SDK-015 Multi-Tenant Framework is implemented.
   // TenantId intentionally not sent; server resolves the default tenant.
-  // No user id is sent: the server records the signed-in user.
+  formData.append('UserId', userId);
   formData.append('SourceSystem', 'bold-idp-web');
   formData.append('SourceDocumentType', request.documentTypeHint?.trim() || 'General');
   formData.append('sourceChannel', request.sourceChannel ?? 'web');

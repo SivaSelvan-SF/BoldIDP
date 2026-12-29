@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Inject, PdfViewerComponent, Magnification, Navigation, Toolbar, Annotation, FormDesigner, FormFields } from '@syncfusion/ej2-react-pdfviewer';
+import { Inject, PdfViewerComponent, BookmarkView, Magnification, Navigation, Print, ThumbnailView, TextSearch, Toolbar, Annotation, FormDesigner, FormFields } from '@syncfusion/ej2-react-pdfviewer';
 import { useAppDispatch } from '@/store/hooks';
 import type { ReviewWorkspaceDocumentContentDto, ReviewWorkspaceExtractionFieldDto } from '../../models';
 import { buildFieldId, buildSelectedFieldState } from '../../services/FieldSelectionService';
@@ -9,8 +9,8 @@ import { setSelectedField, type SelectedFieldState } from '../../store/reviewWor
 import { WorkspaceViewerLoadFailed } from '../../components/WorkspaceErrorStates';
 import { useViewerSynchronization } from '../../services/ViewerSynchronizationService';
 import { formatBusinessFieldName, getFieldAccentColor, getPageBounds, getPageSize, safeParsePageData } from './workspaceHelpers';
-import { PDF_VIEWER_RESOURCE_URL } from '@/shared/syncfusion/pdfViewerResourceUrl';
 
+const pdfViewerResourceUrl = import.meta.env.VITE_BOLD_IDP_PDF_VIEWER_RESOURCE_URL as string | undefined;
 
 export function ReviewDocumentViewerPanel({
   documentId,
@@ -223,6 +223,8 @@ export function ReviewDocumentViewerPanel({
   }, [documentId, documentContent, isDocumentContentLoading, viewerResourceLoaded]);
 
   if (documentLoadError || documentContent?.documentAvailable === false) {
+    console.log(documentLoadError);
+    console.log(documentContent);
     return <WorkspaceViewerLoadFailed />;
   }
 
@@ -232,19 +234,17 @@ export function ReviewDocumentViewerPanel({
         ref={viewerRef}
         id="review-workspace-pdf"
         style={{ width: '100%', height: '100%' }}
-        enableNavigationToolbar={false}
-        toolbarSettings={{ showTooltip: true, toolbarItems: ['PageNavigationTool', 'MagnificationTool'] }}
-        resourceUrl={PDF_VIEWER_RESOURCE_URL}
+        resourceUrl={pdfViewerResourceUrl ?? 'https://cdn.syncfusion.com/ej2/35.1.37/dist/ej2-pdfviewer-lib'}
         resourcesLoaded ={() => setViewerResourceLoaded(true)}
         documentLoad={handleDocumentLoad}
         annotationSelect={handleAnnotationSelect}
       >
-        <Inject services={[Toolbar, Magnification, Navigation,Annotation,FormDesigner,FormFields]} />
+        <Inject services={[Toolbar, Magnification, Navigation, BookmarkView, ThumbnailView, Print, TextSearch,Annotation,FormDesigner,FormFields]} />
       </PdfViewerComponent>
       {!viewerResourceLoaded || isDocumentContentLoading ? (
         <div className="review-workspace__viewer-loading" aria-live="polite">
           <div className="review-workspace__viewer-loading-card">
-            <p className="review-workspace__viewer-loading-title">Loading Document</p>
+            <p className="review-workspace__viewer-loading-title">Loading document</p>
             <p className="review-workspace__viewer-loading-copy">The viewer is initializing and will load the file stream once the document metadata is ready.</p>
           </div>
         </div>

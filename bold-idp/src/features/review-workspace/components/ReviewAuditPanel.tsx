@@ -1,4 +1,3 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 // V1 audit trail in the review workspace: field-level review actions (original vs current value, reviewer, time)
 // and review-level events. Data: GET /reviews/{id}/audit via useReviewAuditQuery (permission Review.Audit.Read).
 import { useState } from 'react';
@@ -25,7 +24,7 @@ export function ReviewAuditPanel({ reviewId }: { reviewId: string }) {
       {query.isLoading ? (
         <p role="status" className="muted">Loading audit trail…</p>
       ) : query.isError ? (
-        <p role="alert" className="muted">Unable to load the audit trail. <ButtonComponent type="button" cssClass="secondary-button" onClick={() => void query.refetch()}>Retry</ButtonComponent></p>
+        <p role="alert" className="muted">Unable to load the audit trail. <button type="button" className="secondary-button" onClick={() => void query.refetch()}>Retry</button></p>
       ) : fieldRows.length === 0 && eventRows.length === 0 ? (
         <p className="muted">No review activity has been recorded yet.</p>
       ) : (
@@ -65,9 +64,9 @@ export function ReviewAuditPanel({ reviewId }: { reviewId: string }) {
       )}
       {(page > 1 || query.data?.hasMore) ? (
         <div className="review-audit__paging">
-          <ButtonComponent type="button" cssClass="secondary-button" disabled={page <= 1 || query.isFetching} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</ButtonComponent>
+          <button type="button" className="secondary-button" disabled={page <= 1 || query.isFetching} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
           <span className="muted">Page {page}</span>
-          <ButtonComponent type="button" cssClass="secondary-button" disabled={!query.data?.hasMore || query.isFetching} onClick={() => setPage((p) => p + 1)}>Next</ButtonComponent>
+          <button type="button" className="secondary-button" disabled={!query.data?.hasMore || query.isFetching} onClick={() => setPage((p) => p + 1)}>Next</button>
         </div>
       ) : null}
     </section>

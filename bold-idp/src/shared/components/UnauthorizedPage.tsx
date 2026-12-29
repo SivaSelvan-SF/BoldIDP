@@ -3,10 +3,10 @@ import { AppRoutes } from '@/app/routing/RouteConstants';
 
 export function UnauthorizedPage() {
   return (
-    <div className="panel card placeholder-page status-page" role="alert">
+    <div className="panel card" style={{ maxWidth: 640, margin: '64px auto' }}>
       <h1>Unauthorized</h1>
       <p className="muted">You do not have permission to view this screen.</p>
-      <Link className="button secondary" to={AppRoutes.dashboard}>Return to Dashboard</Link>
+      <Link to={AppRoutes.dashboard}>Return to dashboard</Link>
     </div>
   );
 }

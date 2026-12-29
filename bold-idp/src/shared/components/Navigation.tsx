@@ -1,22 +1,14 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { guardAnchorClick } from '@/shared/navigation/unsavedNavigationGuard';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AppRoutes } from '@/app/routing/RouteConstants';
-import { useStore } from 'react-redux';
-import type { RootState } from '@/store';
-import { releaseReviewLock } from '@/features/review-workspace/api/reviewApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { clearAuthenticatedUser } from '@/store/authSlice';
-import { clearActiveTenant } from '@/store/tenantSlice';
-import { signOut } from '@/services/auth.service';
-import { canAccess } from '@/app/access/roleAccess';
-import { ProfileMenu } from './ProfileMenu';
+import { clearMockSession } from '@/services/auth.service';
+import { mockUser } from '@/services/mockData';
 import { subscribeToDocumentRepositoryChanges } from '@/services/document.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getReviewQueue } from '@/features/review-workspace/api/reviewApi';
-import { assignedToMeQuery } from '@/features/review-workspace/queries/assignedToMe.queries';
 import { ReferenceIcon } from '@/shared/reference/ReferenceVisuals';
-import { getSeenVersion, isAssignmentSeen, subscribeSeenAssignments } from '@/features/review-workspace/assignment/seenAssignments';
 
 const REVIEW_PATH = /^\/(reviews?(\/|$)|documents\/[^/]+\/review(\/|$))/;
 
@@ -30,111 +22,46 @@ export function getActiveSection(pathname: string) {
   return { inReviews, inDocuments: pathname.startsWith('/documents/') && !inReviews };
 }
 
-type IconName = Parameters<typeof ReferenceIcon>[0]['name'];
-
-function NavItem({ enabled, to, icon, label }: { enabled: boolean; to: string; icon: IconName; label: string }) {
-  if (!enabled) return null;
-  return (
-    <NavLink className="nav" to={to}>
-      <ReferenceIcon name={icon} />
-      {label}
-    </NavLink>
-  );
-}
-
-type NavigationProps = {
-  /** Tablet and mobile only: whether the menu opened from the hamburger button is showing. */
-  open?: boolean;
-  onClose?: () => void;
-};
-
-export function Navigation({ open = false, onClose }: NavigationProps) {
+export function Navigation() {
   const dispatch = useAppDispatch();
-  const reduxStore = useStore();
-  const navigate = useNavigate();
-  const user = useAppSelector((state) => state.auth.user);
-  const can = (section: Parameters<typeof canAccess>[1]) => canAccess(user, section);
-  const showReview = can('review');
-  const [signingOut, setSigningOut] = useState(false);
+  const user = useAppSelector((state) => (state as { auth: { user: { userName: string; role?: string } | null } }).auth.user);
+  const [role, setRole] = useState(user?.role ?? 'TenantAdmin');
   const [, setRefreshToken] = useState(0);
   const { pathname } = useLocation();
   const { inDocuments, inReviews } = getActiveSection(pathname);
 
   const queryClient = useQueryClient();
-  const closeButton = useRef<HTMLButtonElement | null>(null);
-
-  // Tablet and mobile menu: focus moves to its Close button when it opens, and Escape closes it.
-  useEffect(() => {
-    if (!open || !onClose) return undefined;
-    closeButton.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
 
   useEffect(() => subscribeToDocumentRepositoryChanges(() => {
     setRefreshToken((value) => value + 1);
-    // LiveDocumentUpdates reloads the queue and its counts on this same event; other review data reloads when next opened.
-    void queryClient.invalidateQueries({ queryKey: ['reviews'], refetchType: 'none' });
+    void queryClient.invalidateQueries({ queryKey: ['reviewQueue'] });
+    void queryClient.invalidateQueries({ queryKey: ['reviews'] });
   }), [queryClient]);
 
   // Actionable workload = Needs Review + In Review assigned to me (real queue data, not mock).
   // Same query keys as the queue chips so both stay in sync after claim/assign/approve.
-  const countOpts = { staleTime: 0, refetchOnMount: 'always' as const, refetchInterval: 60_000, retry: false, enabled: showReview };
+  const countOpts = { staleTime: 0, refetchOnMount: 'always' as const, refetchInterval: 60_000, retry: false };
   const needsReviewQuery = useQuery({
     queryKey: ['reviewQueue', 'count', 'NeedsReview'],
     queryFn: async ({ signal }) => (await getReviewQueue({ page: 1, pageSize: 1, status: ['NeedsReview'] }, signal)).data.totalCount,
     ...countOpts,
   });
-  // Open reviews assigned to me: the ones I have not opened yet are "new", and the In Review ones count as workload.
-  const assignedQuery = useQuery({ ...assignedToMeQuery, ...countOpts });
-  // Asked for separately only when that list is too long to count from, or failed.
-  const countOnServer = assignedQuery.isError || assignedQuery.data?.inReview === null;
   const myInReviewQuery = useQuery({
     queryKey: ['reviewQueue', 'count', 'MyInReview'],
     queryFn: async ({ signal }) => (await getReviewQueue({ page: 1, pageSize: 1, status: ['InReview'], assignedTo: 'me' }, signal)).data.totalCount,
     ...countOpts,
-    enabled: showReview && countOnServer,
   });
-  const myInReview = countOnServer ? myInReviewQuery.data : assignedQuery.data?.inReview;
-  const reviewCount = needsReviewQuery.data != null && myInReview != null
-    ? needsReviewQuery.data + myInReview
+  const reviewCount = needsReviewQuery.data != null && myInReviewQuery.data != null
+    ? needsReviewQuery.data + myInReviewQuery.data
     : undefined;
-  useSyncExternalStore(subscribeSeenAssignments, getSeenVersion);
-  const newAssigned = (assignedQuery.data?.ids ?? []).filter((id) => !isAssignmentSeen(user?.userId, id)).length;
 
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    // Release an open review lock (reason logout) while the token is still valid.
-    const openSession = (reduxStore.getState() as RootState).reviewSession;
-    const openReviewId = openSession?.reviewId;
-    const openLock = openSession?.lock;
-    if (openReviewId && openLock?.isOwnedByCaller) {
-      await releaseReviewLock(openReviewId, { sessionId: openLock.sessionId, reason: 'logout' }).catch(() => undefined);
-    }
-    await signOut();
-    queryClient.clear();
+  const handleLogout = () => {
+    clearMockSession();
     dispatch(clearAuthenticatedUser());
-    dispatch(clearActiveTenant());
-    navigate(AppRoutes.login, { replace: true });
   };
 
   return (
-    <nav
-      id="main-navigation"
-      className={open ? 'side side--open' : 'side'}
-      aria-label="Main"
-      onClickCapture={guardAnchorClick}
-      onClick={(event) => {
-        // Choosing a link in the mobile menu closes it.
-        if ((event.target as HTMLElement).closest('a')) onClose?.();
-      }}
-    >
-      {onClose ? (
-        <button type="button" ref={closeButton} className="side__close" aria-label="Close navigation menu" onClick={onClose}>
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-      ) : null}
+    <nav className="side" aria-label="Main">
       <div className="logo">
         <b>B</b>
         <div>
@@ -143,7 +70,7 @@ export function Navigation({ open = false, onClose }: NavigationProps) {
         </div>
       </div>
 
-      <p className="side__label">Work</p>
+      <h6>Work</h6>
       <NavLink className="nav" to={AppRoutes.dashboard} end>
         <ReferenceIcon name="home" />
         Home
@@ -152,24 +79,47 @@ export function Navigation({ open = false, onClose }: NavigationProps) {
         <ReferenceIcon name="docs" />
         Documents
       </NavLink>
-      {showReview ? (
-        <NavLink className={({ isActive }) => (isActive || inReviews ? 'nav active' : 'nav')} aria-current={inReviews ? 'page' : undefined} to={AppRoutes.reviewsQueue}>
-          <ReferenceIcon name="review" />
-          Review
-          {reviewCount != null ? <span className="n">{reviewCount}</span> : null}
-          {newAssigned > 0 ? <span className="nav-badge--new" title={`${newAssigned} newly assigned to you`}>{newAssigned} new</span> : null}
-        </NavLink>
-      ) : null}
+      <NavLink className={({ isActive }) => (isActive || inReviews ? 'nav active' : 'nav')} aria-current={inReviews ? 'page' : undefined} to={AppRoutes.reviewsQueue}>
+        <ReferenceIcon name="review" />
+        Review
+        {reviewCount != null ? <span className="n">{reviewCount}</span> : null}
+      </NavLink>
 
-      {can('integrations') ? <p className="side__label">Connect</p> : null}
-      <NavItem enabled={can('integrations')} to={AppRoutes.integrations} icon="plug" label="Integrations" />
+      <h6>Connect</h6>
+      <NavLink className="nav" to={AppRoutes.integrations}>
+        <ReferenceIcon name="plug" />
+        Integrations
+      </NavLink>
 
-      {can('monitor') || can('analytics') || can('admin') ? <p className="side__label">Operate</p> : null}
-      <NavItem enabled={can('analytics')} to={AppRoutes.analytics} icon="analytics" label="Analytics" />
-      <NavItem enabled={can('admin')} to={AppRoutes.admin} icon="admin" label="Administration" />
+      <h6>Operate</h6>
+      <NavLink className="nav" to={AppRoutes.monitor}>
+        <ReferenceIcon name="monitor" />
+        Monitor
+      </NavLink>
+      <NavLink className="nav" to={AppRoutes.analytics}>
+        <ReferenceIcon name="analytics" />
+        Analytics
+      </NavLink>
+      <NavLink className="nav" to={AppRoutes.admin}>
+        <ReferenceIcon name="admin" />
+        Administration
+      </NavLink>
 
       <div className="sp" />
-      {user ? <ProfileMenu user={user} signingOut={signingOut} onSignOut={() => { void handleSignOut(); }} /> : null}
+      <div className="who">
+        <div className="who-line">
+          <label htmlFor="roleSel">Viewing as</label>
+          <span className="who-user">{user?.userName ?? mockUser.userName}</span>
+        </div>
+        <select id="roleSel" value={role} onChange={(event) => setRole(event.target.value)}>
+          <option value="TenantAdmin">Tenant Administrator</option>
+          <option value="SchemaDesigner">Schema Designer</option>
+          <option value="DocumentProcessor">Document Processor</option>
+          <option value="ManualReviewOperator">Manual Review Operator</option>
+          <option value="ProcessingSupervisor">Processing Supervisor</option>
+        </select>
+        <Link to={AppRoutes.login} onClick={handleLogout} style={{ display: 'none' }}>Logout</Link>
+      </div>
     </nav>
   );
 }

@@ -2,22 +2,20 @@
 // Gated on Review.Work + lock ownership. Terminal success -> refetch queue + stats + workspace.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { approveReview, chooseReviewSchema, rejectReview } from '../api/reviewApi';
+import { approveReview, rejectReview } from '../api/reviewApi';
 import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
 import { refreshAfterReviewOutcome } from './reviewCompletion';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
-import { causeFromLockProblem, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
-import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
-import type { ApproveReviewRequest, ChooseReviewSchemaRequest, RejectReviewRequest } from '../types/review';
+import { isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
+import type { ApproveReviewRequest, RejectReviewRequest } from '../types/review';
 
 export type OutcomeAction =
   | { kind: 'approved' }
-  | { kind: 'rejected' }
-  | { kind: 'picked'; schemaName: string; reprocessing: boolean }
-  | { kind: 'validation'; fieldErrors: Array<{ field: string; message: string; code: string }>; unmatched: Array<{ field: string; message: string; code: string }>; detail?: string; ruleIssues?: Array<{ fieldName: string; ruleId: string; code: string; severity: string; message: string }> } // §14.4 422
+  | { kind: 'rejected'; requiresReExtraction: boolean }
+  | { kind: 'validation'; fieldErrors: Array<{ field: string; message: string; code: string }>; unmatched: Array<{ field: string; message: string; code: string }>; detail?: string } // §14.4 422
   | { kind: 'conflict'; currentStatus?: string } // §14.4 409
-  | { kind: 'lock-lost'; reason?: string; lockedByName?: string } // §14.4 423
+  | { kind: 'lock-lost' } // §14.4 423
   | { kind: 'forbidden' } // §14.4 403
   | { kind: 'error'; message: string };
 
@@ -33,18 +31,10 @@ export function useReviewOutcome(reviewId: string | undefined) {
   const session = useAppSelector((state: RootState) => state.reviewSession);
   const canAct = isLockOwnedAndActive(session);
 
-  const lockSessionFields = () =>
-    session.lock?.sessionId ? { sessionId: session.lock.sessionId, lockGeneration: session.lock.lockGeneration } : {};
-
   // §20 + V1: a terminal outcome refreshes the workspace, queue, counts, stats, repository and dashboard together.
   const invalidate = async () => {
     if (!reviewId) return;
     await refreshAfterReviewOutcome(queryClient, reviewId);
-  };
-
-  // Who holds the review now; the lock hook turns the page read-only when it is someone else.
-  const reloadWorkspace = () => {
-    if (reviewId) void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
   };
 
   const mapError = (error: unknown): OutcomeAction => {
@@ -58,20 +48,13 @@ export function useReviewOutcome(reviewId: string | undefined) {
             fieldErrors: errs.filter((e) => /^fields\[.+\]$/.test(e.field)),
             unmatched: errs.filter((e) => !/^fields\[.+\]$/.test(e.field)),
             detail: error.problem?.detail,
-            ruleIssues: error.problem?.ruleIssues,
           };
         }
         case 409:
-          // The server checks rowVersion before the lock, so a take-over also arrives as 409.
-          reloadWorkspace();
           return { kind: 'conflict', currentStatus: error.problem?.currentStatus };
         case 423:
-          {
-            const cause = causeFromLockProblem(error.problem, session.lock?.lockedBy);
-            dispatch(reviewSessionActions.lockLost(cause));
-            reloadWorkspace();
-            return { kind: 'lock-lost', reason: cause === 'other-owner' ? 'held-by-other' : error.problem?.reason, lockedByName: error.problem?.lockedByName };
-          }
+          dispatch(reviewSessionActions.readOnly('expired'));
+          return { kind: 'lock-lost' };
         case 403:
           dispatch(reviewSessionActions.readOnly('assigned-else'));
           return { kind: 'forbidden' };
@@ -87,7 +70,6 @@ export function useReviewOutcome(reviewId: string | undefined) {
     mutationFn: async (request: ApproveReviewRequest) => {
       if (!reviewId) throw new Error('reviewId is required');
       return approveReview(reviewId, {
-        ...lockSessionFields(),
         ...request,
         correlationId: request.correlationId ?? newCorrelationId(),
       });
@@ -102,7 +84,6 @@ export function useReviewOutcome(reviewId: string | undefined) {
     mutationFn: async (request: RejectReviewRequest) => {
       if (!reviewId) throw new Error('reviewId is required');
       return rejectReview(reviewId, {
-        ...lockSessionFields(),
         ...request,
         correlationId: request.correlationId ?? newCorrelationId(),
       });
@@ -112,28 +93,6 @@ export function useReviewOutcome(reviewId: string | undefined) {
       await invalidate();
     },
   });
-
-  // 0001: another schema than the current one replaces this review, so it ends here like an approve or reject.
-  const pickSchema = useMutation({
-    mutationFn: async (request: ChooseReviewSchemaRequest) => {
-      if (!reviewId) throw new Error('reviewId is required');
-      return chooseReviewSchema(reviewId, { ...lockSessionFields(), ...request, correlationId: request.correlationId ?? newCorrelationId() });
-    },
-    onSuccess: async (res) => {
-      if (res.data.reprocessing) dispatch(reviewSessionActions.outcomeCompleted());
-      await invalidate();
-    },
-  });
-
-  const submitPickSchema = async (request: ChooseReviewSchemaRequest): Promise<OutcomeAction | null> => {
-    if (!canAct) return null;
-    try {
-      const { data } = await pickSchema.mutateAsync(request);
-      return { kind: 'picked', schemaName: data.schemaName, reprocessing: data.reprocessing };
-    } catch (error) {
-      return mapError(error);
-    }
-  };
 
   const submitApprove = async (request: ApproveReviewRequest): Promise<OutcomeAction | null> => {
     if (!canAct) return null;
@@ -149,7 +108,7 @@ export function useReviewOutcome(reviewId: string | undefined) {
     if (!canAct) return null;
     try {
       await reject.mutateAsync(request);
-      return { kind: 'rejected' };
+      return { kind: 'rejected', requiresReExtraction: request.requiresReExtraction };
     } catch (error) {
       return mapError(error);
     }
@@ -157,9 +116,7 @@ export function useReviewOutcome(reviewId: string | undefined) {
 
   return {
     canAct,
-    submitting: approve.isPending || reject.isPending || pickSchema.isPending,
-    pickingSchema: pickSchema.isPending,
-    submitPickSchema,
+    submitting: approve.isPending || reject.isPending,
     submitApprove,
     submitReject,
   };

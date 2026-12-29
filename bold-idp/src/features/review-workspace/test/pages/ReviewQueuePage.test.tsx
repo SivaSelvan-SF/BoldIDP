@@ -88,8 +88,7 @@ beforeEach(async () => {
 describe('ReviewQueuePage (WP-CS004R-05)', () => {
   it('does not render the Classification, Extraction and Review Progress columns (hidden until ready)', async () => {
     // The column definitions are the unit under test, so read them from the source: they must stay commented out.
-    // Line endings depend on the git settings of the machine.
-    const source = readFileSync(resolve(__dirname, '../../pages/ReviewQueuePage.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const source = readFileSync(resolve(__dirname, '../../pages/ReviewQueuePage.tsx'), 'utf8');
     const live = source.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
     for (const field of ['classificationConfidencePct', 'extractionConfidencePct', 'reviewProgress']) {
       expect(live).not.toContain(`<ColumnDirective field="${field}"`);
@@ -166,28 +165,18 @@ describe('ReviewQueuePage (WP-CS004R-05)', () => {
     server.events.on('request:start', ({ request }) => seen.push(request.url));
     renderQueue(['Review.Read']);
     await screen.findByText('invoice-1001.pdf');
-    fireEvent.click(screen.getByRole('tab', { name: /In Review/ }));
-    await waitFor(() => expect(seen.some((u) => u.includes('status=InReview') && !u.includes('status=NeedsReview'))).toBe(true));
+    fireEvent.click(screen.getByRole('tab', { name: /Completed/ }));
+    await waitFor(() => expect(seen.some((u) => u.includes('status=Approved'))).toBe(true));
     expect(seen.some((u) => u.includes('pageSize=10'))).toBe(true);
   });
 
-  it('All shows everything still to review: it asks for Needs Review and In Review together', async () => {
+  it('My Work chip sends assignedTo=me (H03: My Work)', async () => {
     const seen: string[] = [];
     server.events.on('request:start', ({ request }) => seen.push(request.url));
     renderQueue(['Review.Read']);
     await screen.findByText('invoice-1001.pdf');
-    const tabs = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label')?.split(':')[0]);
-    expect(tabs).toEqual(['Needs Review', 'In Review', 'All', 'Assigned to Me']);
-    expect(screen.getByRole('tab', { name: /Needs Review/ })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(screen.getByRole('tab', { name: /^All:/ }));
-    await waitFor(() => expect(seen.some((u) => u.includes('status=NeedsReview&status=InReview') && !u.includes('pageSize=1&'))).toBe(true));
-    expect(screen.getByRole('tab', { name: /^All:/ })).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('has no Completed, Rejected or My Work filter', async () => {
-    renderQueue(['Review.Read']);
-    await screen.findByText('invoice-1001.pdf');
-    for (const gone of [/Completed/, /Rejected/, /My Work/]) expect(screen.queryByRole('tab', { name: gone })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /My Work/ }));
+    await waitFor(() => expect(seen.some((u) => u.includes('assignedTo=me'))).toBe(true));
   });
 
   it('uses a single repository-style pager and no generated grid artifacts', async () => {

@@ -1,5 +1,4 @@
 import { Badge } from '@/shared/components/SyncfusionWrappers';
-import { humanizeStatus } from '../humanize';
 import type { ProcessingStatusRecord } from '../types';
 
 const STATUS_TONE: Record<ProcessingStatusRecord['status'], 'neutral' | 'success' | 'warning' | 'danger' | 'brand'> = {
@@ -13,5 +12,5 @@ const STATUS_TONE: Record<ProcessingStatusRecord['status'], 'neutral' | 'success
 };
 
 export function StatusBadge({ status }: { status: ProcessingStatusRecord['status'] }) {
-  return <Badge tone={STATUS_TONE[status]}>{humanizeStatus(status)}</Badge>;
+  return <Badge tone={STATUS_TONE[status]}>{status}</Badge>;
 }

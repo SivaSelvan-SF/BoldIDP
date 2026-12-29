@@ -1,14 +1,11 @@
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
-import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns';
-import { TextAreaComponent, TextBoxComponent } from '@syncfusion/ej2-react-inputs';
 // S-004R action dialogs: Approve / Reject / Assign, built on Syncfusion DialogComponent.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ModalShell } from '@/features/schema-management/catalog/components/ModalShell';
 
 const MAX_COMMENTS = 1000;
 /** Spec 15.1: reason 1-100 characters, notes 1-2000 characters. */
 const MAX_REJECT_REASON = 100;
+const MAX_REJECT_NOTES = 2000;
 
 const REJECT_REASONS = [
   'Validation Failure',
@@ -66,81 +63,13 @@ function DialogShell({ open, header, label, onClose, children, footer }: ShellPr
       <div ref={panel} className="review-dialog" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
         <div className="review-dialog__header">
           <h2 className="review-dialog__title">{header}</h2>
-          <ButtonComponent type="button" cssClass="review-dialog__close" aria-label="Close dialog" onClick={onClose}>×</ButtonComponent>
+          <button type="button" className="review-dialog__close" aria-label="Close dialog" onClick={onClose}>×</button>
         </div>
         <div className="review-dialog__body">{children}</div>
         <div className="review-dialog__actions">{footer}</div>
       </div>
     </div>,
     document.body,
-  );
-}
-
-/** TASK-0005: shown at 15 min of inactivity; counts down to the 20 min release. */
-export function InactivityDialog({ secondsLeft, onContinue }: { secondsLeft: number | null; onContinue: () => void }) {
-  const mm = secondsLeft === null ? '' : `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
-  return (
-    <DialogShell open={secondsLeft !== null} header="Are you still reviewing?" label="Inactivity warning" onClose={onContinue}
-      footer={<ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={onContinue}>Continue Reviewing</ButtonComponent>}>
-      <p role="alert">You have been inactive. This review will be released in <strong>{mm}</strong> so others can work on it.</p>
-    </DialogShell>
-  );
-}
-
-/** Offered to read-only viewers once the server confirms the previous reviewer's lock is gone. */
-export function HandoffDialog({ open, onAccept, onDecline }: { open: boolean; onAccept: () => void; onDecline: () => void }) {
-  return (
-    <DialogShell open={open} header="Document Available for Review" label="Document available for review" onClose={onDecline}
-      footer={(
-        <>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={onDecline}>No, Continue Viewing</ButtonComponent>
-          <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={onAccept}>Yes, Start Reviewing</ButtonComponent>
-        </>
-      )}>
-      <p>The previous reviewer has left this document. Would you like to take over the review?</p>
-    </DialogShell>
-  );
-}
-
-/** TASK-0005: confirmation before an administrator releases another user's review lock. */
-export function ReleaseLockDialog({ open, documentName, submitting, error, onConfirm, onTakeOver, onClose }: {
-  open: boolean; documentName?: string; submitting: boolean; error?: string | null; onConfirm: () => void; onTakeOver?: () => void; onClose: () => void;
-}) {
-  return (
-    <DialogShell open={open} header="Release Review Lock" label="Release review lock" onClose={onClose}
-      footer={(
-        <>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
-          {onTakeOver ? (
-            <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={onTakeOver} disabled={submitting}>
-              {submitting ? 'Releasing…' : 'Release & Take Over'}
-            </ButtonComponent>
-          ) : (
-            // The queue has no workspace to take over in, so it keeps the plain release.
-            <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={onConfirm} disabled={submitting}>
-              {submitting ? 'Releasing…' : 'Release Lock'}
-            </ButtonComponent>
-          )}
-        </>
-      )}>
-      <p>Release the review lock{documentName ? ` on ${documentName}` : ''}? The current reviewer will lose edit access and any unsaved edits.</p>
-      {error ? <p role="alert" className="review-dialog__error">{error}</p> : null}
-    </DialogShell>
-  );
-}
-
-/** TASK-0005: leaving the workspace with unsaved edits (in-app navigation). */
-export function LeaveReviewDialog({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
-  return (
-    <DialogShell open={open} header="Leave this review?" label="Unsaved changes" onClose={onStay}
-      footer={(
-        <>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={onStay}>Stay</ButtonComponent>
-          <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={onLeave}>Leave</ButtonComponent>
-        </>
-      )}>
-      <p>You have unsaved edits. If you leave, they will be lost.</p>
-    </DialogShell>
   );
 }
 
@@ -155,20 +84,14 @@ export function ApproveReviewDialog({
   summary,
   blockingErrors = [],
   error,
-  ruleIssues = [],
-  canOverride = false,
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (comments: string, overrideReason?: string) => void;
+  onSubmit: (comments: string) => void;
   submitting: boolean;
   dirtyCount: number;
   documentName: string;
   reviewStatus?: string;
-  /** Rules the document fails; errors block approval, warnings are shown only. */
-  ruleIssues?: Array<{ fieldName: string; ruleId: string; severity: string; message: string; evaluation?: string | null }>;
-  /** Holds Review.Override: may approve despite error-severity rules, with a reason. */
-  canOverride?: boolean;
   summary?: {
     totalFields: number; validatedFields: number; modifiedFields: number; lowConfidenceFields: number; validationIssues: number;
     /** Live review progress (same source as the progress bar); optional so older callers keep working. */
@@ -180,68 +103,39 @@ export function ApproveReviewDialog({
   error?: string | null;
 }) {
   const [comments, setComments] = useState('');
-  const [overrideReason, setOverrideReason] = useState('');
-  useEffect(() => { if (open) { setComments(''); setOverrideReason(''); } }, [open]);
-  // === Phase 2 - Rules Approval Validation (Reserved for future release) ===
-  // A rule that could not run (an input is missing) is neither a failure nor a warning, and never blocks approval.
-  // const ranIssues = ruleIssues.filter((i) => i.evaluation !== 'notEvaluated');
-  // const ruleErrors = ranIssues.filter((i) => i.severity.toLowerCase() === 'error');
-  // const ruleWarnings = ranIssues.filter((i) => i.severity.toLowerCase() !== 'error');
-  // const needsOverride = ruleErrors.length > 0;
-  // const overrideMissing = needsOverride && (!canOverride || overrideReason.trim() === '');
-  // === End Phase 2 - Rules Approval Validation ===
-  const needsOverride = false;
-  const overrideMissing = false;
+  useEffect(() => { if (open) setComments(''); }, [open]);
   const hasIssues = Boolean(summary && summary.validationIssues > 0);
-  const blocked = blockingErrors.length > 0 || hasIssues || overrideMissing;
+  const blocked = blockingErrors.length > 0 || hasIssues;
   const tooLong = comments.length > MAX_COMMENTS;
-  if (!open) return null;
-  // === Phase 2 - Rules Approval Validation (Reserved for future release) ===
-  // Same layout as the admin Invite user dialog: title, short note, labelled fields, grouped content, actions bottom right.
-  // const issueCard = (title: string, tone: 'error' | 'warning', list: typeof ruleIssues, note: string) => (
-  //   <section className={`rule-issues rule-issues--${tone}`} aria-label={title}>
-  //     <h3 className="rule-issues__title">
-  //       <span className="rule-issues__icon" aria-hidden="true">{tone === 'error' ? '!' : 'i'}</span>
-  //       {title}
-  //       <span className="rule-issues__count">{list.length}</span>
-  //     </h3>
-  //     <p className="note approve-dialog__card-note">{note}</p>
-  //     <ul className="rule-issues__list">
-  //       {list.map((i) => (
-  //         <li key={`${i.ruleId}-${i.fieldName}`} className="rule-issues__item">
-  //           <span className="rule-issues__message">{i.message}</span>
-  //           <span className="rule-issues__field rule-issues__field--static">{i.fieldName}</span>
-  //         </li>
-  //       ))}
-  //     </ul>
-  //   </section>
-  // );
-  // === End Phase 2 - Rules Approval Validation ===
   return (
-    <ModalShell label="Approve review" width="560px" onClose={submitting ? undefined : onClose}>
-      <h2 className="approve-dialog__title">Approve Document</h2>
-      <p className="note">
-        <span>Are you sure you want to approve this document?</span>{' '}
-        <span>This action will complete the review process.</span>
-      </p>
-
-      <div className="card approve-dialog__document">
-        <div>
-          <span className="approve-dialog__caption">Document</span>
-          <strong className="approve-dialog__document-name">{documentName}</strong>
-        </div>
-        {reviewStatus && (
-          <div>
-            <span className="approve-dialog__caption">Review Status</span>
-            <strong>{reviewStatus}</strong>
-          </div>
-        )}
-      </div>
-
+    <DialogShell
+      open={open}
+      header="Approve Document"
+      label="Approve review"
+      onClose={onClose}
+      footer={(
+        <>
+          <button type="button" className="secondary-button" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button type="button" className="primary-button review-dialog__primary" onClick={() => onSubmit(comments.trim())} disabled={submitting || blocked || tooLong}>
+            {submitting ? 'Completing Review...' : 'Approve'}
+          </button>
+        </>
+      )}
+    >
+      <p>Are you sure you want to approve this document?</p>
+      <p>This action will complete the review process.</p>
+      <p className="review-dialog__label">Document</p>
+      <p><strong>{documentName}</strong></p>
+      {reviewStatus && (
+        <>
+          <p className="review-dialog__label">Review Status</p>
+          <p><strong>{reviewStatus}</strong></p>
+        </>
+      )}
       {summary && (
-        <section aria-label="Validation Summary" className="approve-dialog__section">
-          <h3 className="approve-dialog__heading">Validation Summary</h3>
-          <ul className="approve-dialog__summary">
+        <>
+          <p className="review-dialog__label">Validation Summary</p>
+          <ul className="review-dialog__summary">
             <li>Total Fields: {summary.totalFields}</li>
             {summary.completePct !== undefined && <li>Review Complete: {summary.completePct}%</li>}
             {summary.autoAcceptedFields !== undefined && <li>Auto Accepted Fields: {summary.autoAcceptedFields}</li>}
@@ -252,59 +146,28 @@ export function ApproveReviewDialog({
             <li>Low Confidence Fields: {summary.lowConfidenceFields}</li>
             <li>Validation Issues: {summary.validationIssues}</li>
           </ul>
-        </section>
+        </>
       )}
-
       {hasIssues && (
-        <div role="alert" className="error-text approve-dialog__alert">
-          {summary && summary.validationIssues === 1
-            ? '1 field still requires review and the document cannot be approved yet.'
-            : `${summary?.validationIssues ?? 0} fields still require review and the document cannot be approved yet.`}
+        <div role="alert" className="review-dialog__error">
+          <p>
+            {summary && summary.validationIssues === 1
+              ? '1 field still requires review and the document cannot be approved yet.'
+              : `${summary?.validationIssues ?? 0} fields still require review and the document cannot be approved yet.`}
+          </p>
         </div>
       )}
-
-      {/* === Phase 2 - Rules Approval Validation (Reserved for future release) === */}
-      {/* {needsOverride && (
-        <div role="alert" className="approve-dialog__section">
-          {issueCard('Rule Errors', 'error', ruleErrors, canOverride
-            ? `${ruleErrors.length} validation rule${ruleErrors.length === 1 ? '' : 's'} failed. Give a reason to approve anyway; it is recorded in the audit trail.`
-            : `${ruleErrors.length} validation rule${ruleErrors.length === 1 ? '' : 's'} failed. You need the Review.Override permission to approve anyway, or correct the values.`)}
-        </div>
-      )}
-      {needsOverride && canOverride && (
-        <label className="field approve-dialog__section">
-          <span>Override Reason</span>
-          <TextAreaComponent cssClass="review-dialog__textarea" value={overrideReason} htmlAttributes={{ 'aria-label': 'Override reason', rows: '2', maxlength: String(MAX_COMMENTS) }} input={(args: { value?: string }) => setOverrideReason(args.value ?? '')} change={(args: { value?: string }) => setOverrideReason(args.value ?? '')} />
-          <span className="note">Required. Explain why the document is correct despite the failed rules.</span>
-        </label>
-      )}
-      {ruleWarnings.length > 0 && (
-        <div role="status" className="approve-dialog__section">
-          {issueCard('Rule Warnings', 'warning', ruleWarnings, 'Warnings do not block approval.')}
-        </div>
-      )} */}
-      {/* === End Phase 2 - Rules Approval Validation === */}
-
-      <label className="field approve-dialog__section">
-        <span>Approval Comments (Optional)</span>
-        <TextAreaComponent cssClass="review-dialog__textarea" value={comments} htmlAttributes={{ 'aria-label': 'Approval comments', rows: '3', maxlength: String(MAX_COMMENTS) }} input={(args: { value?: string }) => setComments(args.value ?? '')} change={(args: { value?: string }) => setComments(args.value ?? '')} />
-      </label>
-      {dirtyCount > 0 && <p role="status" className="note">{dirtyCount} unsaved field change(s) will be sent with the approval.</p>}
+      <label htmlFor="review-approve-comments">Approval Comments (Optional)</label>
+      <textarea id="review-approve-comments" className="e-input" rows={3} maxLength={MAX_COMMENTS} value={comments} onChange={(e) => setComments(e.target.value)} aria-label="Approval comments" />
+      {dirtyCount > 0 && <p role="status">{dirtyCount} unsaved field change(s) will be sent with the approval.</p>}
       {blockingErrors.length > 0 && (
-        <div role="alert" className="error-text approve-dialog__alert">
+        <div role="alert" className="review-dialog__error">
           <p>Resolve the following before approving:</p>
           <ul>{blockingErrors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
-      {error && <p role="alert" className="error-text approve-dialog__alert">{error}</p>}
-
-      <div className="approve-dialog__actions">
-        <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
-        <ButtonComponent type="button" cssClass="primary-button review-dialog__primary" onClick={() => onSubmit(comments.trim(), needsOverride ? overrideReason.trim() : undefined)} disabled={submitting || blocked || tooLong}>
-          {submitting ? 'Completing Review...' : 'Approve'}
-        </ButtonComponent>
-      </div>
-    </ModalShell>
+      {error && <p role="alert" className="review-dialog__error">{error}</p>}
+    </DialogShell>
   );
 }
 
@@ -322,7 +185,7 @@ export function RejectReviewDialog({
   open: boolean;
   onClose: () => void;
   documentName: string;
-  onSubmit: (reason: string) => void;
+  onSubmit: (reason: string, notes: string, requiresReExtraction: boolean) => void;
   submitting: boolean;
   dirtyCount: number;
   /** Saves the reviewer's unsaved edits as a draft without leaving the dialog. Hidden when not provided. */
@@ -332,9 +195,11 @@ export function RejectReviewDialog({
   error?: string | null;
 }) {
   const [reason, setReason] = useState<string>('');
+  const [notes, setNotes] = useState('');
+  const [reExtract, setReExtract] = useState(false);
   const [touched, setTouched] = useState(false);
-  useEffect(() => { if (open) { setReason(''); setTouched(false); } }, [open]);
-  const invalid = reason.trim() === '' || reason.length > MAX_REJECT_REASON;
+  useEffect(() => { if (open) { setReason(''); setNotes(''); setReExtract(false); setTouched(false); } }, [open]);
+  const invalid = reason.trim() === '' || reason.length > MAX_REJECT_REASON || notes.trim() === '' || notes.length > MAX_REJECT_NOTES;
 
   return (
     <DialogShell
@@ -344,39 +209,49 @@ export function RejectReviewDialog({
       onClose={onClose}
       footer={(
         <>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
-          <ButtonComponent
+          <button type="button" className="secondary-button" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button
             type="button"
-            cssClass="primary-button review-dialog__primary"
+            className="primary-button review-dialog__primary"
             disabled={submitting || invalid}
-            onClick={() => { setTouched(true); if (!invalid) onSubmit(reason); }}
+            onClick={() => { setTouched(true); if (!invalid) onSubmit(reason, notes.trim(), reExtract); }}
           >
             {submitting ? 'Rejecting Document...' : 'Reject'}
-          </ButtonComponent>
+          </button>
         </>
       )}
     >
       <label htmlFor="review-reject-reason">Reason *</label>
-      <DropDownListComponent
+      <select
         id="review-reject-reason"
-        cssClass="review-dialog__select"
-        placeholder="Select a reason"
-        dataSource={[...REJECT_REASONS]}
-        value={reason || undefined}
-        change={(args: { value?: unknown }) => { setReason(args.value == null ? '' : String(args.value)); setTouched(true); }}
-      />
+        className="review-dialog__select"
+        value={reason}
+        onChange={(e) => { setReason(e.target.value); setTouched(true); }}
+      >
+        <option value="">Select a reason</option>
+        {REJECT_REASONS.map((item) => <option key={item} value={item}>{item}</option>)}
+      </select>
       {touched && invalid && <p role="alert" className="review-dialog__error">A reason is required.</p>}
       <p className="review-dialog__label">Document</p>
       <p><strong>{documentName}</strong></p>
+      <label htmlFor="review-reject-notes">Comments *</label>
+      <textarea id="review-reject-notes" className="e-input" rows={3} maxLength={MAX_REJECT_NOTES} value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Rejection comments" />
+      <p className="muted review-dialog__counter">{notes.length} / {MAX_REJECT_NOTES}</p>
+      {touched && notes.trim() === '' && <p role="alert" className="review-dialog__error">Comments are required when rejecting a document.</p>}
+      <label className="review-dialog__check">
+        <input type="checkbox" checked={reExtract} onChange={(e) => setReExtract(e.target.checked)} />
+        Request re-extraction
+      </label>
+      <p className="muted review-dialog__help">A new extraction (and later a new review) will be created.</p>
       {error && <p role="alert" className="review-dialog__error">{error}</p>}
       {dirtyCount > 0 && (
         <div role="alert" className="review-dialog__warning">
           <p>{dirtyCount} unsaved field change{dirtyCount === 1 ? '' : 's'} will not be sent with the rejection.</p>
           <p>Rejecting does not save your edits. Save the draft first if you want to keep them.</p>
           {onSaveDraft && (
-            <ButtonComponent type="button" cssClass="secondary-button" onClick={onSaveDraft} disabled={submitting || savingDraft}>
+            <button type="button" className="secondary-button" onClick={onSaveDraft} disabled={submitting || savingDraft}>
               {savingDraft ? 'Saving…' : 'Save Draft'}
-            </ButtonComponent>
+            </button>
           )}
         </div>
       )}
@@ -384,22 +259,7 @@ export function RejectReviewDialog({
   );
 }
 
-/** A person the review can be assigned to. Role, workload and "you" are shown when the reviewer directory provides them. */
-export type ReviewerChoice = {
-  id: string;
-  displayName: string;
-  role?: string;
-  openReviews?: number;
-  isSelf?: boolean;
-  /** Shown instead of allowing the choice, e.g. "Current reviewer". */
-  disabledReason?: string;
-};
-
-const reviewerText = (r: ReviewerChoice) => {
-  const extra = [r.role, typeof r.openReviews === 'number' ? `${r.openReviews} open review${r.openReviews === 1 ? '' : 's'}` : null, r.disabledReason]
-    .filter(Boolean).join(' · ');
-  return `${r.displayName}${r.isSelf ? ' (you)' : ''}${extra ? ` — ${extra}` : ''}`;
-};
+export type ReviewerChoice = { id: string; displayName: string };
 
 export function AssignReviewDialog({
   open,
@@ -408,110 +268,53 @@ export function AssignReviewDialog({
   submitting,
   reviewers,
   error,
-  reassign = false,
-  currentAssigneeName,
-  lockedByName,
-  canOverride = false,
-  loading = false,
 }: {
   open: boolean;
   onClose: () => void;
-  /** reason is passed only when reassigning. */
-  onSubmit: (reviewerId: string, comments: string, reason?: string) => void;
+  onSubmit: (reviewerId: string, comments: string) => void;
   submitting: boolean;
   reviewers: ReviewerChoice[];
   error?: string | null;
-  /** The review already has an assignee: the dialog reassigns it. */
-  reassign?: boolean;
-  currentAssigneeName?: string | null;
-  /** Someone else has the document open now. Reassigning releases their lock (Tenant Administrator only). */
-  lockedByName?: string | null;
-  canOverride?: boolean;
-  loading?: boolean;
 }) {
   const [reviewerId, setReviewerId] = useState<string>('');
   const [comments, setComments] = useState('');
-  const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
-  useEffect(() => { if (open) { setReviewerId(''); setComments(''); setReason(''); setTouched(false); } }, [open]);
-  const locked = Boolean(lockedByName);
-  const blocked = locked && !canOverride;
-  const reasonRequired = reassign && locked;
-  const invalidReviewer = reviewerId === '';
-  const invalidReason = reasonRequired && reason.trim() === '';
-  const self = reviewers.find((r) => r.isSelf && !r.disabledReason);
-  const title = reassign ? 'Reassign Review' : 'Assign Review';
-
-  const submit = () => {
-    setTouched(true);
-    if (invalidReviewer || invalidReason || blocked) return;
-    if (reassign) onSubmit(reviewerId, comments.trim(), reason.trim());
-    else onSubmit(reviewerId, comments.trim());
-  };
+  useEffect(() => { if (open) { setReviewerId(''); setComments(''); setTouched(false); } }, [open]);
+  const invalid = reviewerId === '';
 
   return (
     <DialogShell
       open={open}
-      header={title}
-      label={reassign ? 'Reassign review' : 'Assign review'}
+      header="Assign Review"
+      label="Assign review"
       onClose={onClose}
       footer={(
         <>
-          <ButtonComponent type="button" cssClass="secondary-button" onClick={onClose} disabled={submitting}>Cancel</ButtonComponent>
-          <ButtonComponent
+          <button type="button" className="secondary-button" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button
             type="button"
-            cssClass="primary-button review-dialog__primary"
-            disabled={submitting || blocked}
-            onClick={submit}
+            className="primary-button review-dialog__primary"
+            disabled={submitting}
+            onClick={() => { setTouched(true); if (!invalid) onSubmit(reviewerId, comments); }}
           >
-            {submitting ? (reassign ? 'Reassigning…' : 'Assigning…') : reassign ? 'Reassign' : 'Assign'}
-          </ButtonComponent>
+            {submitting ? 'Assigning…' : 'Assign'}
+          </button>
         </>
       )}
     >
-      {reassign && currentAssigneeName ? <p className="review-dialog__hint">Assigned to <strong>{currentAssigneeName}</strong> now.</p> : null}
-      {locked ? (
-        <p role="note" className="review-dialog__warning">
-          {lockedByName} has this document open. Reassigning releases their lock and their unsaved edits are lost.
-          {blocked ? ' Only a Tenant Administrator can reassign a review that is open.' : ''}
-        </p>
-      ) : null}
-      <div className="review-dialog__label-row">
-        <label htmlFor="review-assign-reviewer">Reviewer *</label>
-        {self && reviewerId !== self.id ? (
-          <ButtonComponent type="button" cssClass="e-flat e-small" onClick={() => { setReviewerId(self.id); setTouched(true); }}>Assign to Me</ButtonComponent>
-        ) : null}
-      </div>
-      <DropDownListComponent
+      <label htmlFor="review-assign-reviewer">Reviewer *</label>
+      <select
         id="review-assign-reviewer"
-        cssClass="review-dialog__select"
-        placeholder={loading ? 'Loading reviewers…' : 'Select a reviewer'}
-        allowFiltering
-        filterBarPlaceholder="Search by name or role"
-        dataSource={reviewers.map((item) => ({ id: item.id, text: reviewerText(item), isDisabled: Boolean(item.disabledReason) }))}
-        fields={{ text: 'text', value: 'id', disabled: 'isDisabled' }}
-        value={reviewerId || undefined}
-        change={(args: { value?: unknown }) => { setReviewerId(args.value == null ? '' : String(args.value)); setTouched(true); }}
-      />
-      {touched && invalidReviewer && <p role="alert" className="review-dialog__error">A reviewer is required.</p>}
-      <p className="review-dialog__hint">Only active users with a review role are listed. The count is the reviews each person holds now.</p>
-      {reassign ? (
-        <>
-          <label htmlFor="review-assign-reason">Reason for reassigning{reasonRequired ? ' *' : ''}</label>
-          <TextBoxComponent
-            id="review-assign-reason"
-            value={reason}
-            placeholder="For example: John is on leave today"
-            htmlAttributes={{ maxlength: '500' }}
-            input={(args: { value?: string }) => setReason(args.value ?? '')}
-            change={(args: { value?: string }) => { if ((args.value ?? '') !== reason) setReason(args.value ?? ''); }}
-          />
-          {touched && invalidReason && <p role="alert" className="review-dialog__error">A reason is required.</p>}
-        </>
-      ) : null}
-      <label htmlFor="review-assign-comments">Comments for the Reviewer</label>
-      <TextAreaComponent id="review-assign-comments" cssClass="review-dialog__textarea" value={comments} htmlAttributes={{ 'aria-label': 'Assignment comments', rows: '3', maxlength: '500' }} input={(args: { value?: string }) => setComments(args.value ?? '')} change={(args: { value?: string }) => setComments(args.value ?? '')} />
-      <p className="review-dialog__hint">Saved in the review history and shown to the reviewer when they open the document.</p>
+        className="review-dialog__select"
+        value={reviewerId}
+        onChange={(e) => { setReviewerId(e.target.value); setTouched(true); }}
+      >
+        <option value="">Select a reviewer</option>
+        {reviewers.map((item) => <option key={item.id} value={item.id}>{item.displayName}</option>)}
+      </select>
+      {touched && invalid && <p role="alert" className="review-dialog__error">A reviewer is required.</p>}
+      <label htmlFor="review-assign-comments">Comments</label>
+      <textarea id="review-assign-comments" className="e-input" rows={3} value={comments} onChange={(e) => setComments(e.target.value)} aria-label="Assignment comments" />
       {error && <p role="alert" className="review-dialog__error">{error}</p>}
     </DialogShell>
   );

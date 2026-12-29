@@ -21,15 +21,11 @@ python .agent/tools/harness.py context check --task <T-id>     # CONTEXT READY o
 
 ## Naming & PR standard (every task, CI-enforced)
 
-Branch `IDP-<ID>`, commit `<ID>: <summary>`, PR title `Bug(<ID>):` / `Feature(<ID>):`, PR body = `.agent/pr-templates/` exactly as-is. `<ID>` = ADO work item id or tracking issue (digits). Full rule: [`.agent/ONBOARDING.md`](../.agent/ONBOARDING.md) → *Naming & PR Standard*. Create PRs with the cloud agent's built-in integration.
+Branch `IDP-<ID>`, commit `<ID>: <summary>`, PR title `Bug(<ID>):` / `Feature(<ID>):`, PR body = `.agent/pr-templates/` exactly as-is. `<ID>` = ADO work item id or tracking issue (digits). Full rule: [`.agent/AGENTS.md`](../.agent/AGENTS.md) → *Naming & PR Standard*. Create PRs with the cloud agent's built-in integration.
 
-## Token-cost rules (read first)
+## Read these first, in order
 
-Load only `.agent/ONBOARDING.md` at start. `task-loop.md`, `PROJECT-STATE.md`, `.agent/reference/**`, `docs/**` (index: `docs/INDEX.md`), `.agent/runtime/**` and skills (index: `.agent/skills/INDEX.md`, bodies in `.agent/skill-library/`) are opened **on demand only**. Tests: use `python .agent/tools/ctx.py test` and read the summary, never raw logs. Budget caps: `.agent/budget.yaml`.
-
-## Read these first, in order (on demand, after ONBOARDING)
-
-1. **[`.agent/ONBOARDING.md`](.agent/ONBOARDING.md)** — entry point: prime directives, source
+1. **[`.agent/AGENTS.md`](.agent/AGENTS.md)** — entry point: prime directives, source
    precedence, validation hierarchy, factory agents.
 2. **[`.agent/task-loop.md`](.agent/task-loop.md)** — the operating loop. Follow it rather than
    improvising a workflow.
@@ -47,7 +43,7 @@ python .agent/tools/harness.py gate run --lane inner
 ## The rules everything else rests on
 
 1. **Measure, do not assert.** Any claim a tool can measure is decided by that tool. Narration is not proof.
-2. **Never weaken a gate** to fit a change (policy: no-weakening).
+2. **Never weaken a gate** to fit a change (policy: gate-integrity).
 3. **`NOT RUN` is never `PASS`.** Missing `node_modules`, missing tool, or skipped suite → record `NOT RUN`.
 4. **One task in flight.** Adjacent work is emitted as a new task, not folded (policy: change-scope).
 5. **Test first** from requirement + openspec, not from reading the code (policy: test-first).
@@ -61,7 +57,6 @@ python .agent/tools/harness.py gate run --lane inner
 13. **Context before source.** Understand the complete goal: ORIENT → ROUTE → requirement → one spec → isolation/scope → Context Pack. No `src/**` read, `npm install`, or build before `GATE CONTEXT: LOCKED` (policy: context-before-source).
 14. **Live preview / publish is a separate workflow.** Only when user *explicitly* asks. Never start a tunnel on your own (policy: preview-deploy).
 15. **Spec sync.** Every feature or bug fix that changes `src/**` updates its `openspec` spec automatically, with an `# Implementation Log` row for the task; `task.py done` refuses otherwise (policy: spec-sync).
-16. **Mandatory inner-lane harness before PR / completion.** Before opening a pull request or marking any feature or bugfix task complete, run `python3 .agent/tools/harness.py gate run --lane inner` in `bold-idp` (and in `bold-idp-server` if server code changed). If any required gate fails, fix the issue and rerun before proceeding; if a gate cannot execute due to environment limitations, report it as `BLOCKED`, never `PASS`. Do not open a pull request until all required inner-lane gates pass.
 
 ## This file is an adapter
 

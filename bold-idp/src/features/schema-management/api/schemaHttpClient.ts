@@ -6,17 +6,12 @@ export type SchemaFieldError = { fieldName?: string; message: string };
 export class SchemaApiError extends Error {
   readonly status: number;
   readonly fieldErrors: SchemaFieldError[];
-  /** The problem title, such as `BreakingChange`, and the plain-text list the server sent in `errors`. */
-  readonly title?: string;
-  readonly problems: string[];
 
-  constructor(status: number, message: string, fieldErrors: SchemaFieldError[] = [], title?: string, problems: string[] = []) {
+  constructor(status: number, message: string, fieldErrors: SchemaFieldError[] = []) {
     super(message);
     this.name = 'SchemaApiError';
     this.status = status;
     this.fieldErrors = fieldErrors;
-    this.title = title;
-    this.problems = problems;
   }
 }
 
@@ -25,18 +20,15 @@ type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; query?: Reco
 async function readError(response: Response): Promise<SchemaApiError> {
   const fallback = `Request failed with status ${response.status}`;
   try {
-    const problem = await response.json() as { title?: string; detail?: string; message?: string; errors?: Array<{ field?: string; message?: string } | string> };
-    const errors = problem.errors ?? [];
-    const objects = errors.filter((item): item is { field?: string; message?: string } => typeof item === 'object' && item !== null);
-    const fieldErrors = objects.filter((item) => item.message).map((item) => ({ fieldName: item.field, message: item.message as string }));
-    const problems = errors.filter((item): item is string => typeof item === 'string');
-    return new SchemaApiError(response.status, problem.detail ?? problem.message ?? problem.title ?? fallback, fieldErrors, problem.title, problems);
+    const problem = await response.json() as { title?: string; detail?: string; message?: string; errors?: Array<{ field?: string; message?: string }> };
+    const fieldErrors = (problem.errors ?? []).filter((item) => item.message).map((item) => ({ fieldName: item.field, message: item.message as string }));
+    return new SchemaApiError(response.status, problem.detail ?? problem.message ?? problem.title ?? fallback, fieldErrors);
   } catch {
     return new SchemaApiError(response.status, fallback);
   }
 }
 
-export async function schemaRequestWithMeta<T>(path: string, options: RequestOptions = {}): Promise<{ data: T; etag: string | null; headers?: Headers }> {
+export async function schemaRequestWithMeta<T>(path: string, options: RequestOptions = {}): Promise<{ data: T; etag: string | null }> {
   const params = new URLSearchParams();
   Object.entries(options.query ?? {}).forEach(([key, value]) => {
     if (value !== undefined && value !== '' && value !== 'All') params.set(key, String(value));
@@ -61,8 +53,8 @@ export async function schemaRequestWithMeta<T>(path: string, options: RequestOpt
   reportUnauthorized(response.status, path);
   if (!response.ok) throw await readError(response);
   const etag = response.headers.get('ETag');
-  if (response.status === 204) return { data: undefined as T, etag, headers: response.headers };
-  return { data: await response.json() as T, etag, headers: response.headers };
+  if (response.status === 204) return { data: undefined as T, etag };
+  return { data: await response.json() as T, etag };
 }
 
 export async function schemaRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {

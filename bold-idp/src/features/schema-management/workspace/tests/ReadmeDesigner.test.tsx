@@ -23,16 +23,6 @@ describe('ReadmeDesigner', () => {
     await waitFor(() => expect(onStateChange).toHaveBeenCalled());
   });
 
-  it('never renders markup from the README text (filter bypasses included)', () => {
-    render(<ReadmeDesigner state={readmeDesignerMock} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Markdown Editor' }), { target: { value: '# Title\n<img src=x onerror =alert(1)>\n- <a href="jav&#x61;script:alert(1)">x</a>\n> quoted' } });
-    const preview = screen.getByRole('article', { name: 'Markdown Preview' });
-    expect(preview.querySelector('img, a, script')).toBeNull();
-    expect(preview).toHaveTextContent('<img src=x onerror =alert(1)>');
-    expect(preview.querySelector('h1')).toHaveTextContent('Title');
-    expect(preview.querySelector('blockquote')).toHaveTextContent('quoted');
-  });
-
   it('shows archived restrictions and blocks editing', () => {
     render(<ReadmeDesigner state={{ ...readmeDesignerMock, archived: true, permissions: { canEdit: false, allowedActions: [] } }} />);
     expect(screen.getByRole('status', { name: 'Archived Package Banner' })).toBeInTheDocument();

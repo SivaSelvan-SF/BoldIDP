@@ -45,29 +45,3 @@ describe('timeouts', () => {
     await expect(requestJson('/x')).rejects.toThrow('Request timed out');
   });
 });
-
-describe('bearer token', () => {
-  afterEach(() => window.localStorage.clear());
-
-  it('sends the stored token on every JSON request', async () => {
-    window.localStorage.setItem('bold-idp-auth-token', 'tok-1');
-    const spy = respond(200, { ok: true });
-    await requestJson('/x');
-    const headers = spy.mock.calls[0][1]?.headers as Record<string, string>;
-    expect(headers.Authorization).toBe('Bearer tok-1');
-  });
-
-  it('sends no Authorization header without a token', async () => {
-    const spy = respond(200, { ok: true });
-    await requestJson('/x');
-    const headers = spy.mock.calls[0][1]?.headers as Record<string, string>;
-    expect(headers.Authorization).toBeUndefined();
-  });
-
-  it('errorText shows each server message once', async () => {
-    const { errorText } = await import('./apiClient');
-    respond(409, { title: 'UserConflict', detail: 'You cannot disable or delete your own account.', errors: [{ field: '', message: 'You cannot disable or delete your own account.' }] });
-    const error = await requestJson('/x').catch((e) => e);
-    expect(errorText(error)).toBe('You cannot disable or delete your own account.');
-  });
-});

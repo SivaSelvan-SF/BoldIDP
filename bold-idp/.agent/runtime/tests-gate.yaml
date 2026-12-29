@@ -9,10 +9,10 @@ passCriteria:
   - zero errored tests
   - vitest exit code is 0
 runner:
-  command: "npm run test:run -- --reporter=default --reporter=junit --outputFile.junit=.agent/evidence/tests/test-results.xml"
+  command: "npm run test:run -- --reporter=default --reporter=junit --outputFile.junit=.agent/runtime/test-results.xml"
   scope: "tests"
-  output: ".agent/evidence/tests/test-results.xml"
-  evidence: ".agent/evidence/tests/test-results.xml"
+  output: ".agent/runtime/test-results.xml"
+  evidence: ".agent/runtime/test-results.xml"
 onFailure:
   policy: ".agent/policies/gate-failure-ask-user.md"
   action: "ask the user whether to fix; never fix, skip or weaken tests without the user's yes"

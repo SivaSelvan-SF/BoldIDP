@@ -1,7 +1,7 @@
-generatedAt: 2026-11-26T13:23:34.759Z
+generatedAt: 2026-11-19T15:12:37.190Z
 evidence:
   ownershipValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: repository ownership registry
             module: governance
@@ -9,7 +9,7 @@ evidence:
             result: pass
             reason: Ownership registries exist and the live architecture index is available for routing.
   dependencyValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: repository dependency registry
             module: governance
@@ -17,7 +17,7 @@ evidence:
             result: pass
             reason: Dependency baseline files exist for the current repository.
   roadmapValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: implementation roadmap
             module: governance
@@ -25,7 +25,7 @@ evidence:
             result: pass
             reason: "Roadmap files exist; 0 decisions remain open and are explicitly tracked."
   architectureValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: architecture boundaries
             module: architecture
@@ -33,23 +33,23 @@ evidence:
             result: pass
             reason: Frontend-only architecture boundaries are preserved in the current repository scan.
   duplicationValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: duplicate identifier detection
             module: governance
             specification: specification registry
-            result: pass
-            reason: No duplicate specification identifiers were detected in the live repository scan.
+            result: fail
+            reason: "Duplicate identifiers remain: S-004R (4), S-005R (8)."
   implementationValidation:
-    - timestamp: 2026-11-26T13:23:34.759Z
+    - timestamp: 2026-11-19T15:12:37.190Z
             validator: runtime-enforcer
             feature: implementation readiness
             module: runtime
             specification: harness state
-            result: pass
-            reason: All measured gates passed.
+            result: fail
+            reason: One or more measured gates remain blocked.
 requiredArtifacts:
   - .agent/runtime/gate-summary.json
-  - .agent/evidence/gates/validation-report.json
+  - .agent/runtime/validation-report.json
   - .agent/runtime/implementation-checklist.json
 source: .agent/runtime/runtime-enforcer.mjs

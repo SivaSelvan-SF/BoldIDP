@@ -54,9 +54,9 @@ export function useRetryExport() {
       if (!canRetryExport(status)) throw new Error('Only exports that failed permanently can be retried.');
       return retryExport(id);
     },
-    // The prefix covers the export's own detail, history and attempts too.
-    onSettled: () => {
+    onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['exports'] });
+      void queryClient.invalidateQueries({ queryKey: exportKeys.detail(variables.id) });
     },
   });
 }

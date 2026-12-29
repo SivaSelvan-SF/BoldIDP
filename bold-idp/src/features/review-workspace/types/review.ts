@@ -26,8 +26,7 @@ export type ReviewAuditEventType =
   | 'ReviewDraftSaved'
   | 'FieldModified'
   | 'ReviewApproved'
-  | 'ReviewRejected'
-  | 'ReviewSuperseded';
+  | 'ReviewRejected';
 
 export interface LocationMetadata {
   pageNumber: number;
@@ -49,46 +48,9 @@ export interface ExtractionField {
   locationMetadata: LocationMetadata | null;
   /** V1 optional field-review metadata; absent on older servers. */
   reviewReason?: string | null;
-  /** Server-derived lifecycle: AutoAccepted for a value accepted by threshold, Validated only after a reviewer confirmed it. */
-  reviewState?: string | null;
   originalValue?: string | null;
   reviewedBy?: string | null;
   reviewedAt?: string | null;
-  /** Place on the package schema (S005R FR-7D.1): dotted path such as `LineItems.Amount`; null when unplaced. Absent on older servers. */
-  schemaPath?: string | null;
-  /** 1-based row inside a table. */
-  rowIndex?: number | null;
-  required?: boolean;
-  /** REQ-3: the label as written on the document when schema matching renamed the field. */
-  sourceLabel?: string | null;
-  /** The value was filled in by AI, also after the reviewer confirmed it. Absent on older servers. */
-  filledByAi?: boolean;
-}
-
-/** One node of the schema as the review data form shows it (ABBYY Vantage Manual Review). */
-export interface ReviewSchemaNode {
-  path: string;
-  name: string;
-  displayName: string;
-  kind: 'field' | 'table' | 'group';
-  required: boolean;
-  children: ReviewSchemaNode[];
-}
-
-/** A stored validation rule that a field fails (server re-evaluates on every load). */
-export interface ReviewValidationIssue {
-  fieldName: string;
-  ruleId: string;
-  code: string;
-  severity: 'error' | 'warning' | 'info' | string;
-  message: string;
-  /** The failing field's schema path and 1-based row (FR-7D.6), so a column error marks exactly its cell. */
-  schemaPath?: string | null;
-  rowIndex?: number | null;
-  /** Other fields the rule reads (e.g. Subtotal and Tax for Total = Subtotal + Tax); the message shows on all of them. */
-  relatedFields?: string[] | null;
-  /** 'notEvaluated': an input was missing, so the rule did not run. It never blocks approval. Absent means the rule ran and failed. */
-  evaluation?: 'failed' | 'notEvaluated' | null;
 }
 
 export interface ReviewSummary {
@@ -114,8 +76,6 @@ export interface ReviewQueueItem {
   assignedTo?: string;
   assignedToName?: string;
   lockedBy?: string;
-  /** Name of the person who has the document open now; absent on older servers. */
-  lockedByName?: string | null;
   /** V1 optional columns; absent on older servers. */
   classificationConfidence?: number | null;
   extractionConfidence?: number | null;
@@ -160,10 +120,6 @@ export interface ReviewDetail {
   reasons: ReviewReason[];
   assignedTo: string | null;
   assignedToName: string | null;
-  /** When it was assigned, who assigned it and the comment left with it; absent on older servers. */
-  assignedAt?: string | null;
-  assignedByName?: string | null;
-  assignmentNotes?: string | null;
   createdAt: string;
   updatedAt: string;
   lock: ReviewLock | null;
@@ -185,69 +141,23 @@ export interface ReviewViewer {
   coordinateUnit: 'points' | 'normalized';
 }
 
-/** Rules re-evaluated on the current values (workspace load and POST /reviews/{id}/validate). */
-export interface ReviewWorkspaceValidation {
-  highlightFailedFields?: boolean;
-  exportBlocked?: boolean;
-  issues?: ReviewValidationIssue[];
-}
-
-/** 0001: why the document's schema needs a person, and the enabled schemas that fit almost equally well (score 0-100). */
-export interface ReviewSchemaChoice {
-  reason: 'BelowThreshold' | 'CloseToBuiltIn' | 'PersonPicks' | 'PickedByPerson';
-  mustPick: boolean;
-  candidates: Array<{ schemaName: string; documentType: string; builtIn: boolean; score: number; current: boolean }>;
-}
-
-export interface ChooseReviewSchemaRequest extends ReviewLockSessionFields {
-  schemaName: string;
-  rowVersion: string;
-  correlationId?: string;
-}
-
-/** `reprocessing`: another schema was picked, so this review was replaced and the document gets a new one. */
-export interface ChooseReviewSchemaResponse {
-  reviewId: string;
-  documentId: string;
-  schemaName: string;
-  reprocessing: boolean;
-}
-
 export interface ReviewWorkspaceResponse {
   review: ReviewDetail;
   summary: ReviewSummary;
   viewer: ReviewViewer;
   fields: ExtractionField[];
-  validation?: ReviewWorkspaceValidation | null;
-  structure?: ReviewSchemaNode[] | null;
-  /** REQ-2: the package version this review is pinned to. */
-  packageVersion?: string | null;
-  schemaChoice?: ReviewSchemaChoice | null;
 }
 
 export interface FieldChange {
   fieldId: string;
   fieldValue: string | null;
-  /** V1: Validate = value confirmed unchanged; Edit = value corrected. Omitted by older clients. Client-side only; never sent. */
+  /** V1: Validate = value confirmed unchanged; Edit = value corrected. Omitted by older clients. */
   reviewAction?: 'Validate' | 'Edit';
-  /**
-   * Sent to the server (ModifiedFieldDto.action). Validate confirms the current value and needs no fieldValue; without an action a
-   * fieldValue is required (an empty string clears the field).
-   */
-  action?: 'Validate' | 'Correct';
   locationMetadata?: LocationMetadata;
 }
 
-/** Add a row to a table, or delete one (1-based `rowIndex`). Sent with the draft and applied by the server. */
-export interface RowOperation {
-  operation: 'Add' | 'Delete';
-  tablePath: string;
-  rowIndex?: number;
-}
-
-export interface SaveReviewDraftRequest extends ReviewLockSessionFields {
+export interface SaveReviewDraftRequest {
   modifiedFields: FieldChange[];
-  rowOperations?: RowOperation[];
   notes?: string;
   rowVersion: string;
   correlationId: string;
@@ -268,35 +178,13 @@ export interface ReviewLockResponse {
   acquiredAt: string;
   expiresAt: string;
   reviewStatus: ReviewStatus;
-  /** Phase 1 session lock (older servers omit these). */
-  sessionId?: string;
-  lockGeneration?: number;
-  leaseSeconds?: number;
-  heartbeatSeconds?: number;
-  inactivityWarningSeconds?: number;
-  inactivityTimeoutSeconds?: number;
 }
 
-/** Identifies the lock session a mutation was made under (the server checks it when present). */
-export interface ReviewLockSessionFields {
-  sessionId?: string;
-  lockGeneration?: number;
-}
-
-export type ReviewUnlockReason = 'exit' | 'logout' | 'pageClose' | 'admin';
-
-export interface ReviewHeartbeatResponse {
-  expiresAt: string;
-  inactivityDeadline?: string;
-}
-
-export interface ApproveReviewRequest extends ReviewLockSessionFields {
+export interface ApproveReviewRequest {
   modifiedFields?: FieldChange[];
   notes?: string;
   rowVersion: string;
   correlationId: string;
-  /** Why error-severity rules are overridden; needs Review.Override. */
-  overrideReason?: string;
 }
 
 export interface ApproveReviewResponse {
@@ -309,10 +197,10 @@ export interface ApproveReviewResponse {
   documentStatus?: string;
 }
 
-export interface RejectReviewRequest extends ReviewLockSessionFields {
+export interface RejectReviewRequest {
   reason: string;
-  /** Optional; the reject dialog no longer asks for comments. */
-  notes?: string;
+  notes: string;
+  requiresReExtraction: boolean;
   rowVersion: string;
   correlationId: string;
 }
@@ -323,16 +211,8 @@ export interface RejectReviewResponse {
   rejectedBy: string;
   rejectedAt: string;
   reason: string;
+  requiresReExtraction: boolean;
   documentStatus?: string;
-}
-
-/** GET /reviews/reviewers: someone a review can be assigned to, with the open reviews they hold now. */
-export interface AssignableReviewer {
-  userId: string;
-  name: string;
-  email: string;
-  roles: string[];
-  openReviews: number;
 }
 
 export interface AssignReviewRequest {
@@ -387,8 +267,6 @@ export interface ReviewAuditEntry {
   }[];
   changes?: Record<string, { before: unknown; after: unknown }>;
   context?: { correlationId?: string; ipAddress?: string };
-  /** Raw signed metadata (e.g. forced: "True" on an unlock). */
-  metadata?: Record<string, string>;
 }
 
 export interface ReviewAuditResponse {

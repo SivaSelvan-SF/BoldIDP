@@ -1,4 +1,4 @@
-import { Badge, GridComponent } from '@/shared/components/SyncfusionWrappers';
+import { GridComponent } from '@/shared/components/SyncfusionWrappers';
 import type { RepositoryActionHandlers, RepositoryDocument } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { DocumentActions } from './DocumentActions';
@@ -43,10 +43,7 @@ export function DocumentGrid({ documents, selectedDocumentId, onSelectDocument, 
                   </td>
                   <td>{document.documentType}</td>
                   <td>
-                    {document.reviewStatus === 'NeedsReview' || document.reviewStatus === 'InReview'
-                      ? <Badge tone="brand">{document.reviewStatus === 'InReview' ? 'In Review' : 'Needs Review'}</Badge>
-                      : <StatusBadge status={document.documentStatus} />}
-                    {document.autoApproved ? <Badge tone="success">Auto Approved</Badge> : null}
+                    <StatusBadge status={document.documentStatus} />
                     <div className="muted" style={{ marginTop: 4 }}>{document.currentStage} · {document.progress}%</div>
                   </td>
                   <td>{document.receivedAt}</td>

@@ -44,7 +44,7 @@ async function renderOutcome() {
     return (
       <div>
         <button type="button" onClick={() => void h.submitApprove({ rowVersion: 'AAAAAgAH6TU=', modifiedFields: [], notes: undefined, correlationId: 'c1' })}>do-approve</button>
-        <button type="button" onClick={() => void h.submitReject({ reason: 'Illegible', rowVersion: 'AAAAAgAH6TU=', correlationId: 'c2' })}>do-reject</button>
+        <button type="button" onClick={() => void h.submitReject({ reason: 'Illegible', notes: '', requiresReExtraction: false, rowVersion: 'AAAAAgAH6TU=', correlationId: 'c2' })}>do-reject</button>
       </div>
     );
   }
@@ -123,7 +123,7 @@ describe('useReviewOutcome (WP-CS004R-09)', () => {
         sentBody = await request.json();
         return HttpResponse.json({
           reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(),
-          reason: 'Illegible',
+          reason: 'Illegible', requiresReExtraction: false,
         });
       }),
     );
@@ -141,25 +141,25 @@ describe('useReviewOutcome (WP-CS004R-09)', () => {
     server.use(
       http.post(reviewApiUrl.reject(reviewId), async ({ request }) => {
         sentBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(), reason: 'Illegible' });
+        return HttpResponse.json({ reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(), reason: 'Illegible', requiresReExtraction: false });
       }),
     );
     await renderOutcome();
     await userEvent.setup().click(screen.getByText('do-reject'));
     await waitFor(() => expect(sentBody).toBeDefined());
-    expect(sentBody).toEqual({ reason: 'Illegible', rowVersion: 'AAAAAgAH6TU=', correlationId: 'c2' });
+    expect(sentBody).toEqual({ reason: 'Illegible', notes: '', requiresReExtraction: false, rowVersion: 'AAAAAgAH6TU=', correlationId: 'c2' });
   });
 
   it('after a reject, refreshes the review, queue and document queries so the status updates everywhere', async () => {
     server.use(
-      http.post(reviewApiUrl.reject(reviewId), () => HttpResponse.json({ reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(), reason: 'x', documentStatus: 'Rejected' })),
+      http.post(reviewApiUrl.reject(reviewId), () => HttpResponse.json({ reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(), reason: 'x', requiresReExtraction: true, documentStatus: 'Rejected' })),
     );
     const s = storeWithLock();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const invalidate = vi.spyOn(qc, 'invalidateQueries');
     function Probe() {
       const h = useReviewOutcome(reviewId);
-      return <button type="button" onClick={() => void h.submitReject({ reason: 'x', notes: 'n', rowVersion: 'AAAAAgAH6TU=', correlationId: 'c3' })}>go</button>;
+      return <button type="button" onClick={() => void h.submitReject({ reason: 'x', notes: 'n', requiresReExtraction: true, rowVersion: 'AAAAAgAH6TU=', correlationId: 'c3' })}>go</button>;
     }
     render(<Provider store={s}><QueryClientProvider client={qc}><Probe /></QueryClientProvider></Provider>);
     await userEvent.setup().click(screen.getByText('go'));
@@ -180,7 +180,7 @@ describe('useReviewOutcome (WP-CS004R-09)', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     function Probe() {
       const h = useReviewOutcome(reviewId);
-      return <button type="button" onClick={async () => { captured = await h.submitReject({ reason: 'x', notes: 'n', rowVersion: 'AAAAAgAH6TU=', correlationId: 'c4' }); }}>go</button>;
+      return <button type="button" onClick={async () => { captured = await h.submitReject({ reason: 'x', notes: 'n', requiresReExtraction: false, rowVersion: 'AAAAAgAH6TU=', correlationId: 'c4' }); }}>go</button>;
     }
     render(<Provider store={s}><QueryClientProvider client={qc}><Probe /></QueryClientProvider></Provider>);
     await userEvent.setup().click(screen.getByText('go'));

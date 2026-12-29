@@ -1,8 +1,6 @@
 // Client-to-server translation (D2) for the schema and export-mapping artifacts, per the server OpenAPI contract.
-// Schema: the editor's `type`/`keywords` become the server's `dataType`/`hints` (one keyword per hint).
+// Schema: the editor's `type`/`hint` become the server's `dataType`/`hints`.
 // Mapping: client transform names become the server's MappingTransform values.
-import { parseKeywords } from '../workspace/schemaFieldModel';
-
 type Rec = Record<string, unknown>;
 
 const TRANSFORM_TO_SERVER: Record<string, string> = {
@@ -12,37 +10,28 @@ const TRANSFORM_FROM_SERVER = Object.fromEntries(Object.entries(TRANSFORM_TO_SER
 
 const isRec = (v: unknown): v is Rec => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
-// Columns of a table and fields of a group (`children`) are translated the same way as top-level fields.
-function fieldToServer(raw: unknown): Rec {
-  const { type, keywords, hint, description, __rowId, children, multipleItems: _multipleItems, ...rest } = raw as Rec;
-  const legacy = typeof hint === 'string' && hint ? hint : typeof description === 'string' ? description : '';
-  const list = Array.isArray(keywords) ? keywords.filter((k): k is string => typeof k === 'string') : [legacy];
-  const out: Rec = { ...rest, dataType: rest.dataType ?? type };
-  const hints = parseKeywords(list);
-  if (hints.length > 0) out.hints = hints;
-  if (Array.isArray(children)) out.children = children.map(fieldToServer);
-  return out;
-}
-
-function fieldFromServer(raw: unknown): Rec {
-  const { dataType, hints, hint, description, children, multipleItems: _multipleItems, ...rest } = raw as Rec;
-  const stored = Array.isArray(hints) ? hints.filter((h): h is string => typeof h === 'string') : [typeof hint === 'string' ? hint : ''];
-  const out: Rec = { ...rest, type: rest.type ?? dataType };
-  const keywords = parseKeywords(stored);
-  if (keywords.length > 0) out.keywords = keywords;
-  // The server always sends `children`; an empty list on a simple field is noise in the editor and the JSON view.
-  if (Array.isArray(children) && children.length > 0) out.children = children.map(fieldFromServer);
-  return out;
-}
-
 export function schemaToServer(content: unknown): unknown {
   if (!isRec(content) || !Array.isArray(content.fields)) return content;
-  return { ...content, fields: content.fields.map(fieldToServer) };
+  const fields = content.fields.map((raw) => {
+    const { type, hint, description, __rowId, ...rest } = raw as Rec;
+    const text = typeof hint === 'string' && hint ? hint : typeof description === 'string' ? description : '';
+    const out: Rec = { ...rest, dataType: rest.dataType ?? type };
+    if (text) out.hints = [text];
+    return out;
+  });
+  return { ...content, fields };
 }
 
 export function schemaFromServer(content: Rec | undefined): Rec | undefined {
   if (!content || !Array.isArray(content.fields)) return content;
-  return { ...content, fields: content.fields.map(fieldFromServer) };
+  const fields = content.fields.map((raw) => {
+    const { dataType, hints, ...rest } = raw as Rec;
+    const hint = Array.isArray(hints) && typeof hints[0] === 'string' ? hints[0] : (rest.hint as string | undefined);
+    const out: Rec = { ...rest, type: rest.type ?? dataType };
+    if (hint) { out.hint = hint; out.description = hint; }
+    return out;
+  });
+  return { ...content, fields };
 }
 
 function mapTransforms(content: unknown, table: Record<string, string>): unknown {

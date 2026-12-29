@@ -33,28 +33,10 @@ export function setSchemaPackageEnabled(packageId: string, enabled: boolean): Pr
 }
 
 // The server never removes a package. DELETE archives it and records who, when and why.
-/** Deletes (archives) a package. The delete dialog asks for no reason; the server keeps it optional for other callers. */
-export function archiveSchemaPackage(packageId: string, reason?: string): Promise<{ packageId: string; status: SchemaPackageStatus }> {
-  const trimmed = reason?.trim();
-  return schemaRequest(schemaPackageEndpoints.detail(packageId), { method: 'DELETE', ...(trimmed ? { query: { reason: trimmed } } : {}) });
+export function archiveSchemaPackage(packageId: string, reason: string): Promise<{ packageId: string; status: SchemaPackageStatus }> {
+  return schemaRequest(schemaPackageEndpoints.detail(packageId), { method: 'DELETE', query: { reason } });
 }
 
 export function restoreSchemaPackage(packageId: string): Promise<{ packageId: string; status: SchemaPackageStatus }> {
   return schemaRequest(schemaPackageEndpoints.restore(packageId), { method: 'POST' });
-}
-
-/** Documents that use a package's schema now; shown before it is disabled or deleted. */
-export type PackageUsage = { schemaName: string; underReview: number; openNow: number; processing: number; replacedBy?: string | null };
-
-export async function getPackageUsage(packageId: string): Promise<PackageUsage | null> {
-  try {
-    return await schemaRequest<PackageUsage>(schemaPackageEndpoints.usage(packageId));
-  } catch (error) {
-    if (error instanceof SchemaApiError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-export function hasUsage(usage: PackageUsage | null | undefined): usage is PackageUsage {
-  return Boolean(usage && (usage.underReview > 0 || usage.processing > 0));
 }

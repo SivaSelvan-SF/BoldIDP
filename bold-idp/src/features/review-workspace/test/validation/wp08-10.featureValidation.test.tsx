@@ -148,26 +148,27 @@ describe('Level 2 Feature validation: WP-CS004R-08..10', () => {
         bodies.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({
           reviewId, reviewStatus: 'Rejected', rejectedBy: 'u', rejectedAt: new Date().toISOString(),
-          reason: 'Illegible document',
+          reason: 'Illegible document', requiresReExtraction: true,
         });
       }),
     );
     const { get, store } = await mountHook(() => useReviewOutcome(reviewId));
     const outcome = await get().submitReject({
-      reason: 'Illegible document', rowVersion: 'AAAAAgAH6TU=',
+      reason: 'Illegible document', notes: 'n/a', requiresReExtraction: true, rowVersion: 'AAAAAgAH6TU=',
     });
-    expect(outcome).toMatchObject({ kind: 'rejected' });
+    expect(outcome).toMatchObject({ kind: 'rejected', requiresReExtraction: true });
     expect((store.getState().reviewSession as { readOnlyCause?: string }).readOnlyCause).toBe('terminal');
     expect(bodies[0]).toMatchObject({ rowVersion: 'AAAAAgAH6TU=', reason: 'Illegible document' });
   });
 
-  it('assignment: assign-to-me + invalidation; reassigning to another reviewer is no longer blocked (reviewer directory)', async () => {
+  it('assignment: assign-to-me (Phase 1) + invalidation; picker reports not-available (§9.3/Lock §9)', async () => {
     const { get } = await mountHook(() => useReviewAssignment(reviewId));
-    expect(get().limitationNotice).toBeNull();
+    expect(get().pickerAvailable).toBe(false); // Phase 1
+    expect(get().limitationNotice).toContain('Reviewer directory is not available');
     const outcome = await get().assignToMe();
     expect(outcome).toMatchObject({ kind: 'assigned', assignedToName: expect.any(String) });
-    const other = await get().reassignToOther('x', 'reason');
-    expect(other?.kind).not.toBe('not-available');
+    const blocked = await get().reassignToOther('x', 'reason');
+    expect(blocked).toMatchObject({ kind: 'not-available' }); // Phase 1 block
   });
 
   it('permission enforcement: without Assign/Manage the actions are unavailable (§9.4)', async () => {

@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getReviewWorkspace } from '../api/reviewApi';
 import { toExtractionFieldViewModel } from '../mappers/reviewMappers';
-import type { ReviewSchemaChoice, ReviewSchemaNode, ReviewValidationIssue, ReviewWorkspaceResponse } from '../types/review';
+import type { ReviewWorkspaceResponse } from '../types/review';
 
 export const reviewQueryKeys = {
   workspace: (reviewId: string) => ['reviews', reviewId, 'workspace'] as const,
@@ -19,16 +19,6 @@ export type ReviewWorkspaceViewData = {
   viewer: ReviewWorkspaceResponse['viewer'];
   fields: ReturnType<typeof toExtractionFieldViewModel>[];
   rowVersion: string;
-  /** Schema structure for the data form; empty when the server sends none. */
-  structure: ReviewSchemaNode[];
-  /** Rule errors to list under the data form. */
-  issues: ReviewValidationIssue[];
-  /** Schema setting: mark the fields that fail a rule. */
-  highlightFailedFields: boolean;
-  /** REQ-2: the pinned package version, when the server sends it. */
-  packageVersion: string | null;
-  /** 0001: set when a person should look at the chosen schema. */
-  schemaChoice: ReviewSchemaChoice | null;
 };
 
 export function useReviewWorkspaceViewQuery(reviewId?: string) {
@@ -43,11 +33,6 @@ export function useReviewWorkspaceViewQuery(reviewId?: string) {
         viewer: res.data.viewer,
         fields: res.data.fields.map((field) => toExtractionFieldViewModel(field)),
         rowVersion: res.etag ?? res.data.review.rowVersion,
-        structure: res.data.structure ?? [],
-        issues: res.data.validation?.issues ?? [],
-        highlightFailedFields: res.data.validation?.highlightFailedFields ?? true,
-        packageVersion: res.data.packageVersion ?? null,
-        schemaChoice: res.data.schemaChoice ?? null,
       };
     },
     enabled: Boolean(reviewId),

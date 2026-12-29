@@ -6,19 +6,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { saveReviewDraft } from '../api/reviewApi';
-import type { FieldChange, RowOperation } from '../types/review';
+import type { FieldChange } from '../types/review';
 import { ReviewApiError } from '../api/reviewHttpClient';
 import { newCorrelationId } from '../api/reviewHttpClient';
+import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { RootState } from '@/store';
-import { causeFromLockProblem, isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
-import { reviewQueryKeys } from '../queries/reviewWorkspaceView.queries';
+import { isLockOwnedAndActive, reviewSessionActions } from '../store/reviewSessionSlice';
 
 export type DraftSaveOutcome =
   | { kind: 'saved'; savedAt: string; rowVersion: string }
   | { kind: 'validation'; fieldErrors: Array<{ field: string; message: string; code: string }> } // 422 §14
   | { kind: 'conflict'; currentStatus?: string } // 409 state-conflict §22
-  | { kind: 'lock-lost'; reason?: string; lockedByName?: string } // 423 §12.6
+  | { kind: 'lock-lost' } // 423 §12.6
   | { kind: 'forbidden' } // 403 §12.7
   | { kind: 'error'; message: string };
 
@@ -37,8 +37,7 @@ export type DraftEditor = {
   /** Unsaved plus already-saved actions. A saved Validate/Edit stays resolved even if the server still reports NeedsReview. */
   resolvedActions: Record<string, 'Validate' | 'Edit'>;
   clearDirty: (fieldId: string) => void;
-  /** Saves the typed values; `rowOperations` also adds or deletes table rows in the same call. */
-  save: (rowOperations?: RowOperation[]) => Promise<DraftSaveOutcome | null>;
+  save: () => Promise<DraftSaveOutcome | null>;
   /** Field errors from the last 422, keyed by fieldId ('fields[Name]' -> row). */
   fieldErrors: Record<string, string>;
 };
@@ -74,26 +73,24 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
   const lastFieldErrorsRef = useRef<Record<string, string>>({});
 
   const saveMutation = useMutation({
-    mutationFn: async ({ changes, rowOperations }: { changes: FieldChange[]; rowOperations?: RowOperation[] }) => {
+    mutationFn: async (changes: FieldChange[]) => {
       if (!reviewId) throw new Error('reviewId is required');
       return saveReviewDraft(reviewId, {
         modifiedFields: changes,
-        ...(rowOperations && rowOperations.length > 0 ? { rowOperations } : {}),
         notes: undefined,
         rowVersion: session.rowVersion ?? '',
         correlationId: newCorrelationId(),
-        ...(session.lock?.sessionId ? { sessionId: session.lock.sessionId, lockGeneration: session.lock.lockGeneration } : {}),
       });
     },
   });
 
-  const save = useCallback(async (rowOperations?: RowOperation[]): Promise<DraftSaveOutcome | null> => {
+  const save = useCallback(async (): Promise<DraftSaveOutcome | null> => {
     // §22: serialize — one save in flight at a time.
     if (savingRef.current) return null;
     // Only fields we hold a typed value for (dirty ids can outlive a remount, their values cannot).
     const dirty = session.dirtyFields.filter((fieldId) => fieldId in dirtyOverridesRef.current);
     if (!reviewId) return null;
-    if (dirty.length === 0 && !rowOperations?.length) {
+    if (dirty.length === 0) {
       // Nothing real to send. A leftover id the editor holds no value for would otherwise stay "unsaved" forever
       // (Save could never clear it), so drop it now.
       if (session.dirtyFields.length > 0) dispatch(reviewSessionActions.clearDirtyFields());
@@ -102,17 +99,15 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
     savingRef.current = true;
     dispatch(reviewSessionActions.saveStarted());
     try {
-      const changes: FieldChange[] = dirty.map((fieldId) => {
-        const value = dirtyOverridesRef.current[fieldId] ?? null;
-        // A validated field confirms its current value: action Validate, no value needed. Without an action the server requires a
-        // fieldValue (400 otherwise), so an edited field always sends a string; clearing it sends "".
-        return actionsRef.current[fieldId] === 'Validate'
-          ? { fieldId, fieldValue: value, action: 'Validate' as const }
-          : { fieldId, fieldValue: value ?? '' };
-      });
+      const changes: FieldChange[] = dirty.map((fieldId) => ({
+        fieldId,
+        // Current client value from the dirty overrides map.
+        fieldValue: dirtyOverridesRef.current[fieldId] ?? null,
+        // The server's ModifiedFieldDto rejects unknown properties (400 InvalidValue), so reviewAction is never sent.
+      }));
       const savedNow: Record<string, 'Validate' | 'Edit'> = {};
       for (const fieldId of dirty) savedNow[fieldId] = actionsRef.current[fieldId] ?? 'Edit';
-      const res = await saveMutation.mutateAsync({ changes, rowOperations });
+      const res = await saveMutation.mutateAsync(changes);
       const outcome: DraftSaveOutcome = {
         kind: 'saved',
         savedAt: res.data.savedAt,
@@ -131,7 +126,8 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
           rowVersion: outcome.rowVersion,
         }),
       );
-      // §20 invalidation: mutations invalidate the workspace + stats + audit, all under the ['reviews'] prefix.
+      // §20 invalidation: mutations invalidate the workspace + queue + stats.
+      await queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
       await queryClient.invalidateQueries({ queryKey: ['reviews'] });
       return outcome;
     } catch (error) {
@@ -146,17 +142,13 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
           return { kind: 'validation', fieldErrors: error.problem?.errors ?? [] };
         }
         if (error.status === 409) {
-          // §22 state-conflict: keep dirty edits; show reload flow (page-level). The server checks rowVersion before the lock, so
-          // a take-over also arrives as 409: reload the workspace now and the lock hook finds out who holds the review.
-          void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
+          // §22 state-conflict: keep dirty edits; show reload flow (page-level).
           return { kind: 'conflict', currentStatus: error.problem?.currentStatus };
         }
         if (error.status === 423) {
           // §12.6 lock lost/expired: keep unsaved edits; read-only.
-          const cause = causeFromLockProblem(error.problem, session.lock?.lockedBy);
-          dispatch(reviewSessionActions.lockLost(cause));
-          void queryClient.invalidateQueries({ queryKey: reviewQueryKeys.workspace(reviewId) });
-          return { kind: 'lock-lost', reason: cause === 'other-owner' ? 'held-by-other' : error.problem?.reason, lockedByName: error.problem?.lockedByName };
+          dispatch(reviewSessionActions.readOnly('expired'));
+          return { kind: 'lock-lost' };
         }
         if (error.status === 403) {
           dispatch(reviewSessionActions.readOnly('assigned-else'));
@@ -168,7 +160,7 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
     } finally {
       savingRef.current = false;
     }
-  }, [reviewId, session.dirtyFields, session.rowVersion, session.lock?.sessionId, session.lock?.lockGeneration, session.lock?.lockedBy, dispatch, queryClient, saveMutation]);
+  }, [reviewId, session.dirtyFields, session.rowVersion, dispatch, queryClient, saveMutation]);
 
   const setFieldValue = useCallback(
     (fieldId: string, fieldName: string, value: string | null) => {
@@ -189,9 +181,6 @@ export function useReviewDraftEditor(reviewId: string | undefined): DraftEditor 
       if (!canEdit) return;
       // A field already edited stays Edit: its value differs from what was extracted.
       if (actionsRef.current[fieldId] === 'Edit') return;
-      // A field with no value cannot be confirmed (the server refuses it); it needs a value typed in. Validate All skips it, so
-      // one empty cell no longer fails the whole save.
-      if (!(currentValue ?? '').trim()) return;
       dirtyOverridesRef.current[fieldId] = currentValue;
       actionsRef.current[fieldId] = 'Validate';
       setPendingActions((current) => ({ ...current, [fieldId]: 'Validate' }));

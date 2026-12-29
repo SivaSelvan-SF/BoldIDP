@@ -18,8 +18,6 @@ export type SchemaPackageDto = {
   packagePath?: string;
   fieldCount?: number;
   ruleCount?: number;
-  description?: string;
-  category?: string;
   permissions: PackagePermissionResponse;
   // Artifact content included in the package DTO
   schema?: unknown;
@@ -55,13 +53,13 @@ export type SchemaValidationError = { fieldName?: string; message: string };
 export type CustomSchemaValidationError = SchemaValidationError;
 export type CustomDocumentTypeModel = { name: string; description: string };
 export type TenantDefinedPackageModel = { source: 'Tenant Defined' };
-export type CustomSchemaCreateRequest = { packageName: string; documentCategory: string; tags: string[]; documentType: string; documentTypeDescription: string; packageDisplayName: string; description: string; systemType: string; template: string; source: TenantDefinedPackageModel['source'] };
+export type CustomSchemaCreateRequest = { packageName: string; documentCategory: string; businessArea: string; tags: string[]; documentType: string; documentTypeDescription: string; packageDisplayName: string; description: string; systemType: string; template: string; source: TenantDefinedPackageModel['source'] };
 export type CustomSchemaCreateResponse = { packageId: string; workspaceRoute: string; enabledState: 'Enabled'; preview: SchemaPreviewModel; serverErrors: CustomSchemaValidationError[] };
 export type SchemaCreateRequest = CustomSchemaCreateRequest;
 export type SchemaCreateResponse = CustomSchemaCreateResponse;
 
 export type GovernanceStatusModel = 'Duplicated' | 'Recommended' | 'ReadOnly';
-export type PackageDuplicateRequest = { sourcePackage: SchemaPackageDto; packageName: string; description?: string };
+export type PackageDuplicateRequest = { sourcePackage: SchemaPackageDto; packageName: string };
 export type PackageDuplicateResponse = { packageId: string; packageName: string; packageSource: 'Tenant Defined'; workspaceRoute: string; governanceStatus: GovernanceStatusModel; permissions: PackagePermissionResponse; sourcePackage: SchemaPackageDto };
 
 export type PackageImportRequest = { fileName: string };
@@ -69,7 +67,7 @@ export type PackageImportWarning = { message: string };
 export type PackageImportError = { message: string };
 export type PackageImportValidationResult = { errors: PackageImportError[]; warnings: PackageImportWarning[]; fieldCount: number; mappingCount: number; conflicts?: PackageImportWarning[] };
 export type PackageImportSummary = { packageSource: SchemaPackageSource; packageVersion: string; schemaVersion: string; fileName: string; validation: PackageImportValidationResult };
-export type PackageImportConfirmation = { workspaceRoute: string; packageId: string; packageName: string; status: 'Enabled' | 'Disabled' };
+export type PackageImportConfirmation = { workspaceRoute: string; packageId: string; packageName: string };
 export type PackageImportResponse = PackageImportSummary & PackageImportConfirmation;
 
 export type PackageExportRequest = { packageId: string };

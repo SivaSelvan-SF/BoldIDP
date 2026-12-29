@@ -13,12 +13,10 @@ const metadata = {
 };
 
 describe('PackageMetadataPanel', () => {
-  it('renders package metadata without any version (schemas are not versioned) and the history placeholder', () => {
+  it('renders package version metadata and the version history placeholder', () => {
     render(<PackageMetadataPanel packageMetadata={metadata} showHistoryPlaceholder />);
-    expect(screen.getByText('Source')).toBeInTheDocument();
-    expect(screen.queryByText('Package Version')).toBeNull();
-    expect(screen.queryByText('Schema Version')).toBeNull();
-    expect(screen.queryByText('1.0.0')).toBeNull();
+    expect(screen.getByText('Package Version')).toBeInTheDocument();
+    expect(screen.getByText('1.0.0')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Version History Placeholder' })).toBeInTheDocument();
     expect(screen.getByText('Coming Soon · Not Yet Available')).toBeInTheDocument();
   });

@@ -1,10 +1,12 @@
 {
-  "generatedAt": "2026-11-26T13:23:34.759Z",
-  "status": "ready",
-  "blockers": [],
+  "generatedAt": "2026-11-19T15:12:37.190Z",
+  "status": "blocked",
+  "blockers": [
+    "duplicate identifiers remain unresolved"
+  ],
   "evidenceArtifacts": [
     ".agent/runtime/gate-summary.json",
-    ".agent/evidence/gates/validation-report.json",
+    ".agent/runtime/validation-report.json",
     ".agent/runtime/implementation-checklist.json"
   ]
 }

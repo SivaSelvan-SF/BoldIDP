@@ -1,6 +1,4 @@
 import { useEffect } from 'react';
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
-import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns';
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 export const DEFAULT_PAGE_SIZE = PAGE_SIZE_OPTIONS[0];
@@ -57,22 +55,15 @@ export function PaginationFooter({ page, pageCount, pageSize, totalCount, itemCo
     <nav className="repo-pagination grid-footer" aria-label={`${noun} pagination`}>
       <span className="muted" aria-live="polite">Showing {state.first}-{state.last} of {state.total} {noun}</span>
       <div className="grid-footer__controls">
-        <div className="grid-footer__size">
-          <span aria-hidden="true">Page Size</span>
-          <DropDownListComponent
-            cssClass="grid-footer__size-list"
-            width="80px"
-            dataSource={PAGE_SIZE_OPTIONS.map((size) => ({ text: String(size), value: size }))}
-            fields={{ text: 'text', value: 'value' }}
-            value={pageSize}
-            enabled={!isLoading}
-            htmlAttributes={{ 'aria-label': 'Page Size' }}
-            change={(args: { value?: unknown }) => { if (args.value != null && Number(args.value) !== pageSize) onPageSizeChange(Number(args.value)); }}
-          />
-        </div>
-        <ButtonComponent type="button" cssClass="secondary-button" disabled={!state.canPrevious} onClick={() => onPageChange(state.current - 1)}>Previous</ButtonComponent>
+        <label className="grid-footer__size">
+          <span>Page size</span>
+          <select value={pageSize} disabled={isLoading} onChange={(event) => onPageSizeChange(Number(event.target.value))}>
+            {PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+        <button type="button" className="secondary-button" disabled={!state.canPrevious} onClick={() => onPageChange(state.current - 1)}>Previous</button>
         <span className="muted" aria-current="page">Page {state.current} of {state.lastPage}</span>
-        <ButtonComponent type="button" cssClass="secondary-button" disabled={!state.canNext} onClick={() => onPageChange(state.current + 1)}>Next</ButtonComponent>
+        <button type="button" className="secondary-button" disabled={!state.canNext} onClick={() => onPageChange(state.current + 1)}>Next</button>
       </div>
     </nav>
   );

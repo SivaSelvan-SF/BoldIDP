@@ -10,9 +10,7 @@ import { approvalGate, computeReviewProgress } from '../../fieldReview/fieldRevi
 import { ExportInformation } from '../../fieldReview/ExportInformation';
 import { ExportStatusBadge } from '../../fieldReview/ExportStatusBadge';
 import { toAuditTrailRows } from '../../fieldReview/auditTrail';
-import type { ReviewAuditEntry } from '../../types/review';
-
-vi.mock('@syncfusion/ej2-react-dropdowns', async () => (await import('@/test/utils/syncfusionDropDownMock')).dropDownsModule);
+import type { ReviewAuditEntry } from '../../types/review';
 
 afterEach(cleanup);
 
@@ -30,7 +28,7 @@ describe('field card', () => {
     renderPanel([card()]);
     expect(screen.getByLabelText('Subtotal value')).toHaveValue('$12,600');
     expect(screen.getByText(/Confidence: 30%/)).toBeInTheDocument();
-    expect(screen.getAllByText('Needs Review')[0]).toBeInTheDocument();
+    expect(screen.getByText('Status: Needs Review')).toBeInTheDocument();
     expect(screen.getByText('Reason: Low Confidence OCR')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Validate Subtotal' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit Subtotal' })).toBeEnabled();
@@ -235,26 +233,33 @@ describe('reject dialog (real shell, not mocked)', () => {
     return { onSubmit, onClose, dialog, reject: () => within(dialog).getByRole('button', { name: 'Reject' }) };
   };
 
-  it('keeps Reject disabled until a reason is chosen', async () => {
+  it('keeps Reject disabled until BOTH a reason and comments are provided', async () => {
     const { reject, dialog } = setup();
     const user = userEvent.setup();
     expect(reject()).toBeDisabled();
     await user.selectOptions(within(dialog).getByLabelText(/Reason/), 'Poor Document Quality');
+    expect(reject()).toBeDisabled(); // reason only
+    await user.type(within(dialog).getByLabelText('Rejection comments'), 'Blurry scan');
     expect(reject()).toBeEnabled();
+    await user.clear(within(dialog).getByLabelText('Rejection comments'));
+    expect(reject()).toBeDisabled(); // comments cleared again
   });
 
-  it('has no comments box and no re-extraction option', () => {
-    const { dialog } = setup();
-    expect(within(dialog).queryByLabelText('Rejection comments')).toBeNull();
-    expect(within(dialog).queryByText(/re-extraction/i)).toBeNull();
+  it('stays disabled for whitespace-only comments', async () => {
+    const { reject, dialog } = setup();
+    const user = userEvent.setup();
+    await user.selectOptions(within(dialog).getByLabelText(/Reason/), 'Other');
+    await user.type(within(dialog).getByLabelText('Rejection comments'), '   ');
+    expect(reject()).toBeDisabled();
   });
 
-  it('submits the chosen reason only', async () => {
+  it('submits the chosen reason and trimmed comments', async () => {
     const { onSubmit, reject, dialog } = setup();
     const user = userEvent.setup();
     await user.selectOptions(within(dialog).getByLabelText(/Reason/), 'Incorrect Extraction');
+    await user.type(within(dialog).getByLabelText('Rejection comments'), '  wrong total  ');
     await user.click(reject());
-    expect(onSubmit).toHaveBeenCalledWith('Incorrect Extraction');
+    expect(onSubmit).toHaveBeenCalledWith('Incorrect Extraction', 'wrong total', false);
   });
 
   it('shows Rejecting… and cannot be clicked while submitting', async () => {

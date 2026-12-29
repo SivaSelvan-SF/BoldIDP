@@ -78,6 +78,6 @@ describe('audit query + panel (WP-CS004R-11)', () => {
     expect(data?.items).toHaveLength(2);
     expect(data?.hasMore).toBe(false); // derived: 2 items, explicit false wins (P7 tolerance)
     expect(data?.page).toBe(1);
-    expect(data?.pageSize).toBe(25); // absent from the response, so the timeline page size is used (P7)
+    expect(data?.pageSize).toBe(10); // server-provided value honored; 25 only when absent (P7)
   });
 });

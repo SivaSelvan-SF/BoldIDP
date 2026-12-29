@@ -76,7 +76,7 @@ describe('Components & accessibility', () => {
     expect(bar).toHaveAttribute('aria-valuetext', 'Extraction Processing, 75%');
   });
   it.each([
-    ['Processing', '🔵'], ['ReviewRequired', '🟡'], ['InReview', '🟣'], ['Completed', '🟢'], ['Rejected', '🔴'], ['Failed', '🔴'],
+    ['Processing', '🔵'], ['ReviewRequired', '🟡'], ['InReview', '🟦'], ['Completed', '🟢'], ['Rejected', '🔴'], ['Failed', '🔴'],
   ] as const)('StatusBadge %s uses the V1 colour icon %s', (state, icon) => {
     const { container } = render(<StatusBadge state={state} />);
     expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(icon);

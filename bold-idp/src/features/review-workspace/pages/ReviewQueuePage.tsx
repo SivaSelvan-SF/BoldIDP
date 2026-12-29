@@ -11,20 +11,17 @@
 //  - Confidence: 90-100 green, 70-89 amber, <70 red. Status chips: warning/info/success/danger.
 
 import { ConfidenceText, MISSING_TEXT, MetadataText, formatLifecycleStatus } from '@/shared/metadata';
-import { OverflowTabs } from '@/shared/components/OverflowTabs';
 import { DocumentNameCell } from '@/shared/components/DocumentNameCell';
 import { useStableGridKey } from '../hooks/useStableGridKey';
 import { useHoldHeight } from '../hooks/useHoldHeight';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PaginationFooter } from '@/shared/components/PaginationFooter';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { SplitButtonComponent, type MenuEventArgs } from '@syncfusion/ej2-react-splitbuttons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DocumentHistoryPanel } from '@/features/history';
-import { assignReview, getReviewWorkspace, reassignReview, releaseReviewLock } from '../api/reviewApi';
+import { assignReview, getReviewWorkspace, reassignReview } from '../api/reviewApi';
 import { ReviewApiError, newCorrelationId } from '../api/reviewHttpClient';
-import { AssignReviewDialog, ReleaseLockDialog } from '../components/ReviewOutcomeDialogs';
-import { useAssignableReviewers } from '../assignment/useAssignableReviewers';
-import { getSeenVersion, isAssignmentSeen, subscribeSeenAssignments } from '../assignment/seenAssignments';
+import { AssignReviewDialog } from '../components/ReviewOutcomeDialogs';
 import { ReviewOutcomeNotice } from '../components/ReviewOutcomeNotice';
 import { AppRoutes } from '@/app/routing/RouteConstants';
 import { useAppSelector } from '@/store/hooks';
@@ -45,30 +42,18 @@ import { usePermissions } from '../permissions/usePermissions';
 import { toPermissionMessage } from '../permissions/permissionErrors';
 import { toQueueItemViewModel, type ReviewQueueItemViewModel } from '../mappers/reviewMappers';
 import { repositoryConfidenceFor, useDocumentConfidenceIndex } from '../queries/documentConfidenceIndex';
-import { assignedToMeQuery } from '../queries/assignedToMe.queries';
 import { useReviewStatsQuery } from '../queries/reviewStats.queries';
 import type { ReviewStatus } from '../types/review';
 import { ExportStatusBadge } from '../fieldReview/ExportStatusBadge';
-import { ReprocessingNotice } from '@/features/schema-management/workspace/components/ReprocessingStatus';
 import { EXPORTS_ENABLED } from '../fieldReview/exportsFlag';
 import { useExportStatusMap } from '../fieldReview/useExportStatusMap';
 
 // Column widths in percent; each plan totals exactly 100. The Export column exists only in the Completed view.
-// Schemas are not versioned, so the queue has no Version column.
-// Columns: Document, Type, Schema, Classification Confidence, Status, Assigned to, [Export], Updated, Actions.
-export const QUEUE_COLUMN_WIDTHS = { base: [17, 8, 17, 13, 11, 12, 10, 12], withExport: [16, 7, 15, 11, 9, 10, 11, 10, 11] } as const;
+export const QUEUE_COLUMN_WIDTHS = { base: [17, 9, 15, 7, 14, 12, 14, 12], withExport: [16, 8, 13, 6, 12, 10, 11, 12, 12] } as const;
 const AUTO_REFRESH_MS = 45_000; // 30-60 s window midpoint
 
-/** 'Open' = everything still to review (Needs Review and In Review together), shown as "All". */
-type ChipKey = ReviewStatus | 'MyWork' | 'Open';
-// Completed and Rejected filters removed (finished reviews are on Documents › Completed / Rejected).
-// "Assigned to me" (key MyWork) lists the open reviews assigned to the signed-in user.
-// An old ?status=Approved / Rejected link falls back to Needs Review.
-const CHIP_KEYS: ChipKey[] = ['NeedsReview', 'InReview', 'Open', 'MyWork'];
-/** The first three are the work queue; the others (finished reviews and My Work) follow as secondary filters. */
-const PRIMARY_CHIPS: ChipKey[] = ['NeedsReview', 'InReview', 'Open'];
-const OPEN_STATUSES: ReviewStatus[] = ['NeedsReview', 'InReview'];
-const chipQuery = (key: ChipKey) => (key === 'MyWork' ? { assignedTo: 'me' } : { status: key === 'Open' ? OPEN_STATUSES : [key] });
+type ChipKey = ReviewStatus | 'MyWork';
+const CHIP_KEYS: ChipKey[] = ['NeedsReview', 'InReview', 'Approved', 'Rejected', 'MyWork'];
 type ChipDef = { key: ChipKey; label: string; count: number };
 
 function formatClock(date: Date) {
@@ -126,30 +111,11 @@ export const renderDocumentTypeCell = (row: ReviewQueueItemViewModel) => (
 export const renderSchemaNameCell = (row: ReviewQueueItemViewModel) => (
   <MetadataText value={row.schemaName} missingLabel="Schema name not available" />
 );
+export const renderSchemaVersionCell = (row: ReviewQueueItemViewModel) => (
+  <MetadataText value={row.schemaVersion} missingLabel="Schema version not available" />
+);
 export const renderExportCell = (row: ReviewQueueItemViewModel) => (row.exportStatus === undefined || row.exportStatus === null ? <span aria-label="No export">—</span> : <ExportStatusBadge status={row.exportStatus} />);
 export const renderUpdatedCell = (row: ReviewQueueItemViewModel) => <span>{new Date(row.updatedAt).toLocaleString()}</span>;
-
-/** "Assigned to" cell: Unassigned, You (New until you open it) or the assignee's name, plus who has it open now. */
-export function AssigneeCell({ row, myId }: { row: ReviewQueueItemViewModel; myId?: string }) {
-  const mine = Boolean(myId) && row.assigneeId === myId;
-  const isNew = mine && !isAssignmentSeen(myId, row.id);
-  const openBy = row.isLocked ? (row.lockedByName ?? 'someone') : null;
-  if (!row.assignee) {
-    return (
-      <span className="review-queue__assignee">
-        <span className="e-chip review-queue-chip review-queue-chip--neutral">Unassigned</span>
-        {openBy ? <small>Open now: {openBy}</small> : null}
-      </span>
-    );
-  }
-  return (
-    <span className="review-queue__assignee" title={row.assignee}>
-      <b>{mine ? 'You' : row.assignee}</b>
-      {isNew ? <span className="nav-badge--new">New</span> : null}
-      {openBy ? <small>Open now: {mine && openBy === row.assignee ? 'you' : openBy}</small> : null}
-    </span>
-  );
-}
 
 export function ReviewQueuePage() {
   const { canRead } = usePermissions();
@@ -168,6 +134,8 @@ export function ReviewQueuePage() {
 function ReviewQueueWorkbench() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const statsQuery = useReviewStatsQuery();
+  const byStatus: Record<string, number> = (statsQuery.data?.byStatus ?? {}) as Record<string, number>;
 
   // URL is the source of truth for the selected filter: /reviews/queue?status=NeedsReview
   const urlStatus = searchParams.get('status') as ChipKey | null;
@@ -191,39 +159,29 @@ function ReviewQueueWorkbench() {
   };
 
   // Chip counts come from the same queue endpoint/filters as the list (pageSize 1 -> totalCount),
-  // so a chip count can never disagree with the rows shown under it. Stats are only a fallback, requested when a count fails.
-  // "All" is Needs Review plus In Review, and "Assigned to me" comes from the list the sidebar already loads.
-  const refresh = { staleTime: 0, refetchOnMount: 'always' as const, refetchInterval: AUTO_REFRESH_MS };
-  const statusCountQueries = useQueries({
-    queries: OPEN_STATUSES.map((key) => ({
+  // so a chip count can never disagree with the rows shown under it. Stats are only a fallback.
+  const chipCountQueries = useQueries({
+    queries: CHIP_KEYS.map((key) => ({
       queryKey: ['reviewQueue', 'count', key],
       queryFn: async ({ signal }: { signal?: AbortSignal }) => {
         const res = await getReviewQueue(
-          { page: 1, pageSize: 1, ...chipQuery(key) },
+          { page: 1, pageSize: 1, ...(key === 'MyWork' ? { assignedTo: 'me' } : { status: [key] }) },
           signal,
         );
         return res.data.totalCount;
       },
-      ...refresh,
+      staleTime: 0,
+      refetchOnMount: 'always' as const,
+      refetchInterval: AUTO_REFRESH_MS,
     })),
   });
-  const myWorkQuery = useQuery({ ...assignedToMeQuery, ...refresh });
-  const [needsReviewCount, inReviewCount] = statusCountQueries.map((q) => q.data);
-  const chipCounts: Partial<Record<ChipKey, number>> = {
-    NeedsReview: needsReviewCount,
-    InReview: inReviewCount,
-    Open: needsReviewCount != null && inReviewCount != null ? needsReviewCount + inReviewCount : undefined,
-    MyWork: myWorkQuery.data?.total,
-  };
-  const statsQuery = useReviewStatsQuery({ needed: statusCountQueries.some((q) => q.isError && q.data === undefined) });
-  const byStatus: Record<string, number> = (statsQuery.data?.byStatus ?? {}) as Record<string, number>;
   const chipLabels: Record<ChipKey, string> = {
-    NeedsReview: 'Needs Review', InReview: 'In Review', Open: 'All', Approved: 'Completed', Rejected: 'Rejected', MyWork: 'Assigned to Me',
+    NeedsReview: 'Needs Review', InReview: 'In Review', Approved: 'Completed', Rejected: 'Rejected', MyWork: 'My Work',
   };
-  const chips: ChipDef[] = CHIP_KEYS.map((key) => ({
+  const chips: ChipDef[] = CHIP_KEYS.map((key, i) => ({
     key,
     label: chipLabels[key],
-    count: chipCounts[key] ?? (key === 'MyWork' ? 0 : key === 'Open' ? (byStatus.NeedsReview ?? 0) + (byStatus.InReview ?? 0) : byStatus[key] ?? 0),
+    count: chipCountQueries[i].data ?? (key === 'MyWork' ? 0 : byStatus[key] ?? 0),
   }));
 
   // Primitive-only key: reloads on status / page / pageSize change.
@@ -236,7 +194,7 @@ function ReviewQueueWorkbench() {
           pageSize,
           ...(search ? { search } : {}),
           ...(SORT_API[sortField] ? { sortBy: SORT_API[sortField], sortDirection: sortDir } : {}),
-          ...chipQuery(activeChip),
+          ...(activeChip === 'MyWork' ? { assignedTo: 'me' } : { status: [activeChip] }),
         },
         signal,
       );
@@ -265,12 +223,12 @@ function ReviewQueueWorkbench() {
     }),
     [queueQuery.data?.rawItems, confidenceIndex.data, showExport, exportMap],
   );
-  const rowsSignature = mappedItems.map((row) => `${row.id}:${row.status}:${row.updatedAt}:${row.assignee ?? ''}:${row.isLocked ? 'L' : ''}:${row.exportStatus ?? ''}:${row.confidencePct}:${row.documentType}:${row.schemaName}:${row.schemaVersion}`).join('|');
+  const rowsSignature = mappedItems.map((row) => `${row.id}:${row.status}:${row.updatedAt}:${row.assignee ?? ''}:${row.exportStatus ?? ''}:${row.confidencePct}:${row.documentType}:${row.schemaName}:${row.schemaVersion}`).join('|');
   const gridKey = useStableGridKey(`${activeChip}-${page}-${pageSize}-${rowsSignature}`, queueQuery.isPlaceholderData);
   const gridHold = useHoldHeight<HTMLDivElement>(gridKey);
   const items = mappedItems;
   // Minimum pixel widths (Document, Type, Schema, Version, Classification Confidence, Status, [Export], Updated, Actions).
-  const qmin = (i: number) => (showExport ? [150, 80, 130, 140, 190, 120, 100, 120, 160] : [140, 80, 120, 120, 190, 110, 110, 140])[i];
+  const qmin = (i: number) => (showExport ? [150, 80, 130, 70, 140, 110, 100, 120, 160] : [150, 90, 130, 70, 140, 110, 120, 160])[i];
   const qw = (i: number) => `${(showExport ? QUEUE_COLUMN_WIDTHS.withExport : QUEUE_COLUMN_WIDTHS.base)[i]}%`;
   const totalCount = queueQuery.data?.totalCount ?? 0;
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -296,25 +254,13 @@ function ReviewQueueWorkbench() {
 
   // Assign / Reassign opens the dialog in place (it used to navigate to the review). The queue row has no
   // rowVersion, so it is read from the review workspace first and sent with the request (optimistic concurrency).
-  const { canAssign, canManage, canForceUnlock } = usePermissions();
+  const { canAssign, canManage } = usePermissions();
   const queryClient = useQueryClient();
   const authUser = useAppSelector((state) => state.auth.user);
-  const [assignTarget, setAssignTarget] = useState<{
-    reviewId: string;
-    rowVersion: string;
-    reassign: boolean;
-    assigneeId: string | null;
-    assigneeName: string | null;
-    lockedByName: string | null;
-  } | null>(null);
+  const [assignTarget, setAssignTarget] = useState<{ reviewId: string; rowVersion: string; reassign: boolean } | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
   const [queueNotice, setQueueNotice] = useState<string | null>(null);
-  const directory = useAssignableReviewers(
-    canAssign && assignTarget !== null,
-    authUser ? { id: authUser.userId, displayName: authUser.userName } : null,
-    assignTarget?.assigneeId,
-  );
   const closeAssign = useCallback(() => { setAssignTarget(null); setAssignError(null); }, []);
 
   const openAssign = async (row: ReviewQueueItemViewModel) => {
@@ -322,17 +268,13 @@ function ReviewQueueWorkbench() {
     try {
       const res = await getReviewWorkspace(row.id);
       const review = res.data.review;
-      // Someone else has it open: the dialog explains that reassigning releases their lock (Tenant Administrator only).
       const lockedByOther = Boolean(review.lock) && !review.lock?.isOwnedByCaller;
+      if (lockedByOther && !canManage) {
+        setQueueNotice('This review is locked by another reviewer. You need Review.Manage permission to reassign it.');
+        return;
+      }
       setAssignError(null);
-      setAssignTarget({
-        reviewId: row.id,
-        rowVersion: review.rowVersion,
-        reassign: Boolean(review.assignedTo),
-        assigneeId: review.assignedTo,
-        assigneeName: review.assignedToName ?? null,
-        lockedByName: lockedByOther ? (review.lock?.lockedByName || 'Another reviewer') : null,
-      });
+      setAssignTarget({ reviewId: row.id, rowVersion: review.rowVersion, reassign: Boolean(review.assignedTo) });
     } catch (error) {
       setQueueNotice(error instanceof ReviewApiError && error.status === 403
         ? 'You do not have permission to assign this review.'
@@ -340,20 +282,19 @@ function ReviewQueueWorkbench() {
     }
   };
 
-  const submitAssign = async (reviewerId: string, comments: string, reason?: string) => {
+  const submitAssign = async (reviewerId: string, comments: string) => {
     if (!assignTarget) return;
     setAssignSubmitting(true);
     setAssignError(null);
     try {
       if (assignTarget.reassign) {
-        await reassignReview(assignTarget.reviewId, { toReviewerId: reviewerId, reason: reason || 'Reassigned from review queue', notes: comments || undefined, rowVersion: assignTarget.rowVersion, correlationId: newCorrelationId() });
+        await reassignReview(assignTarget.reviewId, { toReviewerId: reviewerId, reason: comments || 'Reassigned from review queue', notes: comments || undefined, rowVersion: assignTarget.rowVersion, correlationId: newCorrelationId() });
       } else {
         await assignReview(assignTarget.reviewId, { reviewerId, notes: comments || undefined, rowVersion: assignTarget.rowVersion, correlationId: newCorrelationId() });
       }
       setAssignTarget(null);
       await queryClient.invalidateQueries({ queryKey: ['reviewQueue'] });
       await queryClient.invalidateQueries({ queryKey: ['reviews'] });
-      await queryClient.invalidateQueries({ queryKey: ['documents'] });
     } catch (error) {
       setAssignError(error instanceof ReviewApiError
         ? error.status === 409 ? 'This review changed since it was loaded. Close this dialog and try again.'
@@ -363,28 +304,6 @@ function ReviewQueueWorkbench() {
         : 'Unable to assign this review.');
     } finally {
       setAssignSubmitting(false);
-    }
-  };
-
-  const [releaseTarget, setReleaseTarget] = useState<ReviewQueueItemViewModel | null>(null);
-  const [releaseError, setReleaseError] = useState<string | null>(null);
-  const [releasing, setReleasing] = useState(false);
-  const confirmRelease = async () => {
-    if (!releaseTarget) return;
-    setReleasing(true);
-    setReleaseError(null);
-    try {
-      await releaseReviewLock(releaseTarget.id, { reason: 'admin' });
-      setReleaseTarget(null);
-      await queryClient.invalidateQueries({ queryKey: ['reviewQueue'] });
-      await queryClient.invalidateQueries({ queryKey: ['reviews'] });
-      await queryClient.invalidateQueries({ queryKey: ['documents'] });
-    } catch (error) {
-      setReleaseError(error instanceof ReviewApiError && error.status === 403
-        ? 'You do not have permission to release this lock.'
-        : 'Unable to release the lock. Please try again.');
-    } finally {
-      setReleasing(false);
     }
   };
 
@@ -399,18 +318,8 @@ function ReviewQueueWorkbench() {
   };
 
   // Latest handlers live in a ref so renderActions can keep a stable identity.
-  const actionsRef = useRef({ openReview, openHistory, openDocumentViewer, openAssign, canAssign, canManage, canForceUnlock, askRelease: setReleaseTarget, myId: authUser?.userId });
-  actionsRef.current = { openReview, openHistory, openDocumentViewer, openAssign, canAssign, canManage, canForceUnlock, askRelease: setReleaseTarget, myId: authUser?.userId };
-
-  // Who the review is assigned to, "You" for the signed-in user (marked New until opened), and who has it open now.
-  const myId = authUser?.userId;
-  const seenVersion = useSyncExternalStore(subscribeSeenAssignments, getSeenVersion);
-  const renderAssigneeCell = useCallback(
-    (row: ReviewQueueItemViewModel) => <AssigneeCell row={row} myId={myId} />,
-    // seenVersion re-renders the cells after a review is marked seen in this tab.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [myId, seenVersion],
-  );
+  const actionsRef = useRef({ openReview, openHistory, openDocumentViewer, openAssign, canAssign });
+  actionsRef.current = { openReview, openHistory, openDocumentViewer, openAssign, canAssign };
 
   const renderActions = useCallback((row: ReviewQueueItemViewModel) => {
     // Phase 6: Continue Review remains the dedicated primary button.
@@ -420,12 +329,8 @@ function ReviewQueueWorkbench() {
       { id: 'openDocument', text: 'Open Document' },
       { id: 'history', text: 'View History' },
       ...(actionsRef.current.canAssign && (row.status === 'NeedsReview' || row.status === 'InReview') ? [{ id: 'assign', text: row.assignee ? 'Reassign Review' : 'Assign Review' }] : []),
-      ...(actionsRef.current.canForceUnlock && row.isLocked && (row.status === 'NeedsReview' || row.status === 'InReview') ? [{ id: 'releaseLock', text: 'Release Review Lock' }] : []),
     ];
-    const isOpen = row.status === 'NeedsReview' || row.status === 'InReview';
-    // Assigned to someone else: the user can only look at it (admins can still work on it).
-    const assignedToOther = Boolean(row.assigneeId) && row.assigneeId !== actionsRef.current.myId && !actionsRef.current.canManage;
-    const primaryLabel = isOpen && !assignedToOther ? 'Review' : 'View';
+    const primaryLabel = row.status === 'NeedsReview' || row.status === 'InReview' ? 'Review' : 'View';
     return (
       <div className="review-queue__actions">
         <SplitButtonComponent
@@ -437,7 +342,6 @@ function ReviewQueueWorkbench() {
             if (args.item.id === 'history') void actionsRef.current.openHistory(row.id);
             else if (args.item.id === 'openDocument') void actionsRef.current.openDocumentViewer(row.id);
             else if (args.item.id === 'assign') void actionsRef.current.openAssign(row);
-            else if (args.item.id === 'releaseLock') { setReleaseError(null); actionsRef.current.askRelease(row); }
             else actionsRef.current.openReview(row.id);
           }}
         />
@@ -449,7 +353,6 @@ function ReviewQueueWorkbench() {
   return (
     <div className="review-queue review-queue--workbench" aria-label="Review queue">
       <ReviewOutcomeNotice />
-      <ReprocessingNotice />
       <header className="review-queue__header">
         <h1>Review Queue</h1>
         <p className="review-queue__subtitle">Review and validate extracted documents</p>
@@ -461,7 +364,7 @@ function ReviewQueueWorkbench() {
         )}
       </header>
 
-      <OverflowTabs className="review-queue__filters" aria-label="Filter by review status">
+      <div className="repository-kpis" role="tablist" aria-label="Filter by review status">
         {chips.map((c) => (
             <button
               key={c.key}
@@ -469,15 +372,14 @@ function ReviewQueueWorkbench() {
               role="tab"
               aria-selected={activeChip === c.key}
               aria-label={`${c.label}: ${c.count}`}
-              title={c.key === 'Open' ? 'Needs Review and In Review' : undefined}
-              className={`e-btn e-small review-queue__filter${PRIMARY_CHIPS.includes(c.key) ? '' : ' review-queue__filter--secondary'}${c.key === 'Approved' ? ' review-queue__filter--first-secondary' : ''}${activeChip === c.key ? ' e-primary review-queue__filter--active' : ''}`}
+              className={`repository-kpi${activeChip === c.key ? ' repository-kpi--active' : ''}`}
               onClick={() => selectChip(c.key)}
             >
-              <span className="review-queue__filter-label">{c.label}</span>
-              <span className="review-queue__filter-count">{c.count}</span>
+              <span className="repository-kpi__count">{c.count}</span>
+              <span className="repository-kpi__label">{c.label}</span>
             </button>
         ))}
-      </OverflowTabs>
+      </div>
 
       {queueQuery.isError ? (
         <CardComponent>
@@ -521,7 +423,7 @@ function ReviewQueueWorkbench() {
               aria-label="Review work items"
               aria-busy={queueQuery.isPlaceholderData}
               ref={gridHold.ref}
-              style={{ cursor: 'default', '--grid-min-width': `${[0, 1, 2, 3, 4, 5, 6, 7, 8].slice(0, showExport ? 9 : 8).reduce((sum, i) => sum + qmin(i), 0) + 8}px`, ...gridHold.style } as CSSProperties}
+              style={{ cursor: 'default', ...gridHold.style }}
             >
               <GridComponent
                 id="review-queue-grid"
@@ -539,16 +441,17 @@ function ReviewQueueWorkbench() {
                 allowSorting
                 height="auto"
                 gridLines="Horizontal"
-                rowHeight={44}
+                rowHeight={58}
               >
                 <ColumnsDirective>
                   <ColumnDirective field="name" headerText="Document" width={qw(0)} minWidth={qmin(0)} customAttributes={{ class: 'document-name-cell' }} template={renderDocumentNameCell} />
                   <ColumnDirective field="documentType" headerText="Type" width={qw(1)} minWidth={qmin(1)} template={renderDocumentTypeCell} />
                   <ColumnDirective field="schemaName" headerText="Schema" width={qw(2)} minWidth={qmin(2)} template={renderSchemaNameCell} />
+                  <ColumnDirective field="schemaVersion" headerText="Version" width={qw(3)} minWidth={qmin(3)} template={renderSchemaVersionCell} />
                   <ColumnDirective
                     field="confidencePct"
                     headerText="Classification Confidence"
-                    width={qw(3)} minWidth={qmin(3)}
+                    width={qw(4)} minWidth={qmin(4)}
                     template={renderConfidenceCell}
                   />
                   {/* HIDDEN (not ready): Classification, Extraction and Review Progress columns. Cell renderers are kept above; uncomment to restore.
@@ -559,10 +462,9 @@ function ReviewQueueWorkbench() {
                   <ColumnDirective
                     field="status"
                     headerText="Status"
-                    width={qw(4)} minWidth={qmin(4)}
+                    width={qw(5)} minWidth={qmin(5)}
                     template={renderStatusCell}
                   />
-                  <ColumnDirective field="assignee" headerText="Assigned To" width={qw(5)} minWidth={qmin(5)} allowSorting={false} template={renderAssigneeCell} />
                   {showExport && <ColumnDirective field="exportStatus" headerText="Export" width={qw(6)} minWidth={qmin(6)} allowSorting={false} template={renderExportCell} />}
                   <ColumnDirective
                     field="updatedAt"
@@ -596,26 +498,13 @@ function ReviewQueueWorkbench() {
           />
         </>
       )}
-          <ReleaseLockDialog
-            open={releaseTarget !== null}
-            documentName={releaseTarget?.name}
-            submitting={releasing}
-            error={releaseError}
-            onConfirm={() => void confirmRelease()}
-            onClose={() => setReleaseTarget(null)}
-          />
           <AssignReviewDialog
             open={Boolean(assignTarget)}
             onClose={closeAssign}
             submitting={assignSubmitting}
-            reviewers={directory.reviewers}
-            loading={directory.loading}
-            reassign={assignTarget?.reassign ?? false}
-            currentAssigneeName={assignTarget?.assigneeName}
-            lockedByName={assignTarget?.lockedByName}
-            canOverride={canManage}
+            reviewers={authUser ? [{ id: authUser.userId, displayName: `${authUser.userName} (me)` }] : []}
             error={assignError}
-            onSubmit={(reviewerId, comments, reason) => { void submitAssign(reviewerId, comments, reason); }}
+            onSubmit={(reviewerId, comments) => { void submitAssign(reviewerId, comments); }}
           />
           {historyDocId ? <DocumentHistoryPanel documentId={historyDocId} open onClose={closeHistory} /> : null}
     </div>

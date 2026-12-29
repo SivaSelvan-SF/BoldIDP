@@ -51,45 +51,16 @@ const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
 /** Review-level actions (not field changes): who did what and when. Lock events are omitted as noise. */
 export function toReviewEventRows(entries: ReadonlyArray<ReviewAuditEntry>): ReviewEventRow[] {
   return entries
-    .filter((entry) => entry.eventType in REVIEW_EVENT_LABELS || isForcedRelease(entry))
+    .filter((entry) => entry.eventType in REVIEW_EVENT_LABELS)
     .map((entry) => {
-      const reason = str(entry.changes?.reason?.after);
-      const notes = str(entry.changes?.notes?.after);
+      const reason = entry.changes?.reason?.after;
+      const notes = entry.changes?.notes?.after;
       return {
         key: entry.auditId,
-        label: eventLabel(entry),
+        label: REVIEW_EVENT_LABELS[entry.eventType],
         actor: entry.actor.name,
         occurredAt: entry.occurredAt,
-        note: eventNote(entry.eventType, reason, notes),
+        note: str(reason) ?? str(notes),
       };
     });
-}
-
-/** A lock released by an administrator (Release Review Lock); ordinary open/close locks stay hidden as noise. */
-function isForcedRelease(entry: ReviewAuditEntry) {
-  return entry.eventType === 'ReviewUnlocked' && entry.metadata?.forced?.toLowerCase() === 'true';
-}
-
-/** "Assigned to Maya", "Reassigned from Maya to Ravi", "Lock released from John" when names are known. */
-function eventLabel(entry: ReviewAuditEntry): string {
-  const names = entry.changes?.assignedToName;
-  const from = str(names?.before);
-  const to = str(names?.after);
-  if (entry.eventType === 'ReviewAssigned') return to ? `Assigned to ${to}` : 'Assigned';
-  if (entry.eventType === 'ReviewReassigned') {
-    if (from && to) return `Reassigned from ${from} to ${to}`;
-    return to ? `Reassigned to ${to}` : 'Reassigned';
-  }
-  if (entry.eventType === 'ReviewUnlocked') {
-    const owner = str(entry.changes?.lockOwnerName?.before);
-    return owner ? `Review lock released from ${owner}` : 'Review lock released';
-  }
-  return REVIEW_EVENT_LABELS[entry.eventType];
-}
-
-/** Draft saves keep their note as before; assignments show the reason and the comment for the reviewer. */
-function eventNote(eventType: string, reason: string | null, notes: string | null): string | null {
-  if (eventType !== 'ReviewAssigned' && eventType !== 'ReviewReassigned') return reason ?? notes;
-  const parts = [reason ? `Reason: ${reason}` : null, notes ? `Comment: “${notes}”` : null].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
 }

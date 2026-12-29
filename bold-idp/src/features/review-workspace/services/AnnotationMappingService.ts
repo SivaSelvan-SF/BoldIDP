@@ -4,12 +4,8 @@ export type AnnotatableField = {
   fieldId: string;
   fieldName: string;
   locationMetadata: { pageNumber: number; x: number; y: number; width: number; height: number } | null;
-  /** Table container fields should not draw a single outer rectangle over the whole table. */
-  isTable?: boolean;
   /** V1: lets the viewer colour the box by review state. Optional; absent keeps the per-field accent colour. */
   reviewStatus?: 'AutoAccepted' | 'NeedsReview' | 'Validated' | 'Corrected';
-  schemaPath?: string | null;
-  rowIndex?: number | null;
 };
 
 export type CoordinateUnit = 'points' | 'normalized';
@@ -77,56 +73,14 @@ export function toAnnotationBounds(
 }
 
 /** Needs Review fields are drawn red and Corrected fields blue; every other field keeps its accent colour. */
-/** Review viewer colours: every extracted field is outlined in green; the field selected for review is outlined in red. */
-export const EXTRACTED_FIELD_COLOR = '#12b76a';
-export const SELECTED_FIELD_COLOR = '#d92d20';
-
-/**
- * The outline colour of an extracted field in the review viewer. It is the same green for every field, whatever its review
- * status, so the colours on the page always mean the same thing; the selected field is drawn on top in SELECTED_FIELD_COLOR.
- */
-export function getFieldAnnotationColor(_field?: Pick<AnnotatableField, 'fieldId' | 'reviewStatus' | 'schemaPath' | 'rowIndex'>) {
-  return EXTRACTED_FIELD_COLOR;
+export function getFieldAnnotationColor(field: Pick<AnnotatableField, 'fieldId' | 'reviewStatus'>) {
+  if (field.reviewStatus === 'NeedsReview') return '#d92d20';
+  if (field.reviewStatus === 'Corrected') return '#1570ef';
+  return getFieldAccentColor(field.fieldId);
 }
 
 export function getFieldAccentColor(fieldId: string) {
   let hash = 0;
   for (let i = 0; i < fieldId.length; i += 1) hash = (hash * 31 + fieldId.charCodeAt(i)) >>> 0;
   return `hsl(${hash % 360} 72% 44%)`;
-}
-
-export type TableOutline = {
-  tablePath: string;
-  pageNumber: number;
-  /** null: the box around the whole table on this page; a number: the band of one row. */
-  rowIndex: number | null;
-  loc: { pageNumber: number; x: number; y: number; width: number; height: number };
-};
-
-const union = (locs: Array<NonNullable<AnnotatableField['locationMetadata']>>) => {
-  const left = Math.min(...locs.map((l) => l.x));
-  const top = Math.min(...locs.map((l) => l.y));
-  const right = Math.max(...locs.map((l) => l.x + l.width));
-  const bottom = Math.max(...locs.map((l) => l.y + l.height));
-  return { pageNumber: locs[0].pageNumber, x: left, y: top, width: right - left, height: bottom - top };
-};
-
-/** Boxes that make table cells read as a table on the page: one around each table (per page) and one band per row. */
-export function tableOutlines(fields: AnnotatableField[]): TableOutline[] {
-  const groups = new Map<string, { tablePath: string; page: number; rows: Map<number, Array<NonNullable<AnnotatableField['locationMetadata']>>> }>();
-  fields.forEach((f) => {
-    if (!f.locationMetadata || f.rowIndex == null || !f.schemaPath) return;
-    const tablePath = f.schemaPath.split('.').slice(0, -1).join('.') || f.schemaPath;
-    const key = `${tablePath}#${f.locationMetadata.pageNumber}`;
-    const group = groups.get(key) ?? { tablePath, page: f.locationMetadata.pageNumber, rows: new Map() };
-    group.rows.set(f.rowIndex, [...(group.rows.get(f.rowIndex) ?? []), f.locationMetadata]);
-    groups.set(key, group);
-  });
-  const result: TableOutline[] = [];
-  groups.forEach(({ tablePath, page, rows }) => {
-    const all = [...rows.values()].flat();
-    result.push({ tablePath, pageNumber: page, rowIndex: null, loc: union(all) });
-    [...rows.entries()].sort((a, b) => a[0] - b[0]).forEach(([rowIndex, locs]) => result.push({ tablePath, pageNumber: page, rowIndex, loc: union(locs) }));
-  });
-  return result;
 }

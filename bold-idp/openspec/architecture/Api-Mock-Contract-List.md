@@ -7,8 +7,6 @@ Status: Draft Baseline
 Repository: bold-idp  
 Purpose: Define the server-side mock contract list for the client API surface so a sample backend repo can return compatible mock data.
 
-> Historical. Sample payloads for an early mock server; the client no longer relies on this list. Current calls: `Api-Integration-Map.md`. Current shapes: the TypeScript types named there.
-
 ---
 
 # 1. Purpose
@@ -564,53 +562,43 @@ POST /api/v1/review/approvals
 
 ## 8.1 Analytics Summary
 
-Real endpoint since S-011 (server ST-011); `Analytics.Read` required. Rates are 0-100 with one decimal, or `null` when the period has no data.
-
 ### Request
 
-GET /api/v1/analytics/summary?range=7d
+GET /api/v1/analytics/summary
+
+```json
+{}
+```
 
 ### Response
 
 ```json
 {
-  "range": "7d",
   "documentsToday": 1248,
-  "documentsYesterday": 1112,
-  "stpRate": 71.0,
-  "stpRatePrevious": 68.4,
+  "straightThroughRate": 0.71,
   "waitingForReview": 7,
-  "estimatedReviewMinutes": 21,
-  "averageTimeToCompleteSeconds": 160.0,
-  "averageTimeToCompleteSecondsPrevious": 172.5,
-  "classifierAccuracy": 97.0,
-  "fieldAccuracy": 93.0,
-  "documentsWithoutCorrections": 64.0,
-  "generatedAt": "2026-11-26T12:00:00Z"
+  "averageTimeToCompleteSeconds": 160
 }
 ```
 
-## 8.2 Analytics Time Series (replaces `analytics/trends`)
+## 8.2 Analytics Trends
 
 ### Request
 
-GET /api/v1/analytics/timeseries?metric=documents&range=7d&interval=day
+GET /api/v1/analytics/trends
+
+```json
+{}
+```
 
 ### Response
 
 ```json
 {
-  "metric": "documents",
-  "range": "7d",
-  "interval": "day",
-  "points": [{ "bucket": "2026-11-20T00:00:00Z", "value": 820 }, { "bucket": "2026-11-26T00:00:00Z", "value": 1248 }]
+  "labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  "values": [820, 910, 880, 1040, 990, 1120, 1248]
 }
 ```
-
-Every bucket is present (0 when empty). Also `GET /api/v1/analytics/corrections?range=7d&top=5` →
-`[{ "fieldName", "displayName", "correctedCount", "reviewCount", "share" }]` and `GET /api/v1/analytics/sources?range=7d` →
-`[{ "source", "count", "share" }]`. Monitor: `GET /api/v1/monitor/pipeline`, `/monitor/overview`, `/monitor/errors` (`format=csv`).
-Invalid values return 422 ProblemDetails; a caller without `Analytics.Read` gets 403 ProblemDetails.
 
 ## 8.3 Admin Summary
 

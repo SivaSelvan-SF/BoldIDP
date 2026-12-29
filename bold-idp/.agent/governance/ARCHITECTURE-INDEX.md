@@ -1,6 +1,6 @@
 # Bold IDP Architecture Index
 
-> Generated from a live repository scan on 2026-11-26T13:23:34.759Z.
+> Generated from a live repository scan on 2026-11-19T15:12:37.190Z.
 > This index is the control-plane inventory for specification routing, ownership, and discoverability.
 
 ## Repository scope
@@ -57,14 +57,10 @@ Bold IDP is a frontend client repository. The canonical source hierarchy is:
 - docs/harness/Product-Vision-Harness.md — Enterprise Intelligent Document Processing Platform
 - docs/hlr/Phase0-Platform-Foundation-HLR.md — Enterprise Intelligent Document Processing Platform
 - docs/hlr/Phase1-Core-IDP-HLR.md — Enterprise Intelligent Document Processing Platform
-- docs/INDEX.md — Documentation index (open a doc only when the task references it) [S-002R, WP-012, WP-013, S-003A, S-003R, S-004R, S-009, S-009B, S-005R, WP-001, WP-002, WP-101, WP-102, WP-006, WP-007, WP-008, WP-009, WP-010, WP-011]
-- docs/integrations/Connector-Input-Output.md — Connector input and output
 - docs/integrations/Implementation-Completeness-Contract.md — Bold IDP — Integrations Implementation Completeness Contract [S-01, S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-10, S-11, S-12, S-13]
 - docs/integrations/Integrations-API-Contract.md — Bold IDP — Integrations API Contract (Normative Addendum) [WP-012, WP-013]
 - docs/integrations/Integrations-Connector-Config-Schemas.md — Bold IDP — Integrations Connector Configuration Schemas [WP-013]
 - docs/integrations/Integrations-Reconciliation-Register.md — Bold IDP — Integrations Reconciliation Register [D-003, WP-012, WP-013, WP-014, D-011, D-025, D-029, D-031]
-- docs/integrations/OneDrive-Phase1-Connection-Setup.md — OneDrive Phase 1 Connection Setup
-- docs/integrations/Production-Source-Destination-Field-Guide.md — Production source and destination field guide
 - docs/integrations/README.md — Bold IDP — Integrations Specification Set [WP-012, WP-013, S-009]
 - docs/integrations/REQ-INTEGRATIONS-001-Requirements.md — Bold IDP — Integrations Requirements [WP-012, WP-013]
 - docs/integrations/REQ-INTEGRATIONS-001-TF-Task-Format.md — Bold IDP — Integrations Implementation Task Format [WP-014, WP-012, WP-013]
@@ -138,28 +134,9 @@ Bold IDP is a frontend client repository. The canonical source hierarchy is:
 - openspec/prompts/shared/Master-DRS-Generation-Prompt.md — Master DRS Generation Prompt
 - openspec/prompts/shared/Master-Module-Generation-Prompt.md — Master Module Generation Prompt
 - openspec/README.md — Bold IDP OpenSpec
-- openspec/specs/identity/S-010/part-01-services-and-store.md — S-010-IMPL Client (bold-idp) — Part 1 of 5: Services and store [S-010, S-004R]
-- openspec/specs/identity/S-010/part-02-access-shell-and-routing.md — S-010-IMPL Client (bold-idp) — Part 2 of 5: Access, shell and routing [S-010]
-- openspec/specs/identity/S-010/part-03-authentication-pages.md — S-010-IMPL Client (bold-idp) — Part 3 of 5: Authentication pages [S-010]
-- openspec/specs/identity/S-010/part-04-administration.md — S-010-IMPL Client (bold-idp) — Part 4 of 5: Administration [S-010]
-- openspec/specs/identity/S-010/part-05-tests.md — S-010-IMPL Client (bold-idp) — Part 5 of 5: Tests [S-010]
-- openspec/specs/identity/S-010/README.md — S-010-IMPL Client (bold-idp): implementation spec [S-010, S-009]
-- openspec/specs/INDEX.md — Specification Index [S-004R, S-009, S-009B, S-009A, S-009C, S-009D, S-005R]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-01-wiring-and-domain.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 1 of 10: Wiring edits and domain model [S-009C, S-009D]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-02-application-email-core.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 2 of 10: Email intake application layer (contracts, processor, registration) [S-009C]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-03-application-email-services.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 3 of 10: Email intake application layer (sign-in and source service) [S-009C]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-04-application-folder.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 4 of 10: Watched folder application layer [S-009D]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-05-infrastructure-email-stores.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 5 of 10: Email intake infrastructure (registration, stores, simulated mailboxes) [S-009C, S-009D]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-06-infrastructure-email-live.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 6 of 10: Email intake infrastructure (Microsoft Graph, Gmail and OAuth providers)
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-07-folder-infrastructure-and-api.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 7 of 10: Watched folder infrastructure and both API controllers [S-009D, S-009C]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-08-unit-tests-email.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 8 of 10: Email intake unit tests [S-009C]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-09-folder-and-integration-tests.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 9 of 10: Watched folder unit tests and API integration tests [S-009D, S-009C]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/part-10-docs-and-specs.md — Email and folder intake implementation guide, server (bold-idp-server) — Part 10 of 10: Setup guide and behaviour specs [S-009C, S-009D, S-009]
-- openspec/specs/integrations/565804-EmailFolderImplementationdocs/Client/S-009-IMPL/README.md — Email and folder intake implementation guide, server (bold-idp-server): implementation spec [S-009, S-009C, S-009D]
-- openspec/specs/integrations/565804-EmailSources-spec/spec.md — S-009C Client Email Sources [S-009C, S-009]
-- openspec/specs/integrations/565804-FolderWatcher-spec/spec.md — S-009D Client Watched Folders (local folder) [S-009D, S-009C, S-009]
+- openspec/specs/INDEX.md — Specification Index [S-004R, S-009, S-009B, S-009A, S-005R]
 - openspec/specs/integrations/S-009B/spec.md — S-009B Client Export & Delivery Experience [S-009B, S-009A, S-009, S-004R]
-- openspec/specs/integrations/spec.md — S-009 Integrations — Specification (leaf) [S-009, WP-012, WP-013, S-009C, S-009D]
+- openspec/specs/integrations/spec.md — S-009 Integrations — Specification (leaf) [S-009, WP-012, WP-013]
 - openspec/specs/review-experience/S-004R/spec.md — S-004R Enterprise Review Experience — Client Specification [S-004R]
 - openspec/specs/review-experience/S-004R/v1-client-workflow-addendum.md — S-004R Addendum: IDP V1 Client Workflow, Field-Level Review and Export Visibility [S-004R]
 - openspec/specs/schema-management/S-005R/alignment-report.md — S-005R Client Architecture Alignment Report [S-005R]
@@ -246,7 +223,8 @@ Bold IDP is a frontend client repository. The canonical source hierarchy is:
 
 ## Known discoverability issues
 
-- No duplicate identifiers were detected in the current scan.
+- S-004R is reused across 4 files: openspec/architecture/review-experience/S-004R-Client-Architecture-Lock.md, openspec/architecture/review-experience/S-004R-Enterprise-Review-Experience.md, openspec/specs/review-experience/S-004R/spec.md, openspec/specs/review-experience/S-004R/v1-client-workflow-addendum.md
+- S-005R is reused across 8 files: openspec/specs/schema-management/S-005R/S-005R-Schema-Management-Enhancement.md, openspec/specs/schema-management/S-005R/alignment-report.md, openspec/specs/schema-management/S-005R/client-specification.md, openspec/specs/schema-management/S-005R/governance-clarification-register.md, openspec/specs/schema-management/S-005R/planning.md, openspec/specs/schema-management/S-005R/spec.md, openspec/specs/schema-management/S-005R/workpackages/README.md, openspec/specs/schema-management/S-005R/workpackages/client/README.md
 
 ## Reserved future architecture folders
 
@@ -269,7 +247,7 @@ Bold IDP is a frontend client repository. The canonical source hierarchy is:
 
 ## Validation summary
 
-- 255 architecture and governance files were scanned.
-- 0 duplicate identifier groups were detected.
+- 234 architecture and governance files were scanned.
+- 2 duplicate identifier groups were detected.
 - 0 open decision records remain unresolved.
 - The repository now has a live inventory snapshot rather than a purely manual index.

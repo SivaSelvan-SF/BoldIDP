@@ -9,23 +9,7 @@ function delay<T>(value: T, wait = 160): Promise<T> {
 }
 
 function normalizeProcessingStatusRecord(documentId: string, record: Partial<ProcessingStatusRecordDto> & { documentStatus?: ProcessingStatusRecord['documentStatus']; startedAt?: string }): ProcessingStatusRecord {
-  // Missing fields from the server get neutral values, never demo data: a real document must not show made-up stages,
-  // confidence or dates.
-  const now = new Date().toISOString();
-  const fallback = {
-    documentId,
-    documentName: documentId,
-    currentStage: '',
-    status: 'Processing' as const,
-    progress: 0,
-    confidence: 0,
-    startTime: now,
-    lastUpdated: now,
-    durationLabel: '',
-    messages: [] as string[],
-    stages: [],
-    metrics: { ocrConfidence: 0, classificationConfidence: 0, extractionConfidence: 0, validationStatus: 'Warning' as const },
-  };
+  const fallback = getMockProcessingStatusRecord(documentId);
   const parsed = processingStatusRecordSchema.parse({
     ...fallback,
     ...record,

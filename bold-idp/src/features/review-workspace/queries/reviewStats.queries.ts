@@ -11,7 +11,7 @@ import type { ReviewStatsResponse } from '../types/review';
 
 export const STATS_REFRESH_MS = 60_000;
 
-export function useReviewStatsQuery({ needed = true }: { needed?: boolean } = {}) {
+export function useReviewStatsQuery() {
   // 60 s polling only while the document is visible (§11 Refresh).
   const enabled = typeof document === 'undefined' || document.visibilityState === 'visible';
 
@@ -21,7 +21,6 @@ export function useReviewStatsQuery({ needed = true }: { needed?: boolean } = {}
       const res = await getReviewStats(signal);
       return res.data;
     },
-    enabled: needed,
     staleTime: 0,
     refetchInterval: enabled ? STATS_REFRESH_MS : false,
   });

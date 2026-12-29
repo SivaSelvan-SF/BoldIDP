@@ -97,7 +97,6 @@ export function mapRepositoryDocument(document: MockDocument): RepositoryDocumen
     tenantId,
     updatedAt: formatDate(document.updatedAt ?? document.receivedAt, updatedAt),
     fileSignature: document.fileSignature,
-    reviewStatus: document.reviewStatus ?? null,
   };
 }
 

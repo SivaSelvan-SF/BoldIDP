@@ -30,12 +30,6 @@ export type DocumentRepositoryItemDto = {
   displayFileName: string;
   documentType: string;
   documentStatus: DocumentLifecycleStatus;
-  /** Server-decided (S-012): the document was approved automatically; the client never computes this. */
-  autoApproved?: boolean;
-  /** Review state (NeedsReview / InReview) when the server reports it; shown next to, never instead of, documentStatus. */
-  reviewStatus?: string | null;
-  /** Why processing failed (for example an empty or blank document). Sent only for Failed documents; absent on older servers. */
-  failureReason?: string | null;
   currentStage: WorkflowStage;
   progress: number;
   status?: DocumentLifecycleStatus;
@@ -55,19 +49,11 @@ export type DocumentRepositoryItemDto = {
   allowedActions?: string[];
   /** V1 export lifecycle (separate from document status). Absent on older servers = NotExported. */
   exportStatus?: string | null;
-  /** Where the document's exports stand, decided by the server. Absent on older servers. */
-  export?: import('@/features/review-workspace/fieldReview/documentExport').DocumentExport | null;
   exportDestination?: string | null;
   exportMappingName?: string | null;
   exportLastAttemptAt?: string | null;
   exportFailureMessage?: string | null;
   exportRetryAvailable?: boolean | null;
-  /** Failed documents with a file-level reason (blank or corrupted file), decided by the server (IDP-273473). */
-  failureDescription?: string | null;
-  /** What the user should do instead, e.g. "Upload a new valid document." */
-  failureNextStep?: string | null;
-  /** false: reprocessing cannot help, only a new upload does. Absent on older servers = true. */
-  canReprocess?: boolean;
 };
 
 /** `confidence` is optional here: the workspace endpoint may not report one, and that must not read as 0%. */
@@ -122,9 +108,6 @@ export type ExtractedFieldDto = {
   locationMetadata?: FieldRegionDto | null;
   boundingBox?: FieldRegionDto | null;
   polygon?: Array<{ x: number; y: number }> | null;
-  /** Where review places the field (schema path; a table cell is "Table.Column") and its table row; absent on older servers. */
-  schemaPath?: string | null;
-  rowIndex?: number | null;
 };
 
 export type FieldRegionDto = {
@@ -153,7 +136,7 @@ export type DocumentExtractionDto = {
 
 export type ReviewValidationStatus = 'Valid' | 'Warning' | 'Error' | 'Missing';
 
-export type ReviewFieldFormat = 'text' | 'date' | 'number' | 'identifier';
+export type ReviewFieldFormat = 'text' | 'date' | 'number' | 'currency' | 'identifier';
 
 export type DocumentReviewFieldDto = {
   fieldName: string;

@@ -18,7 +18,6 @@ export type MockDocument = {
   updatedAt?: string;
   uploadedBy?: string;
   tenantId?: string;
-  reviewStatus?: string | null;
 };
 
 export type MockProcessingStatusStageState = 'completed' | 'active' | 'pending' | 'failed';

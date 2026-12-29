@@ -24,9 +24,6 @@ Entry point for everything about connectors (11 inputs, 5 outputs), API clients,
 | 8 | [server-work-packages/WP-013-integration-connectors.md](server-work-packages/WP-013-integration-connectors.md) | Server connectors, tasks T-201 … T-305 |
 | 9 | `../work-packages/CLIENTPKG-012` shell and foundation · `-013` sources · `-014` destinations · `-015` API clients and environment variables · `-016` public mobile upload page | Client packages |
 | 10 | `../../openspec/specs/integrations/spec.md` | Citable leaf spec (S-009) |
-| 11 | [OneDrive-Phase1-Connection-Setup.md](OneDrive-Phase1-Connection-Setup.md) | Step-by-step Phase 1 OneDrive connection field guide |
-| 12 | [Production-Source-Destination-Field-Guide.md](Production-Source-Destination-Field-Guide.md) | Competitor patterns and the fill-in sheet for every source and destination |
-| 13 | [Connector-Input-Output.md](Connector-Input-Output.md) | Input values and output results for every source and destination, including network-team placeholders |
 
 ## Precedence
 
@@ -51,4 +48,4 @@ Decided register entries → API contract → connector schemas → imported req
 | Server tasks | 26 (T-101 … T-110, T-201 … T-211, T-301 … T-305) |
 | Client packages | 5 (CLIENTPKG-012 … 016) |
 | Task-format UI tasks mapped | 6 (T-401 … T-406) plus the mobile page not in the task list |
-| Documents in this folder | 8 plus 2 server work packages |
+| Documents in this folder | 7 plus 2 server work packages |

@@ -127,6 +127,30 @@ describe('EnterpriseReviewWorkspacePage (WP-CS004R-06)', () => {
       server.use(http.get(reviewApiUrl.workspace(':reviewId'), () =>
         HttpResponse.json({ ...reviewWorkspaceResponseFixture, review: { ...reviewWorkspaceResponseFixture.review, ...extra } })));
 
+    it('shows server type, schema, version, confidence and document status', async () => {
+      withReview({ documentType: 'Invoice', schemaName: 'invoice', schemaVersion: '2.1.0', classificationConfidence: 0.62, documentStatus: 'ReviewRequired' });
+      await renderWorkspace();
+      const meta = await screen.findByRole('group', { name: 'Document metadata' });
+      expect(meta).toHaveTextContent('Type: Invoice');
+      expect(meta).toHaveTextContent('Schema: invoice');
+      expect(meta).toHaveTextContent('Version: 2.1.0');
+      expect(meta).toHaveTextContent('Classification confidence: 62%');
+      expect(meta).toHaveTextContent('Document status: ReviewRequired');
+    });
+
+    it('shows placeholders with spoken labels when the server sends none', async () => {
+      withReview({ documentType: null });
+      await renderWorkspace();
+      const meta = await screen.findByRole('group', { name: 'Document metadata' });
+      expect(meta).toHaveTextContent('Document type not available');
+      expect(meta).toHaveTextContent('Schema name not available');
+      expect(meta).toHaveTextContent('Schema version not available');
+      expect(meta).toHaveTextContent('Document status not available');
+      // No classification confidence falls back to the review's overall confidence (the shared document rule).
+      expect(meta).toHaveTextContent('Classification confidence: 53%');
+      expect(meta.textContent).not.toMatch(/null|undefined|Default/);
+    });
+
     it('shows Not Available only when neither classification nor overall confidence was sent', async () => {
       server.use(http.get(reviewApiUrl.workspace(':reviewId'), () => HttpResponse.json({
         ...reviewWorkspaceResponseFixture,
@@ -141,8 +165,8 @@ describe('EnterpriseReviewWorkspacePage (WP-CS004R-06)', () => {
     it('keeps review status separate from document status', async () => {
       withReview({ documentStatus: 'Ready' });
       await renderWorkspace();
-      expect((await screen.findAllByText('Needs Review'))[0]).toBeInTheDocument(); // header; field cards repeat the text
-      expect(screen.getByRole('group', { name: 'Document metadata' })).toHaveTextContent('Document StatusReady');
+      expect((await screen.findAllByText('Status: Needs Review'))[0]).toBeInTheDocument(); // header; field cards repeat the text
+      expect(screen.getByRole('group', { name: 'Document metadata' })).toHaveTextContent('Document status: Ready');
     });
   });
 });

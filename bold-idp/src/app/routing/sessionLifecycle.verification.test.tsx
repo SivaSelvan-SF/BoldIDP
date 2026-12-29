@@ -13,14 +13,11 @@ const session = { user: { userId: 'u', userName: 'Asha', email: 'asha@corp.com',
 
 const server = setupServer(
   http.get(/\/api\/v1\/reviews\/r1\/workspace$/, () => HttpResponse.json({ title: 'Unauthorized', status: 401 }, { status: 401 })),
-  // The bridge re-reads the signed-in user once per session start.
-  http.get(/\/api\/v1\/auth\/session$/, () => HttpResponse.json({ user: { ...session.user, roles: ['Reviewer'], roleAssignments: [], permissions: ['Review.Read', 'Review.Work'] }, tenant: session.tenant })),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
-// A real sign-in stores the bearer token next to the session; a session without it is not restored.
-beforeEach(() => { window.sessionStorage.clear(); window.localStorage.setItem('bold-idp-auth-token', 'test-token'); });
+beforeEach(() => window.sessionStorage.clear());
 
 // Mimics the app tree: the store is created from sessionStorage at load (a refresh), the bridge sits inside the router.
 async function boot(path: string) {
@@ -74,16 +71,16 @@ describe('session lifecycle, end to end', () => {
 
     // 4. Back to the workspace by refresh; the server now answers 401 (token expired).
     window.sessionStorage.setItem(KEY, JSON.stringify(session));
-    window.localStorage.setItem('bold-idp-auth-token', 'test-token');
-    document.body.innerHTML = '';
+    cleanupAndReboot: {
+      document.body.innerHTML = '';
+    }
     const store2 = await boot('/reviews/r1/workspace');
     await act(async () => { screen.getByText('load workspace').click(); });
 
     // 5. Session-expiry flow: session cleared in memory and in storage, user lands on Session Expired.
-    await waitFor(() => expect(screen.getByText('Session Expired')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Session expired')).toBeInTheDocument());
     expect(store2.getState().auth.status).toBe('anonymous');
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
-    expect(window.localStorage.getItem('bold-idp-auth-token')).toBeNull();
 
     // 6. After expiry a refresh on the same protected deep link goes to login, not back into the review.
     document.body.innerHTML = '';

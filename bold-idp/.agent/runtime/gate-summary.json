@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T13:23:34.759Z",
+  "generatedAt": "2026-11-19T15:12:37.190Z",
   "gates": {
     "ownership": {
       "pass": true,
@@ -47,9 +47,32 @@
       ]
     },
     "duplication": {
-      "pass": true,
-      "reason": "No duplicate specification identifiers were detected in the live repository scan.",
-      "duplicateEntries": []
+      "pass": false,
+      "reason": "Duplicate identifiers remain: S-004R (4), S-005R (8).",
+      "duplicateEntries": [
+        {
+          "id": "S-004R",
+          "refs": [
+            "openspec/architecture/review-experience/S-004R-Client-Architecture-Lock.md",
+            "openspec/architecture/review-experience/S-004R-Enterprise-Review-Experience.md",
+            "openspec/specs/review-experience/S-004R/spec.md",
+            "openspec/specs/review-experience/S-004R/v1-client-workflow-addendum.md"
+          ]
+        },
+        {
+          "id": "S-005R",
+          "refs": [
+            "openspec/specs/schema-management/S-005R/S-005R-Schema-Management-Enhancement.md",
+            "openspec/specs/schema-management/S-005R/alignment-report.md",
+            "openspec/specs/schema-management/S-005R/client-specification.md",
+            "openspec/specs/schema-management/S-005R/governance-clarification-register.md",
+            "openspec/specs/schema-management/S-005R/planning.md",
+            "openspec/specs/schema-management/S-005R/spec.md",
+            "openspec/specs/schema-management/S-005R/workpackages/README.md",
+            "openspec/specs/schema-management/S-005R/workpackages/client/README.md"
+          ]
+        }
+      ]
     }
   }
 }

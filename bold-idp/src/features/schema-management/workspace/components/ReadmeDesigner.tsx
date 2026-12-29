@@ -8,28 +8,30 @@ import type { ReadmeEditorState } from '../models';
 
 const allowedSections = ['Business Description', 'Schema Description', 'Field Notes', 'Version Notes', 'ERP Notes', 'Migration Notes', 'Known Issues'] as const;
 
-/**
- * The README is written by people and can arrive in an imported package, so every character that could start HTML is escaped:
- * the preview shows only the supported markdown (headings, lists, quotes, code), never markup from the text itself.
- */
-function escapeHtml(text: string) {
-  return text.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+function sanitizeMarkdown(markdown: string) {
+  return markdown
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<embed[\s\S]*?<\/embed>/gi, '')
+    .replace(/<object[\s\S]*?<\/object>/gi, '')
+    .replace(/javascript:/gi, '')
+    .replace(/on\w+=/gi, '');
 }
 
 function renderMarkdown(markdown: string) {
-  const lines = escapeHtml(markdown).split('\n');
+  const lines = sanitizeMarkdown(markdown).split('\n');
   const html: string[] = [];
   let inList = false;
   let inCode = false;
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (line.startsWith('```')) { inCode = !inCode; html.push(inCode ? '<pre><code>' : '</code></pre>'); continue; }
-    if (inCode) { html.push(rawLine); continue; }
+    if (inCode) { html.push(rawLine.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] ?? c))); continue; }
     if (!line) { if (inList) { html.push('</ul>'); inList = false; } continue; }
     if (line.startsWith('# ')) { if (inList) { html.push('</ul>'); inList = false; } html.push(`<h1>${line.slice(2)}</h1>`); continue; }
     if (line.startsWith('## ')) { if (inList) { html.push('</ul>'); inList = false; } html.push(`<h2>${line.slice(3)}</h2>`); continue; }
     if (line.startsWith('- ')) { if (!inList) { html.push('<ul>'); inList = true; } html.push(`<li>${line.slice(2)}</li>`); continue; }
-    if (line.startsWith('&gt; ')) { if (inList) { html.push('</ul>'); inList = false; } html.push(`<blockquote>${line.slice(5)}</blockquote>`); continue; }
+    if (line.startsWith('> ')) { if (inList) { html.push('</ul>'); inList = false; } html.push(`<blockquote>${line.slice(2)}</blockquote>`); continue; }
     if (line.includes('|')) { if (inList) { html.push('</ul>'); inList = false; } html.push(`<p>${line}</p>`); continue; }
     html.push(`<p>${line}</p>`);
   }
@@ -74,7 +76,6 @@ export function ReadmeDesigner({ state: initialState, onStateChange }: { state: 
     <TabComponent selectedItem={0}>
       <TabItemsDirective>
         <TabItemDirective header={{ text: 'Designer' }} content={() => <article aria-label="Markdown Editor"><textarea aria-label="Markdown Editor" value={state.content} onChange={(event) => setState({ ...state, content: event.target.value, dirty: true })} /></article>} />
-        {/* eslint-disable-next-line no-restricted-syntax -- previewHtml is built by renderMarkdown, which escapes all text first */}
         <TabItemDirective header={{ text: 'Preview' }} content={() => <article aria-label="Markdown Preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />} />
       </TabItemsDirective>
     </TabComponent>

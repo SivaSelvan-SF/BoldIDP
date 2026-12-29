@@ -8,10 +8,6 @@ import { ManagementLayout } from '@/app/layouts/ManagementLayout';
 import { WorkbenchLayout } from '@/app/layouts/WorkbenchLayout';
 import { LoginPage } from '@/modules/authentication/pages/LoginPage';
 import { SessionExpiredPage } from '@/modules/authentication/pages/SessionExpiredPage';
-import { AcceptInvitationPage } from '@/modules/authentication/pages/AcceptInvitationPage';
-import { ForgotPasswordPage } from '@/modules/authentication/pages/ForgotPasswordPage';
-import { ResetPasswordPage } from '@/modules/authentication/pages/ResetPasswordPage';
-import { SectionGuard } from '@/app/access/SectionGuard';
 import { DashboardPage } from '@/modules/dashboard/pages/DashboardPage';
 import { DocumentInboxPageV2 as DocumentRepositoryPage } from '@/features/document-inbox/pages/DocumentInboxPageV2';
 import { UploadPage } from '@/modules/upload/pages/UploadPage';
@@ -27,23 +23,12 @@ import { ValidationResultPage } from '@/modules/validation/pages/ValidationResul
 import { WorkflowApprovalPage } from '@/modules/approvals/pages/WorkflowApprovalPage';
 import { DocumentStatusPage } from '@/modules/document-repository/pages/DocumentStatusPage';
 import { AnalyticsPage } from '@/modules/analytics/pages/AnalyticsPage';
-import { DestinationsPage } from '@/modules/integrations/destinations/DestinationsPage';
-import { EnvironmentVariablesPage } from '@/modules/integrations/environment/EnvironmentVariablesPage';
 import { IntegrationsPage } from '@/modules/integrations/pages/IntegrationsPage';
-import { IntegrationsLayout } from '@/modules/integrations/overview/IntegrationsLayout';
 import { DeliveriesPage } from '@/modules/integrations/deliveries/DeliveriesPage';
-import { ApiSourcesPage } from '@/modules/integrations/api-sources/ApiSourcesPage';
-import { ApiSourceDetailPage } from '@/modules/integrations/api-sources/ApiSourceDetailPage';
-import { API_SOURCES_ENABLED } from '@/modules/integrations/api-sources/apiSourcesFlag';
-import { EmailSourcesPage } from '@/modules/integrations/email/EmailSourcesPage';
-import { EMAIL_SOURCES_ENABLED } from '@/modules/integrations/email/emailSourcesFlag';
-import { SftpSourcesPage } from '@/modules/integrations/sftp/SftpSourcesPage';
-import { SFTP_SOURCES_ENABLED } from '@/modules/integrations/sftp/sftpSourcesFlag';
 import { EXPORTS_ENABLED } from '@/features/review-workspace/fieldReview/exportsFlag';
 import { MonitorPage } from '@/modules/monitor/pages/MonitorPage';
 import { AdminPage } from '@/modules/admin/pages/AdminPage';
 import { NotFoundPage } from '@/shared/components/NotFoundPage';
-import { ServerErrorPage } from '@/shared/components/ServerErrorPage';
 import { UnauthorizedPage } from '@/shared/components/UnauthorizedPage';
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
 import { DocumentWorkspacePage } from '@/modules/document-repository/pages/DocumentWorkspacePage';
@@ -54,10 +39,9 @@ export function AppRoutesView() {
     <Routes>
       <Route element={<AuthLayout />}>
         <Route path={AppRoutes.login} element={<LoginPage />} />
-        <Route path={AppRoutes.forgotPassword} element={<ForgotPasswordPage />} />
-        <Route path={AppRoutes.resetPassword} element={<ResetPasswordPage />} />
+        <Route path={AppRoutes.forgotPassword} element={<PlaceholderPage title="Forgot password" description="Password recovery is reserved for the foundation shell." />} />
+        <Route path={AppRoutes.resetPassword} element={<PlaceholderPage title="Reset password" description="Password reset is reserved for the foundation shell." />} />
         <Route path={AppRoutes.sessionExpired} element={<SessionExpiredPage />} />
-        <Route path={AppRoutes.acceptInvitation} element={<AcceptInvitationPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -65,9 +49,7 @@ export function AppRoutesView() {
           <Route element={<DashboardLayout />}>
             <Route index element={<Navigate to={AppRoutes.dashboard} replace />} />
             <Route path={AppRoutes.dashboard} element={<DashboardPage />} />
-            <Route element={<SectionGuard section="analytics" />}>
-              <Route path={AppRoutes.analytics} element={<AnalyticsPage />} />
-            </Route>
+            <Route path={AppRoutes.analytics} element={<AnalyticsPage />} />
           </Route>
 
           <Route element={<ManagementLayout />}>
@@ -75,76 +57,50 @@ export function AppRoutesView() {
             <Route path={AppRoutes.processingStatus} element={<Navigate to={AppRoutes.reviewQueue} replace />} />
             <Route path={AppRoutes.ocrViewer} element={<Navigate to={AppRoutes.processingOcr} replace />} />
             <Route path={AppRoutes.extractionViewer} element={<Navigate to={AppRoutes.processingExtraction} replace />} />
-            <Route element={<SectionGuard section="upload" />}>
-              <Route path={AppRoutes.documentsUpload} element={<UploadPage />} />
-            </Route>
+            <Route path={AppRoutes.documentsUpload} element={<UploadPage />} />
             <Route path={AppRoutes.documentsRepository} element={<DocumentRepositoryPage />} />
             <Route path={AppRoutes.documentWorkspace} element={<DocumentWorkspacePage />} />
             <Route path={AppRoutes.documentViewer} element={<DocumentWorkspacePage />} />
             <Route path={AppRoutes.documentStatus} element={<DocumentStatusPage />} />
             <Route path={AppRoutes.documentExtraction} element={<ExtractionViewerPage />} />
-            <Route element={<SectionGuard section="review" />}>
-              <Route path={AppRoutes.documentReview} element={<ReviewWorkspacePage />} />
-            </Route>
+            <Route path={AppRoutes.documentReview} element={<ReviewWorkspacePage />} />
             <Route path={AppRoutes.documentAudit} element={<PlaceholderPage title="Audit" description="Audit is reserved for the next workflow work package." />} />
-            <Route element={<SectionGuard section="integrations" />}>
-              <Route element={<IntegrationsLayout />}>
-                <Route path={AppRoutes.integrations} element={<IntegrationsPage />} />
-                <Route path={AppRoutes.integrationsEmailSources} element={EMAIL_SOURCES_ENABLED ? <EmailSourcesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsWatchedFolders} element={<Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsDestinations} element={<DestinationsPage />} />
-                <Route path={AppRoutes.integrationsEnvironmentVariables} element={<EnvironmentVariablesPage />} />
-                <Route path={AppRoutes.integrationsSftpSources} element={SFTP_SOURCES_ENABLED ? <SftpSourcesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsDeliveries} element={EXPORTS_ENABLED ? <DeliveriesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsApiSources} element={API_SOURCES_ENABLED ? <ApiSourcesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsApiSourceNew} element={API_SOURCES_ENABLED ? <ApiSourceDetailPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-                <Route path={AppRoutes.integrationsApiSourceDetail} element={API_SOURCES_ENABLED ? <ApiSourceDetailPage /> : <Navigate to={AppRoutes.integrations} replace />} />
-              </Route>
-            </Route>
-            <Route element={<SectionGuard section="monitor" />}>
-              <Route path={AppRoutes.monitor} element={<MonitorPage />} />
-            </Route>
-            <Route element={<SectionGuard section="admin" />}>
-              <Route path={AppRoutes.admin} element={<AdminPage />} />
-            </Route>
+            <Route path={AppRoutes.integrations} element={<IntegrationsPage />} />
+            <Route path={AppRoutes.integrationsDeliveries} element={EXPORTS_ENABLED ? <DeliveriesPage /> : <Navigate to={AppRoutes.integrations} replace />} />
+            <Route path={AppRoutes.monitor} element={<MonitorPage />} />
+            <Route path={AppRoutes.admin} element={<AdminPage />} />
             <Route element={<SchemaManagementGuard />}>
               <Route path={AppRoutes.adminSchemas} element={<SchemaCatalogPage />} />
               <Route path={AppRoutes.adminSchemaPackage} element={<SchemaPackageWorkspacePage />} />
             </Route>
-            <Route path={AppRoutes.adminUsers} element={<Navigate to={AppRoutes.admin} replace />} />
-            <Route path={AppRoutes.adminRoles} element={<Navigate to={AppRoutes.admin} replace />} />
+            <Route path={AppRoutes.adminUsers} element={<PlaceholderPage title="User Management" description="User administration is available from the administration screen." />} />
+            <Route path={AppRoutes.adminRoles} element={<PlaceholderPage title="Role Management" description="Role administration is available from the administration screen." />} />
             <Route path={AppRoutes.adminOrganizations} element={<PlaceholderPage title="Organizations" description="Organization administration is available from the administration screen." />} />
-            <Route path={AppRoutes.adminAudit} element={<Navigate to={AppRoutes.admin} replace />} />
+            <Route path={AppRoutes.adminAudit} element={<PlaceholderPage title="Audit" description="Audit reporting is available from the administration screen." />} />
             <Route path={AppRoutes.adminSettings} element={<PlaceholderPage title="Settings" description="Application settings are available from the administration screen." />} />
           </Route>
 
           <Route element={<WorkbenchLayout />}>
-            <Route element={<SectionGuard section="processing" />}>
-              <Route path={AppRoutes.processingOcr} element={<OcrViewerPage />} />
-              <Route path={AppRoutes.processingClassification} element={<Navigate to={AppRoutes.documentsRepository} replace />} />
-              <Route path={AppRoutes.processingClassificationDocument} element={<ClassificationViewerPage />} />
-              <Route path={AppRoutes.processingValidation} element={<ValidationResultPage />} />
-              <Route path={AppRoutes.processingExtraction} element={<ExtractionViewerPage />} />
-              <Route path={AppRoutes.processingExtractionDocument} element={<ExtractionViewerPage />} />
-            </Route>
-            <Route element={<SectionGuard section="classification" />}>
-              <Route path={AppRoutes.documentClassification} element={<ClassificationViewerPage />} />
-            </Route>
-            <Route element={<SectionGuard section="review" />}>
-              <Route path={AppRoutes.reviewQueue} element={<ProcessingStatusPage />} />
-              <Route path={AppRoutes.reviewsQueue} element={<ReviewQueuePage />} />
-              <Route path={AppRoutes.reviewsWorkspace} element={<EnterpriseReviewWorkspacePage />} />
-              <Route path={AppRoutes.reviewWorkbench} element={<ReviewWorkbenchPage />} />
-              <Route path={AppRoutes.reviewWorkbenchDocument} element={<ReviewWorkbenchPage />} />
-              <Route path={AppRoutes.reviewApprovals} element={<WorkflowApprovalPage />} />
-            </Route>
+            <Route path={AppRoutes.processingOcr} element={<OcrViewerPage />} />
+            <Route path={AppRoutes.processingClassification} element={<Navigate to={AppRoutes.documentsRepository} replace />} />
+            <Route path={AppRoutes.processingClassificationDocument} element={<ClassificationViewerPage />} />
+            <Route path={AppRoutes.documentClassification} element={<ClassificationViewerPage />} />
+            <Route path={AppRoutes.processingValidation} element={<ValidationResultPage />} />
+            <Route path={AppRoutes.processingExtraction} element={<ExtractionViewerPage />} />
+            <Route path={AppRoutes.processingExtractionDocument} element={<ExtractionViewerPage />} />
+            <Route path={AppRoutes.reviewQueue} element={<ProcessingStatusPage />} />
+            <Route path={AppRoutes.reviewsQueue} element={<ReviewQueuePage />} />
+            <Route path={AppRoutes.reviewsWorkspace} element={<EnterpriseReviewWorkspacePage />} />
+            <Route path={AppRoutes.reviewWorkbench} element={<ReviewWorkbenchPage />} />
+            <Route path={AppRoutes.reviewWorkbenchDocument} element={<ReviewWorkbenchPage />} />
+            <Route path={AppRoutes.reviewApprovals} element={<WorkflowApprovalPage />} />
             <Route path={AppRoutes.unauthorized} element={<UnauthorizedPage />} />
           </Route>
         </Route>
       </Route>
 
       <Route path={AppRoutes.notFound} element={<NotFoundPage />} />
-      <Route path={AppRoutes.serverError} element={<ServerErrorPage />} />
+      <Route path={AppRoutes.serverError} element={<PlaceholderPage title="Server error" description="Server error handling is reserved for later phase implementation." />} />
       <Route path="*" element={<Navigate to={AppRoutes.notFound} replace />} />
     </Routes>
   );
